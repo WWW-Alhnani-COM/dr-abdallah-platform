@@ -85,6 +85,7 @@ public static class AuthEndpoints
         CompleteGoogleRegistrationRequest request,
         SignInManager<ApplicationUser> signInManager,
         UserManager<ApplicationUser> userManager,
+        RoleManager<IdentityRole<Guid>> roleManager,
         AppDbContext db)
     {
         var info = await signInManager.GetExternalLoginInfoAsync();
@@ -118,6 +119,13 @@ public static class AuthEndpoints
             return Results.ValidationProblem(created.Errors.GroupBy(error => error.Code)
                 .ToDictionary(grouping => grouping.Key, grouping => grouping.Select(error => error.Description).ToArray()));
 
+        var studentRole = await roleManager.FindByNameAsync("Student");
+        if (studentRole is null || !(await userManager.AddToRoleAsync(user, "Student")).Succeeded)
+        {
+            await userManager.DeleteAsync(user);
+            return Results.Problem(title: "دور الطالب غير مهيأ في قاعدة البيانات.", statusCode: StatusCodes.Status503ServiceUnavailable);
+        }
+
         var linked = await userManager.AddLoginAsync(user, info);
         if (!linked.Succeeded)
         {
@@ -141,6 +149,7 @@ public static class AuthEndpoints
     private static async Task<IResult> RegisterAsync(
         RegisterRequest request,
         UserManager<ApplicationUser> userManager,
+        RoleManager<IdentityRole<Guid>> roleManager,
         AppDbContext db,
         IAppEmailSender emailSender,
         IConfiguration configuration,
@@ -181,6 +190,13 @@ public static class AuthEndpoints
             return Results.ValidationProblem(created.Errors
                 .GroupBy(error => error.Code)
                 .ToDictionary(grouping => grouping.Key, grouping => grouping.Select(error => error.Description).ToArray()));
+        }
+
+        var studentRole = await roleManager.FindByNameAsync("Student");
+        if (studentRole is null || !(await userManager.AddToRoleAsync(user, "Student")).Succeeded)
+        {
+            await userManager.DeleteAsync(user);
+            return Results.Problem(title: "دور الطالب غير مهيأ في قاعدة البيانات.", statusCode: StatusCodes.Status503ServiceUnavailable);
         }
 
         db.StudentProfiles.Add(new StudentProfile
