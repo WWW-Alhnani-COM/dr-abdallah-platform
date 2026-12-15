@@ -46,6 +46,7 @@ if (!string.IsNullOrWhiteSpace(googleClientId) && !string.IsNullOrWhiteSpace(goo
             options.ClientId = googleClientId;
             options.ClientSecret = googleClientSecret;
             options.SignInScheme = IdentityConstants.ExternalScheme;
+            options.ClaimActions.MapJsonKey("email_verified", "verified_email");
         });
 }
 
