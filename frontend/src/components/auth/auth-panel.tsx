@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { FormEvent, useState } from "react";
-import { loginStudent, registerStudent } from "@/lib/api";
+import { beginGoogleSignIn, loginStudent, registerStudent } from "@/lib/api";
 
 type AuthMode = "login" | "register";
 
@@ -78,6 +78,11 @@ export function AuthPanel({ mode }: { mode: AuthMode }) {
           {busy ? "جارٍ الإرسال..." : isRegister ? "إنشاء الحساب" : "تسجيل الدخول"}
         </button>
       </form>
+      <div className="auth-divider"><span>أو</span></div>
+      <button className="secondary-button google-button" type="button" onClick={beginGoogleSignIn}>
+        <span className="google-mark" aria-hidden="true">G</span>
+        المتابعة باستخدام Google
+      </button>
 
       {error && <p className="form-alert error" role="alert">{error}</p>}
       {message && <p className="form-alert success" role="status">{message}</p>}

@@ -27,6 +27,9 @@ public sealed class AppDbContext(
             entity.HasKey(x => x.Id);
             entity.Property(x => x.Id).HasColumnName("id");
             entity.Property(x => x.UserId).HasColumnName("user_id");
+            entity.Property(x => x.GradeId).HasColumnName("grade_id");
+            entity.HasOne<Grade>().WithMany().HasForeignKey(x => x.GradeId)
+                .OnDelete(DeleteBehavior.Restrict);
             entity.Property(x => x.CreatedAt).HasColumnName("created_at");
             entity.Property(x => x.UpdatedAt).HasColumnName("updated_at");
             entity.HasIndex(x => x.UserId).IsUnique();
@@ -52,6 +55,10 @@ public sealed class AppDbContext(
             entity.Property(x => x.NameEn).HasColumnName("name_en").HasMaxLength(120).IsRequired();
             entity.Property(x => x.SortOrder).HasColumnName("sort_order");
             entity.Property(x => x.IsActive).HasColumnName("is_active");
+            entity.HasData(
+                new Grade { Id = Guid.Parse("11111111-1111-4111-8111-111111111111"), Code = "grade-1", NameAr = "الصف الأول الثانوي", NameEn = "First Secondary", SortOrder = 1 },
+                new Grade { Id = Guid.Parse("22222222-2222-4222-8222-222222222222"), Code = "grade-2", NameAr = "الصف الثاني الثانوي", NameEn = "Second Secondary", SortOrder = 2 },
+                new Grade { Id = Guid.Parse("33333333-3333-4333-8333-333333333333"), Code = "grade-3", NameAr = "الصف الثالث الثانوي", NameEn = "Third Secondary", SortOrder = 3 });
         });
 
         builder.Entity<Course>(entity =>
