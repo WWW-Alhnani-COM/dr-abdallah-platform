@@ -25,6 +25,7 @@ public sealed class AppDbContext(
         {
             entity.ToTable("student_profiles");
             entity.HasKey(x => x.Id);
+            entity.Property(x => x.Id).HasColumnName("id");
             entity.Property(x => x.UserId).HasColumnName("user_id");
             entity.Property(x => x.CreatedAt).HasColumnName("created_at");
             entity.Property(x => x.UpdatedAt).HasColumnName("updated_at");
@@ -43,17 +44,21 @@ public sealed class AppDbContext(
         {
             entity.ToTable("grades");
             entity.HasKey(x => x.Id);
+            entity.Property(x => x.Id).HasColumnName("id");
             entity.HasIndex(x => x.Code).IsUnique();
             entity.HasIndex(x => x.SortOrder).IsUnique();
             entity.Property(x => x.Code).HasColumnName("code").HasMaxLength(40).IsRequired();
             entity.Property(x => x.NameAr).HasColumnName("name_ar").HasMaxLength(120).IsRequired();
             entity.Property(x => x.NameEn).HasColumnName("name_en").HasMaxLength(120).IsRequired();
+            entity.Property(x => x.SortOrder).HasColumnName("sort_order");
+            entity.Property(x => x.IsActive).HasColumnName("is_active");
         });
 
         builder.Entity<Course>(entity =>
         {
             entity.ToTable("courses");
             entity.HasKey(x => x.Id);
+            entity.Property(x => x.Id).HasColumnName("id");
             entity.Property(x => x.GradeId).HasColumnName("grade_id");
             entity.Property(x => x.DescriptionAr).HasColumnName("description_ar");
             entity.Property(x => x.DescriptionEn).HasColumnName("description_en");
@@ -74,6 +79,7 @@ public sealed class AppDbContext(
         {
             entity.ToTable("course_plans");
             entity.HasKey(x => x.Id);
+            entity.Property(x => x.Id).HasColumnName("id");
             entity.HasIndex(x => x.PlanCode).IsUnique();
             entity.Property(x => x.PlanCode).HasColumnName("plan_code").HasMaxLength(40).IsRequired();
             entity.Property(x => x.NameAr).HasColumnName("name_ar").HasMaxLength(120).IsRequired();
@@ -88,6 +94,8 @@ public sealed class AppDbContext(
         {
             entity.ToTable("course_plan_courses");
             entity.HasKey(x => new { x.CoursePlanId, x.CourseId });
+            entity.Property(x => x.CoursePlanId).HasColumnName("course_plan_id");
+            entity.Property(x => x.CourseId).HasColumnName("course_id");
             entity.HasOne<CoursePlan>().WithMany()
                 .HasForeignKey(x => x.CoursePlanId).OnDelete(DeleteBehavior.Cascade);
             entity.HasOne<Course>().WithMany()
