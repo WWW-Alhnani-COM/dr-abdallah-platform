@@ -2,7 +2,7 @@ using System.Threading.RateLimiting;
 using DrAbdallah.Api.Auth;
 using DrAbdallah.Infrastructure;
 using Microsoft.AspNetCore.Identity;
-using Microsoft.AspNetCore.Authentication.OAuth.Claims;
+using System.Security.Claims;
 using Microsoft.AspNetCore.RateLimiting;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -47,7 +47,16 @@ if (!string.IsNullOrWhiteSpace(googleClientId) && !string.IsNullOrWhiteSpace(goo
             options.ClientId = googleClientId;
             options.ClientSecret = googleClientSecret;
             options.SignInScheme = IdentityConstants.ExternalScheme;
-            options.ClaimActions.MapJsonKey("email_verified", "verified_email");
+            options.Events.OnCreatingTicket = context =>
+            {
+                if (context.User.TryGetProperty("verified_email", out var verifiedEmail) &&
+                    verifiedEmail.ValueKind == System.Text.Json.JsonValueKind.True)
+                {
+                    context.Identity?.AddClaim(new Claim("email_verified", "true"));
+                }
+
+                return Task.CompletedTask;
+            };
         });
 }
 
