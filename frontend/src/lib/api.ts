@@ -58,3 +58,10 @@ export function loginStudent(data: LoginRequest) {
     body: JSON.stringify(data),
   });
 }
+
+export function requestPasswordReset(email: string) {
+  return apiRequest<{ message: string }>("/api/v1/auth/forgot-password", {
+    method: "POST",
+    body: JSON.stringify({ email }),
+  });
+}
