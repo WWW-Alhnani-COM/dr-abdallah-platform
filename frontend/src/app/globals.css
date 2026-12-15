@@ -82,3 +82,9 @@ button, a { -webkit-tap-highlight-color: transparent; }
 .form-alert.success { background: #edfbf4; color: #176b42; }
 @media (max-width: 850px) { .landing-hero { grid-template-columns: 1fr; gap: 35px; padding-top: 55px; } .hero-copy { max-width: 720px; } .hero-visual { min-height: 360px; } .grade-grid { grid-template-columns: 1fr 1fr; } }
 @media (max-width: 600px) { .site-header { width: calc(100% - 32px); height: 72px; } .header-actions { gap: 13px; font-size: .8rem; } .header-actions .nav-link:first-child { display: none; } .small-cta { padding: 9px 13px; } .brand-mark { font-size: .94rem; } .brand-symbol { width: 34px; height: 34px; } .landing-hero { width: calc(100% - 36px); min-height: auto; padding: 48px 0 55px; } .hero-copy h1 { font-size: 2.45rem; } .hero-copy > p { font-size: .98rem; } .hero-proof { flex-wrap: wrap; margin-top: 28px; } .hero-visual { min-height: 320px; border-radius: 24px; } .learning-card { transform: scale(.85) rotate(-5deg); } .chip-top { top: 32px; right: 8px; } .chip-bottom { bottom: 28px; left: 8px; } .grades-section { padding: 55px 18px; } .section-heading { display: block; } .section-heading > p { margin-top: 13px; } .grade-grid { grid-template-columns: 1fr; } .grade-card { min-height: 245px; } .features-strip { grid-template-columns: 1fr; gap: 18px; width: calc(100% - 36px); padding: 34px 0; } .site-footer { width: calc(100% - 36px); gap: 12px; font-size: .72rem; } }
+
+.auth-divider { display: flex; align-items: center; gap: 12px; margin: 18px 0 12px; color: #8a969d; font-size: .78rem; }
+.auth-divider::before, .auth-divider::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+.google-button { width: 100%; min-height: 49px; gap: 10px; border: 1px solid #dce7ec; background: white; color: #26343c; cursor: pointer; }
+.google-button:hover { background: #f8fbfd; }
+.google-mark { font-family: Inter, sans-serif; font-size: 1.1rem; font-weight: 800; color: #4285f4; }
