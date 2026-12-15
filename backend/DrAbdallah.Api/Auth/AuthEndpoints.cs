@@ -15,6 +15,9 @@ public static class AuthEndpoints
     {
         var group = endpoints.MapGroup("/api/v1/auth").WithTags("Authentication");
 
+        group.MapGet("/google", StartGoogleSignIn);
+        group.MapGet("/google/callback", CompleteGoogleCallback);
+        group.MapPost("/google/complete", CompleteGoogleRegistration).RequireRateLimiting("auth");
         group.MapPost("/register", RegisterAsync).RequireRateLimiting("auth");
         group.MapPost("/confirm-email", ConfirmEmailAsync).RequireRateLimiting("auth");
         group.MapPost("/login", LoginAsync).RequireRateLimiting("auth");
@@ -24,6 +27,113 @@ public static class AuthEndpoints
         group.MapPost("/reset-password", ResetPasswordAsync).RequireRateLimiting("auth");
 
         return endpoints;
+    }
+
+    private static IResult StartGoogleSignIn(
+        SignInManager<ApplicationUser> signInManager,
+        IConfiguration configuration)
+    {
+        if (string.IsNullOrWhiteSpace(configuration["Authentication:Google:ClientId"]) ||
+            string.IsNullOrWhiteSpace(configuration["Authentication:Google:ClientSecret"]))
+        {
+            return Results.Problem(
+                title: "تسجيل الدخول باستخدام Google غير مهيأ بعد.",
+                statusCode: StatusCodes.Status503ServiceUnavailable);
+        }
+
+        var properties = signInManager.ConfigureExternalAuthenticationProperties(
+            "Google", "/api/v1/auth/google/callback");
+        return Results.Challenge(properties, ["Google"]);
+    }
+
+    private static async Task<IResult> CompleteGoogleCallback(
+        SignInManager<ApplicationUser> signInManager,
+        UserManager<ApplicationUser> userManager,
+        IConfiguration configuration)
+    {
+        var frontendBaseUrl = configuration["Frontend:BaseUrl"]?.TrimEnd('/');
+        if (string.IsNullOrWhiteSpace(frontendBaseUrl))
+            return Results.Problem(statusCode: StatusCodes.Status503ServiceUnavailable);
+
+        var info = await signInManager.GetExternalLoginInfoAsync();
+        if (info is null)
+            return Results.Redirect($"{frontendBaseUrl}/auth/login?google=failed");
+
+        var existingLogin = await signInManager.ExternalLoginSignInAsync(
+            info.LoginProvider, info.ProviderKey, isPersistent: true, bypassTwoFactor: true);
+        if (existingLogin.Succeeded)
+            return Results.Redirect($"{frontendBaseUrl}/");
+
+        var email = info.Principal.FindFirst(System.Security.Claims.ClaimTypes.Email)?.Value;
+        var emailVerified = info.Principal.FindFirst("email_verified")?.Value;
+        if (string.IsNullOrWhiteSpace(email) || !string.Equals(emailVerified, "true", StringComparison.OrdinalIgnoreCase))
+        {
+            await signInManager.SignOutAsync();
+            return Results.Redirect($"{frontendBaseUrl}/auth/login?google=email-unverified");
+        }
+
+        var existingUser = await userManager.FindByEmailAsync(email);
+        if (existingUser is not null)
+            return Results.Redirect($"{frontendBaseUrl}/auth/login?google=account-exists");
+
+        return Results.Redirect($"{frontendBaseUrl}/auth/complete-google-registration");
+    }
+
+    private static async Task<IResult> CompleteGoogleRegistration(
+        CompleteGoogleRegistrationRequest request,
+        SignInManager<ApplicationUser> signInManager,
+        UserManager<ApplicationUser> userManager,
+        AppDbContext db)
+    {
+        var info = await signInManager.GetExternalLoginInfoAsync();
+        if (info is null)
+            return Results.Unauthorized();
+
+        var email = info.Principal.FindFirst(System.Security.Claims.ClaimTypes.Email)?.Value;
+        var name = info.Principal.FindFirst(System.Security.Claims.ClaimTypes.Name)?.Value;
+        var emailVerified = info.Principal.FindFirst("email_verified")?.Value;
+        if (string.IsNullOrWhiteSpace(email) ||
+            !string.Equals(emailVerified, "true", StringComparison.OrdinalIgnoreCase))
+            return Results.BadRequest(new { message = "تعذر التحقق من البريد الإلكتروني لدى Google." });
+
+        var grade = await db.Grades.SingleOrDefaultAsync(
+            item => item.Code == request.GradeCode && item.IsActive);
+        if (grade is null)
+            return Results.ValidationProblem(new Dictionary<string, string[]> { ["gradeCode"] = ["الصف الدراسي المحدد غير متاح."] });
+
+        if (await userManager.FindByEmailAsync(email) is not null)
+            return Results.Conflict(new { message = "يوجد حساب بهذا البريد. سجّل الدخول بالبريد وكلمة المرور أولاً." });
+
+        var user = new ApplicationUser
+        {
+            Id = Guid.NewGuid(),
+            UserName = email,
+            Email = email,
+            EmailConfirmed = true
+        };
+        var created = await userManager.CreateAsync(user);
+        if (!created.Succeeded)
+            return Results.ValidationProblem(created.Errors.GroupBy(error => error.Code)
+                .ToDictionary(grouping => grouping.Key, grouping => grouping.Select(error => error.Description).ToArray()));
+
+        var linked = await userManager.AddLoginAsync(user, info);
+        if (!linked.Succeeded)
+        {
+            await userManager.DeleteAsync(user);
+            return Results.Problem(title: "تعذر ربط حساب Google.", statusCode: StatusCodes.Status400BadRequest);
+        }
+
+        db.StudentProfiles.Add(new StudentProfile
+        {
+            Id = Guid.NewGuid(),
+            UserId = user.Id,
+            GradeId = grade.Id,
+            FullName = string.IsNullOrWhiteSpace(name) ? email : name
+        });
+        await db.SaveChangesAsync();
+        await signInManager.SignInAsync(user, isPersistent: true);
+        await signInManager.SignOutAsync(IdentityConstants.ExternalScheme);
+        return Results.Ok(new { message = "تم إنشاء الحساب وتسجيل الدخول باستخدام Google." });
     }
 
     private static async Task<IResult> RegisterAsync(
@@ -229,6 +339,7 @@ public static class AuthEndpoints
     }
 }
 
+public sealed record CompleteGoogleRegistrationRequest(string GradeCode);
 public sealed record RegisterRequest(string FullName, string Email, string Password, string GradeCode);
 public sealed record ConfirmEmailRequest(string UserId, string Token);
 public sealed record LoginRequest(string Email, string Password, bool RememberMe = true);
