@@ -6,6 +6,7 @@ using DrAbdallah.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.AspNetCore.Authentication;
 
 namespace DrAbdallah.Api.Auth;
 
@@ -49,7 +50,8 @@ public static class AuthEndpoints
     private static async Task<IResult> CompleteGoogleCallback(
         SignInManager<ApplicationUser> signInManager,
         UserManager<ApplicationUser> userManager,
-        IConfiguration configuration)
+        IConfiguration configuration,
+        HttpContext httpContext)
     {
         var frontendBaseUrl = configuration["Frontend:BaseUrl"]?.TrimEnd('/');
         if (string.IsNullOrWhiteSpace(frontendBaseUrl))
@@ -68,7 +70,7 @@ public static class AuthEndpoints
         var emailVerified = info.Principal.FindFirst("email_verified")?.Value;
         if (string.IsNullOrWhiteSpace(email) || !string.Equals(emailVerified, "true", StringComparison.OrdinalIgnoreCase))
         {
-            await signInManager.SignOutAsync();
+            await httpContext.SignOutAsync(IdentityConstants.ExternalScheme);
             return Results.Redirect($"{frontendBaseUrl}/auth/login?google=email-unverified");
         }
 
