@@ -1,5 +1,5 @@
 using DrAbdallah.Domain.Academic;
-using DrAbdallah.Domain.Identity;
+using DrAbdallah.Infrastructure.Identity;
 using DrAbdallah.Domain.Students;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
