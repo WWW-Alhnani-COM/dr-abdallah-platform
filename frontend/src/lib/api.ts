@@ -1,0 +1,60 @@
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:5000";
+
+export type ApiError = { message: string; status: number };
+
+export async function apiRequest<T>(
+  path: string,
+  init: RequestInit = {},
+): Promise<T> {
+  let response: Response;
+  try {
+    response = await fetch(`${API_BASE_URL}${path}`, {
+      ...init,
+      headers: {
+        Accept: "application/json",
+        ...(init.body ? { "Content-Type": "application/json" } : {}),
+        ...init.headers,
+      },
+      credentials: "include",
+      cache: "no-store",
+    });
+  } catch {
+    throw { message: "تعذر الاتصال بالخادم. تحقق من الاتصال وحاول مجدداً.", status: 0 } satisfies ApiError;
+  }
+
+  const payload = await response.json().catch(() => null);
+  if (!response.ok) {
+    const message =
+      payload?.detail ??
+      payload?.message ??
+      (response.status === 404
+        ? "خدمة الحسابات غير مفعّلة على الخادم بعد."
+        : "تعذر إكمال الطلب. حاول مرة أخرى.");
+    throw { message, status: response.status } satisfies ApiError;
+  }
+
+  return payload as T;
+}
+
+export type RegisterRequest = {
+  fullName: string;
+  email: string;
+  password: string;
+  gradeId: string;
+};
+
+export type LoginRequest = { email: string; password: string };
+
+export function registerStudent(data: RegisterRequest) {
+  return apiRequest<{ message: string }>("/api/v1/auth/register", {
+    method: "POST",
+    body: JSON.stringify(data),
+  });
+}
+
+export function loginStudent(data: LoginRequest) {
+  return apiRequest<{ message: string }>("/api/v1/auth/login", {
+    method: "POST",
+    body: JSON.stringify(data),
+  });
+}
