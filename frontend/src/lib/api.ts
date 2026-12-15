@@ -40,7 +40,10 @@ export async function apiRequest<T>(
       credentials: "include",
       cache: "no-store",
     });
-  } catch {
+  } catch (cause) {
+    if (typeof cause === "object" && cause !== null && "status" in cause) {
+      throw cause;
+    }
     throw { message: "تعذر الاتصال بالخادم. تحقق من الاتصال وحاول مجدداً.", status: 0 } satisfies ApiError;
   }
 
