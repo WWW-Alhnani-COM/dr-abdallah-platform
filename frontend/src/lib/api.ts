@@ -15,11 +15,26 @@ export async function apiRequest<T>(
 ): Promise<T> {
   let response: Response;
   try {
+    const method = (init.method ?? "GET").toUpperCase();
+    let csrfToken: string | undefined;
+    if (["POST", "PUT", "PATCH", "DELETE"].includes(method)) {
+      const csrfResponse = await fetch(`${API_BASE_URL}/api/v1/auth/csrf`, {
+        credentials: "include",
+        cache: "no-store",
+      });
+      if (!csrfResponse.ok) {
+        throw { message: "تعذر بدء التحقق الأمني للطلب.", status: csrfResponse.status } satisfies ApiError;
+      }
+      const csrfPayload = await csrfResponse.json();
+      csrfToken = csrfPayload.requestToken;
+    }
+
     response = await fetch(`${API_BASE_URL}${path}`, {
       ...init,
       headers: {
         Accept: "application/json",
         ...(init.body ? { "Content-Type": "application/json" } : {}),
+        ...(csrfToken ? { "X-CSRF-TOKEN": csrfToken } : {}),
         ...init.headers,
       },
       credentials: "include",
