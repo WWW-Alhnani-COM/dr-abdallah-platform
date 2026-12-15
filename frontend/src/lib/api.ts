@@ -1,6 +1,13 @@
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:5000";
 
 export type ApiError = { message: string; status: number };
+export type CurrentUser = {
+  id: string;
+  email: string;
+  emailConfirmed: boolean;
+  fullName: string | null;
+  gradeId: string | null;
+};
 
 export async function apiRequest<T>(
   path: string,
@@ -27,6 +34,7 @@ export async function apiRequest<T>(
     const message =
       payload?.detail ??
       payload?.message ??
+      payload?.title ??
       (response.status === 404
         ? "خدمة الحسابات غير مفعّلة على الخادم بعد."
         : "تعذر إكمال الطلب. حاول مرة أخرى.");
@@ -43,12 +51,17 @@ export type RegisterRequest = {
   gradeId: string;
 };
 
-export type LoginRequest = { email: string; password: string };
+export type LoginRequest = { email: string; password: string; rememberMe?: boolean };
 
 export function registerStudent(data: RegisterRequest) {
   return apiRequest<{ message: string }>("/api/v1/auth/register", {
     method: "POST",
-    body: JSON.stringify(data),
+    body: JSON.stringify({
+      fullName: data.fullName,
+      email: data.email,
+      password: data.password,
+      gradeCode: data.gradeId,
+    }),
   });
 }
 
@@ -59,9 +72,31 @@ export function loginStudent(data: LoginRequest) {
   });
 }
 
+export function logoutStudent() {
+  return apiRequest<{ message: string }>("/api/v1/auth/logout", { method: "POST" });
+}
+
+export function getCurrentUser() {
+  return apiRequest<CurrentUser>("/api/v1/auth/me");
+}
+
+export function confirmStudentEmail(userId: string, token: string) {
+  return apiRequest<{ message: string }>("/api/v1/auth/confirm-email", {
+    method: "POST",
+    body: JSON.stringify({ userId, token }),
+  });
+}
+
 export function requestPasswordReset(email: string) {
   return apiRequest<{ message: string }>("/api/v1/auth/forgot-password", {
     method: "POST",
     body: JSON.stringify({ email }),
+  });
+}
+
+export function resetStudentPassword(userId: string, token: string, newPassword: string) {
+  return apiRequest<{ message: string }>("/api/v1/auth/reset-password", {
+    method: "POST",
+    body: JSON.stringify({ userId, token, newPassword }),
   });
 }
