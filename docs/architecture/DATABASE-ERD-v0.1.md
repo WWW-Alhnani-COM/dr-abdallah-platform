@@ -677,3 +677,77 @@ The database structure deliberately leaves these values configurable or unresolv
 - [ ] Approve conversion of this logical model into EF Core entities and migrations only after this review.
 
 **No SQL migration or application code is included in this document.**
+
+
+## 13. Resolved technical recommendations — review revision 0.2
+
+This section resolves the three implementation ambiguities identified during the PR review. It is a recommended technical baseline for owner review; it does not override product or commercial decisions that were not supplied.
+
+### 13.1 Identity key strategy: UUID / Guid
+
+Adopt UUID keys consistently:
+- Configure ASP.NET Core Identity with `IdentityUser<Guid>` (or a project-specific user type deriving from it) and `IdentityRole<Guid>`.
+- Configure the Identity EF Core stores and database context with the same Guid key type.
+- Use PostgreSQL `uuid` for Identity user/role IDs and every domain FK that references them.
+- Use `Guid` in C# domain entities and DTOs for identifiers.
+- Generate IDs in the application using `Guid.NewGuid()` initially; UUIDv7 may be evaluated later if ordered inserts become beneficial, but is not required for the first release.
+- Do not mix string Identity IDs with UUID domain foreign keys. If the project has already generated migrations or persisted data using another key type, stop and create an explicit migration plan rather than changing the key type in place.
+
+**Reason:** UUID/Guid provides one consistent identifier type across Identity and domain modules and matches the current logical model. The decision must be made before the first production migration.
+
+### 13.2 Subscription scope and course entitlements
+
+Use an explicit many-to-many plan-to-course mapping. Do not infer that a monthly or annual subscription automatically includes every course in a grade.
+
+Add:
+- `subscription_plan_courses`: `id`, `plan_id`, `course_id`, `created_at`; unique (`plan_id`, `course_id`); FKs to course_plans and courses.
+- `entitlements`: retain one normalized course entitlement per student/course access grant. Add nullable `subscription_id` and nullable `purchase_item_id`; exactly one source must be populated. Add `source_type` constrained to `course_purchase` or `subscription`.
+- For one-time purchases, create one entitlement for the purchased course.
+- For a subscription, create one entitlement for each course currently mapped to the purchased plan, with starts/ends bounded by the subscription period.
+- When the doctor changes a plan's course mapping, apply the change prospectively to new subscription periods by default. Do not silently revoke access already granted for a paid period. Any mid-period inclusion/removal policy requires an explicit business rule.
+- On subscription expiry/cancellation, the associated subscription-sourced entitlements expire or are revoked according to the recorded period; course-purchase entitlements remain independent.
+- Use a transaction and idempotency key when generating subscription entitlements. Enforce uniqueness for the same subscription/course/period so retries cannot duplicate access.
+
+This design supports monthly/yearly plans covering a curated set of courses, without assuming "all courses in a grade". The doctor can manage plan membership in the admin interface. The exact commercial policy for plan changes and refunds remains an owner decision.
+
+### 13.3 Video upload-to-HLS lifecycle and source-of-truth
+
+Use `media_upload_chunks` as the durable chunk store for the original source file after a successful upload. Do not copy the full original into a second BYTEA column or duplicate it in `media_objects`.
+
+Lifecycle:
+1. Create `media_versions` and `media_upload_sessions` in a pending state.
+2. Accept each upload chunk into `media_upload_chunks`, unique by (`upload_session_id`, `chunk_index`), validating byte length and SHA-256.
+3. On completion, verify expected chunk count, total bytes, ordering/coverage, and whole-source checksum. Mark the upload session completed and the media version source-validated in one transaction.
+4. Keep completed upload chunks immutable and associated with the media version as the canonical source bytes. Expiration cleanup may delete only abandoned/failed sessions, never a completed session referenced by a retained media version.
+5. Queue FFmpeg processing. The worker reads source chunks sequentially using bounded buffers and writes temporary processing output outside the database only for the duration required by FFmpeg; temporary files are cleaned after success/failure according to retry policy.
+6. Store generated 360p, 480p, 720p, and 1080p rendition metadata in `media_renditions`. Store HLS playlists/manifests as `media_objects` text content and HLS segments as `media_objects` BYTEA payloads. Use a stable rendition/object sequence and checksum.
+7. Validate every playlist reference, segment count, checksum, codec/container, and required rendition before marking the version Ready.
+8. The doctor previews and publishes the version. Update `media_assets.current_version_id` atomically. Keep the previous version and its source chunks/objects until explicit deletion.
+9. For rollback, point the asset back to the previous Ready/Published version; do not rewrite media bytes.
+10. For final deletion, revoke playback grants, make manifests unavailable, delete source chunks and generated objects, then mark the version deleted and write an audit event. Ensure the deletion transaction/workflow is retryable and idempotent.
+
+**Required schema adjustments:**
+- Add `media_upload_sessions.media_version_id` FK and a unique constraint ensuring one canonical completed source upload per media version (unless a deliberate replacement upload attempt is recorded separately).
+- Add `media_upload_chunks.media_version_id` only if it simplifies direct streaming; otherwise resolve the version through the upload session. Do not duplicate payload bytes.
+- Constrain `media_objects.object_type` to `hls_playlist` or `hls_segment` in the initial implementation. Source bytes remain in `media_upload_chunks`.
+- Remove the illustrative `bytea source_metadata` field from the media_versions ER diagram; `media_versions` stores source metadata and checksum only.
+- The cyclic `media_assets.current_version_id` relationship must ensure the selected version belongs to the same asset. Implement this using a deferred constraint trigger or enforce it in a transactionally scoped application service with integration tests. A simple FK alone does not enforce same-asset ownership.
+
+### 13.4 Migration implementation order for these decisions
+
+1. Configure Guid-based Identity before creating the initial migration.
+2. Create course_plans and courses, then subscription_plan_courses.
+3. Create orders, purchase items, subscriptions, and normalized entitlements with exactly-one-source constraints.
+4. Create media assets/versions/upload sessions/chunks, then renditions and HLS media objects.
+5. Add the same-asset current-version invariant and transactional service tests.
+6. Add indexes and unique constraints only after checking the final FK and access paths.
+
+### 13.5 Review revision checklist
+
+- [x] Recommend one UUID/Guid key type for Identity and domain entities.
+- [x] Define explicit plan-to-course membership rather than assuming all-grade access.
+- [x] Define normalized course entitlements for both one-time purchases and subscriptions.
+- [x] Define canonical source chunk retention and HLS output storage without duplicating the original video.
+- [x] Clarify same-asset validation for the current published media version.
+- [ ] Owner review and approval before generating EF Core migrations.
+
