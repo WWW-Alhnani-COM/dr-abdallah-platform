@@ -34,8 +34,7 @@ public static class DependencyInjection
                 options.Password.RequireNonAlphanumeric = false;
             })
             .AddRoles<IdentityRole<Guid>>()
-            .AddEntityFrameworkStores<AppDbContext>()
-            .AddSignInManager();
+            .AddEntityFrameworkStores<AppDbContext>();
 
         return services;
     }
