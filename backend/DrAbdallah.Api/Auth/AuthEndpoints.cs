@@ -7,6 +7,8 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Antiforgery;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace DrAbdallah.Api.Auth;
 
@@ -15,7 +17,29 @@ public static class AuthEndpoints
     public static IEndpointRouteBuilder MapAuthEndpoints(this IEndpointRouteBuilder endpoints)
     {
         var group = endpoints.MapGroup("/api/v1/auth").WithTags("Authentication");
+        group.AddEndpointFilter(async (context, next) =>
+        {
+            if (HttpMethods.IsPost(context.HttpContext.Request.Method))
+            {
+                try
+                {
+                    var antiforgery = context.HttpContext.RequestServices.GetRequiredService<IAntiforgery>();
+                    await antiforgery.ValidateRequestAsync(context.HttpContext);
+                }
+                catch (AntiforgeryValidationException)
+                {
+                    return Results.BadRequest(new { message = "تعذر التحقق الأمني من الطلب. حدّث الصفحة وحاول مجدداً." });
+                }
+            }
 
+            return await next(context);
+        });
+
+        group.MapGet("/csrf", (HttpContext context, IAntiforgery antiforgery) =>
+        {
+            var tokens = antiforgery.GetAndStoreTokens(context);
+            return Results.Ok(new { requestToken = tokens.RequestToken });
+        });
         group.MapGet("/google", StartGoogleSignIn);
         group.MapGet("/google/callback", CompleteGoogleCallback);
         group.MapPost("/google/complete", CompleteGoogleRegistration).RequireRateLimiting("auth");
@@ -86,7 +110,8 @@ public static class AuthEndpoints
         SignInManager<ApplicationUser> signInManager,
         UserManager<ApplicationUser> userManager,
         RoleManager<IdentityRole<Guid>> roleManager,
-        AppDbContext db)
+        AppDbContext db,
+        HttpContext httpContext)
     {
         var info = await signInManager.GetExternalLoginInfoAsync();
         if (info is null)
@@ -142,7 +167,7 @@ public static class AuthEndpoints
         });
         await db.SaveChangesAsync();
         await signInManager.SignInAsync(user, isPersistent: true);
-        await signInManager.SignOutAsync(IdentityConstants.ExternalScheme);
+        await httpContext.SignOutAsync(IdentityConstants.ExternalScheme);
         return Results.Ok(new { message = "تم إنشاء الحساب وتسجيل الدخول باستخدام Google." });
     }
 
