@@ -75,7 +75,7 @@ public sealed class InitialPlatformSchema : Migration
             );
 
             CREATE TABLE "AspNetUserTokens" (
-                "UserId" uuid NOT NULL REFERENCES "AspNetUsers" ("Id") ON DELETE CASCADE,
+                "UserId" uuid NOT NULL,
                 "LoginProvider" character varying(128) NOT NULL,
                 "Name" character varying(128) NOT NULL,
                 "Value" text,
