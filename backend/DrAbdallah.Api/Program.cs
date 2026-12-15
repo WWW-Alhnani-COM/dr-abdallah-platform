@@ -2,6 +2,7 @@ using System.Threading.RateLimiting;
 using DrAbdallah.Api.Auth;
 using DrAbdallah.Infrastructure;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Authentication.OAuth.Claims;
 using Microsoft.AspNetCore.RateLimiting;
 
 var builder = WebApplication.CreateBuilder(args);
