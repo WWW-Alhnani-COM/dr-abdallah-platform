@@ -48,7 +48,7 @@ public sealed class SmtpAppEmailSender(
         }
         catch (Exception exception)
         {
-            logger.LogError(exception, "Email delivery failed for recipient {Recipient}.", recipient);
+            logger.LogError(exception, "Email delivery failed.");
             throw;
         }
     }
