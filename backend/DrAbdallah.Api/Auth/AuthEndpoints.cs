@@ -5,6 +5,7 @@ using DrAbdallah.Infrastructure.Identity;
 using DrAbdallah.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace DrAbdallah.Api.Auth;
 
