@@ -65,6 +65,17 @@ export function registerStudent(data: RegisterRequest) {
   });
 }
 
+export function beginGoogleSignIn() {
+  window.location.assign(`${API_BASE_URL}/api/v1/auth/google`);
+}
+
+export function completeGoogleRegistration(gradeCode: string) {
+  return apiRequest<{ message: string }>("/api/v1/auth/google/complete", {
+    method: "POST",
+    body: JSON.stringify({ gradeCode }),
+  });
+}
+
 export function loginStudent(data: LoginRequest) {
   return apiRequest<{ message: string }>("/api/v1/auth/login", {
     method: "POST",
