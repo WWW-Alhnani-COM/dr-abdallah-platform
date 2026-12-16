@@ -60,3 +60,11 @@ The migration has not been applied to a live database as part of this PR. Verify
 - Password-reset tokens are sent only by email and are not returned in API responses; configure SMTP if email-based password reset is required.
 - Google sign-in still requires its OAuth credentials and continues to rely on Google's verified-email claim.
 - Google sign-in and SMTP delivery still require live provider credentials and end-to-end verification.
+
+
+## Persistent student sessions
+- The application authentication cookie is configured for a 30-day lifetime.
+- Sliding expiration renews an active session while the student continues using the platform.
+- Password sign-in requests persistent authentication by default; Google sign-in also uses a persistent cookie.
+- The cookie remains HttpOnly. Production cookies require HTTPS and use Secure with SameSite=None for the cross-origin frontend/API deployment.
+- Multiple browser/device sign-ins are allowed by ASP.NET Core Identity. The current implementation does not yet expose a persisted per-device session registry or individual session-revocation interface; those require a dedicated session-management feature and must not be represented as available in the UI until implemented.
