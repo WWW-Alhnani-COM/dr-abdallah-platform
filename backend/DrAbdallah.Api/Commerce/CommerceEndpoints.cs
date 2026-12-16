@@ -100,7 +100,7 @@ public static class CommerceEndpoints
     {
         if (string.IsNullOrWhiteSpace(request.PlanCode) || string.IsNullOrWhiteSpace(request.NameAr) ||
             string.IsNullOrWhiteSpace(request.NameEn) || request.DurationMonths is not (1 or 12) ||
-            !ValidPrice(request.PriceAmount, request.CurrencyCode) || request.CourseIds.Length == 0)
+            !ValidPrice(request.PriceAmount, request.CurrencyCode) || request.CourseIds is null || request.CourseIds.Length == 0)
             return Results.ValidationProblem(new Dictionary<string, string[]> { ["plan"] = ["بيانات الخطة غير مكتملة. المدة المسموحة شهر أو 12 شهراً، ويجب تحديد السعر والعملة والكورسات."] });
 
         var courseIds = request.CourseIds.Distinct().ToArray();
@@ -128,8 +128,9 @@ public static class CommerceEndpoints
     {
         var plan = await db.CoursePlans.SingleOrDefaultAsync(x => x.Id == planId, cancellationToken);
         if (plan is null) return Results.NotFound();
+        if (request.CourseIds is null || request.CourseIds.Length == 0)
+            return Results.BadRequest(new { message = "يجب أن تحتوي الخطة على كورس واحد على الأقل." });
         var ids = request.CourseIds.Distinct().ToArray();
-        if (ids.Length == 0) return Results.BadRequest(new { message = "يجب أن تحتوي الخطة على كورس واحد على الأقل." });
         var count = await db.Courses.CountAsync(x => ids.Contains(x.Id) && x.Status == "published", cancellationToken);
         if (count != ids.Length) return Results.BadRequest(new { message = "توجد كورسات غير منشورة أو غير موجودة." });
         await using var transaction = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.ReadCommitted, cancellationToken);
@@ -147,9 +148,9 @@ public static class CommerceEndpoints
     {
         methodCode = methodCode.ToLowerInvariant();
         if (methodCode is not ("instapay" or "vodafone_cash")) return Results.NotFound();
-        if (request.IsEnabled && (string.IsNullOrWhiteSpace(request.AccountIdentifier) ||
-            string.IsNullOrWhiteSpace(request.DisplayNameAr) || string.IsNullOrWhiteSpace(request.DisplayNameEn)))
-            return Results.ValidationProblem(new Dictionary<string, string[]> { ["paymentMethod"] = ["أدخل اسم الطريقة وبيانات الحساب قبل تفعيلها."] });
+        if (string.IsNullOrWhiteSpace(request.DisplayNameAr) || string.IsNullOrWhiteSpace(request.DisplayNameEn) ||
+            (request.IsEnabled && string.IsNullOrWhiteSpace(request.AccountIdentifier)))
+            return Results.ValidationProblem(new Dictionary<string, string[]> { ["paymentMethod"] = ["أدخل اسمي طريقة الدفع، وبيانات الحساب قبل تفعيلها."] });
 
         var setting = await db.PaymentMethodSettings.SingleOrDefaultAsync(x => x.MethodCode == methodCode, cancellationToken);
         if (setting is null)
@@ -259,6 +260,7 @@ public static class CommerceEndpoints
             Amount = plan.PriceAmount!.Value, CurrencyCode = plan.CurrencyCode!, Status = "pending_payment"
         };
         db.PurchaseOrders.Add(order);
+        db.AuditEvents.Add(NewAudit(principal, "purchase_order.created", "purchase_order", order.Id));
         await db.SaveChangesAsync(cancellationToken);
         return Results.Created($"/api/v1/student/orders/{order.Id}", new { order.Id, order.ItemType, order.ItemId, order.Amount, order.CurrencyCode, order.Status });
     }
@@ -462,6 +464,35 @@ public static class CommerceEndpoints
             x => x.Id == fileId && x.Purpose == "payment_evidence" && x.Status == "ready", cancellationToken);
         if (file is null) return Results.NotFound();
 
+        // Verify the complete stored object before sending any bytes. This prevents
+        // a corrupt/truncated object from being partially delivered with HTTP 200.
+        using (var wholeFileHash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256))
+        {
+            long verifiedBytes = 0;
+            var expectedChunkIndex = 0;
+            await foreach (var chunk in db.PrivateFileChunks.AsNoTracking()
+                .Where(x => x.FileId == file.Id)
+                .OrderBy(x => x.ChunkIndex)
+                .AsAsyncEnumerable()
+                .WithCancellation(cancellationToken))
+            {
+                if (chunk.ChunkIndex != expectedChunkIndex++ ||
+                    chunk.ByteLength != chunk.Data.LongLength ||
+                    !string.Equals(
+                        Convert.ToHexString(SHA256.HashData(chunk.Data)).ToLowerInvariant(),
+                        chunk.Sha256, StringComparison.Ordinal))
+                    return Results.Problem(statusCode: StatusCodes.Status500InternalServerError);
+
+                wholeFileHash.AppendData(chunk.Data);
+                verifiedBytes += chunk.Data.LongLength;
+            }
+
+            var actualHash = Convert.ToHexString(wholeFileHash.GetHashAndReset()).ToLowerInvariant();
+            if (verifiedBytes != file.ByteLength ||
+                !string.Equals(actualHash, file.Sha256, StringComparison.Ordinal))
+                return Results.Problem(statusCode: StatusCodes.Status500InternalServerError);
+        }
+
         response.Headers.CacheControl = "private, no-store";
         response.Headers["X-Content-Type-Options"] = "nosniff";
         response.Headers.ContentDisposition = "inline";
@@ -469,32 +500,14 @@ public static class CommerceEndpoints
 
         return Results.Stream(async output =>
         {
-            using var wholeFileHash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
-            long writtenBytes = 0;
-            var expectedChunkIndex = 0;
-            var chunks = db.PrivateFileChunks.AsNoTracking()
+            await foreach (var chunk in db.PrivateFileChunks.AsNoTracking()
                 .Where(x => x.FileId == file.Id)
                 .OrderBy(x => x.ChunkIndex)
-                .AsAsyncEnumerable();
-
-            await foreach (var chunk in chunks.WithCancellation(cancellationToken))
+                .AsAsyncEnumerable()
+                .WithCancellation(cancellationToken))
             {
-                if (chunk.ChunkIndex != expectedChunkIndex++ ||
-                    chunk.ByteLength != chunk.Data.LongLength ||
-                    !string.Equals(
-                        Convert.ToHexString(SHA256.HashData(chunk.Data)).ToLowerInvariant(),
-                        chunk.Sha256, StringComparison.Ordinal))
-                    throw new InvalidDataException("Payment evidence chunk integrity validation failed.");
-
-                wholeFileHash.AppendData(chunk.Data);
                 await output.WriteAsync(chunk.Data, cancellationToken);
-                writtenBytes += chunk.Data.LongLength;
             }
-
-            var actualHash = Convert.ToHexString(wholeFileHash.GetHashAndReset()).ToLowerInvariant();
-            if (writtenBytes != file.ByteLength ||
-                !string.Equals(actualHash, file.Sha256, StringComparison.Ordinal))
-                throw new InvalidDataException("Payment evidence file integrity validation failed.");
         }, file.ContentType);
     }
 
