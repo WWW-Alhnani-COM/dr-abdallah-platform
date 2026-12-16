@@ -91,7 +91,7 @@ public static class NotificationEndpoints
     {
         var grades = await db.Grades.AsNoTracking().Where(x => x.IsActive)
             .Select(x => new { x.Id, x.NameAr, StudentCount = db.StudentProfiles.Count(p => p.GradeId == x.Id) }).ToListAsync(ct);
-        return Results.Ok(new { totalStudents = await db.Users.CountAsync(ct), grades });
+        return Results.Ok(new { totalStudents = await db.StudentProfiles.CountAsync(ct), grades });
     }
 
     private static async Task<IResult> BroadcastAsync(BroadcastRequest request, ClaimsPrincipal actor, AppDbContext db, NotificationService notifications, CancellationToken ct)
@@ -101,6 +101,7 @@ public static class NotificationEndpoints
             request.TitleAr.Length > 180 || request.TitleEn.Length > 180 ||
             request.BodyAr.Length > 2000 || request.BodyEn.Length > 2000)
             return Results.ValidationProblem(new Dictionary<string, string[]> { ["message"] = ["أدخل العنوان والنص باللغتين ضمن الحدود المسموحة."] });
+        if (request.GradeId is Guid requestedGrade && !await db.Grades.AnyAsync(x => x.Id == requestedGrade && x.IsActive, ct)) return Results.BadRequest(new { message = "الصف الدراسي المحدد غير موجود أو غير نشط." });
         var query = db.StudentProfiles.AsNoTracking().Select(x => x.UserId);
         if (request.GradeId is Guid gradeId) query = query.Where(id => db.StudentProfiles.Any(p => p.UserId == id && p.GradeId == gradeId));
         var recipients = await query.Distinct().ToListAsync(ct);
