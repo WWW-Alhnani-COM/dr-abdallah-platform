@@ -4,6 +4,16 @@ This file records user-visible and operationally significant repository changes.
 
 ## 2026-12-16
 
+### Meet Your Teacher section redesign
+- Replaced the compact doctor introduction strip with a full profile-style section and responsive visual identity panel.
+- Added three learning principles tied to the platform's existing secondary-school learning paths and course experience.
+- Used the approved AE mark instead of an unverified portrait; no unsupported qualifications, statistics, or biography claims were introduced.
+- Added an in-section link to the course catalogue and responsive desktop/tablet/mobile layouts.
+- Tracking: [Issue #40](https://github.com/WWW-Alhnani-COM/dr-abdallah-platform/issues/40).
+- Detailed record: [Meet Your Teacher section redesign](changes/2026-12-16-meet-your-teacher-section.md).
+- Validation status: pending automated CI and review.
+
+
 ### Hero signature layout and separator
 - Moved the Arabic and English brand signature directly below the hero action buttons.
 - Added a separator and spacing, with responsive RTL-aware placement opposite the main copy.
