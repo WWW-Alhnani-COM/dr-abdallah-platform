@@ -161,6 +161,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
             entity.Property(x => x.LastPositionSeconds).HasColumnName("last_position_seconds");
             entity.Property(x => x.IsCompleted).HasColumnName("is_completed");
             entity.Property(x => x.LastViewedAt).HasColumnName("last_viewed_at");
+            entity.Property(x => x.LastProgressAt).HasColumnName("last_progress_at");
             entity.Property(x => x.CompletedAt).HasColumnName("completed_at");
             entity.HasIndex(x => new { x.StudentId, x.LessonId }).IsUnique();
             entity.HasOne<ApplicationUser>().WithMany().HasForeignKey(x => x.StudentId).OnDelete(DeleteBehavior.Cascade);
