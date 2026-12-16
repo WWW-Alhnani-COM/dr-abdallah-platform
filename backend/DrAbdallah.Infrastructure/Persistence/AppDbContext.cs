@@ -93,6 +93,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
             entity.Property(x => x.GradeId).HasColumnName("grade_id");
             entity.Property(x => x.OwnerDoctorId).HasColumnName("owner_doctor_id");
             entity.HasOne<ApplicationUser>().WithMany().HasForeignKey(x => x.OwnerDoctorId).OnDelete(DeleteBehavior.SetNull);
+            entity.HasIndex(x => x.OwnerDoctorId);
             entity.Property(x => x.DescriptionAr).HasColumnName("description_ar");
             entity.Property(x => x.DescriptionEn).HasColumnName("description_en");
             entity.Property(x => x.CoverStorageKey).HasColumnName("cover_storage_key");
