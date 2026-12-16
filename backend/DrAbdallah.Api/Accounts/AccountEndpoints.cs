@@ -47,8 +47,8 @@ public static class AccountEndpoints
             return await next(context);
         });
 
-        group.MapGet("/profile", GetProfileAsync).RequireAuthorization(p => p.RequireRole("Student"));
-        group.MapPut("/profile", UpdateProfileAsync).RequireAuthorization(p => p.RequireRole("Student"));
+        group.MapGet("/profile", GetProfileAsync);
+        group.MapPut("/profile", UpdateProfileAsync);
         group.MapGet("/avatar", GetAvatarAsync);
         group.MapPut("/avatar", UploadAvatarAsync);
         group.MapDelete("/avatar", DeleteAvatarAsync);
