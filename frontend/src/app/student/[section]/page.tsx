@@ -10,7 +10,7 @@ import {
 } from "@/lib/api";
 import { useLanguage } from "@/components/i18n/language-provider";
 
-const sections: Record<string, { title: string; description: string }> = {
+const sections: Record<string, { title: string; titleEn:string; description: string; descriptionEn:string }> = {
   courses: { title: "كورساتي", titleEn:"My courses", description: "الكورسات التي تملك صلاحية الوصول إليها، ودروسها ومواردها التعليمية.", descriptionEn:"Courses you are entitled to access, including lessons and learning resources." },
   assessments: { title: "الاختبارات والنتائج", titleEn:"Assessments & results", description: "الاختبارات المتاحة ومحاولاتك ونتائجك ومراجعة الإجابات حسب إعدادات الاختبار.", descriptionEn:"Available assessments, attempts, results and answer reviews according to each test configuration." },
   homework: { title: "الواجبات", titleEn:"Homework", description: "الواجبات المطلوبة وتسليماتك وحالة التصحيح وملاحظات الدكتور.", descriptionEn:"Assigned work, your submissions, grading status and teacher feedback." },
@@ -51,7 +51,7 @@ export default function StudentSectionPage() {
     setCoursesLoading(true);
     getStudentCourses()
       .then((items) => { if (active) setCourses(items); })
-      .catch((cause: { message?: string }) => { if (active) setError(cause.message || "{en?"Unable to load courses.":"تعذر تحميل الكورسات."}"); })
+      .catch((cause: { message?: string }) => { if (active) setError(cause.message || (en ? "Unable to load courses." : "تعذر تحميل الكورسات.")); })
       .finally(() => { if (active) setCoursesLoading(false); });
     return () => { active = false; };
   }, [user, params.section]);
@@ -105,26 +105,26 @@ export default function StudentSectionPage() {
                   <article className="student-live-course" key={course.id}>
                     <div className="student-live-course-heading">
                       <span dir="ltr">ENGLISH COURSE</span>
-                      <h2>{course.titleAr}</h2>
-                      <p>{course.descriptionAr || course.titleEn}</p>
-                      <small>{completed} من {course.lessons.length} دروس مكتملة</small>
+                      <h2>{en?course.titleEn:course.titleAr}</h2>
+                      <p>{en?(course.descriptionEn||course.titleEn):(course.descriptionAr||course.titleEn)}</p>
+                      <small>{en?`${completed} of ${course.lessons.length} lessons completed`:`${completed} من ${course.lessons.length} دروس مكتملة`}</small>
                     </div>
                     <ol>
                       {course.lessons.map((lesson) => (
                         <li key={lesson.id}>
-                          <div><strong>{lesson.titleAr}</strong><span>{lesson.titleEn}</span>
+                          <div><strong>{en?lesson.titleEn:lesson.titleAr}</strong><span>{lesson.titleEn}</span>
                             {lesson.activeVideoAssetId ? <HlsVideoPlayer lessonId={lesson.id} title={lesson.titleAr} /> : null}
                             {lesson.resources.length > 0 ? <div className="student-lesson-resources">
-                              <strong>الموارد التعليمية</strong>
+                              <strong>{en?"Learning resources":"الموارد التعليمية"}</strong>
                               {lesson.resources.map((resource) => (
                                 <details key={resource.id}>
-                                  <summary>{resource.titleAr}</summary>
+                                  <summary>{en?resource.titleEn:resource.titleAr}</summary>
                                   <iframe title={resource.titleAr} src={getApiAssetUrl(`/api/v1/student/resources/${resource.id}/content`)} loading="lazy" />
                                 </details>
                               ))}
                             </div> : null}
                           </div>
-                          {lesson.isCompleted ? <span className="student-lesson-completed">مكتمل</span> : lesson.activeVideoAssetId ? <span className="student-lesson-completed">شاهد الدرس لاحتساب التقدم</span> : (
+                          {lesson.isCompleted ? <span className="student-lesson-completed">{en?"Completed":"مكتمل"}</span> : lesson.activeVideoAssetId ? <span className="student-lesson-completed">{en?"Watch the lesson to record progress":"شاهد الدرس لاحتساب التقدم"}</span> : (
                             <button type="button" disabled={actionId === lesson.id} onClick={() => completeLesson(lesson.id)}>
                               {actionId === lesson.id ? "جارٍ الحفظ..." : "تحديد كمكتمل"}
                             </button>
