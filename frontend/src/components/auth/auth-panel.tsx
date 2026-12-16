@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { FormEvent, useState } from "react";
 import { beginGoogleSignIn, loginStudent, registerStudent } from "@/lib/api";
 import { AeBrandMark } from "@/components/brand/ae-brand-mark";
@@ -8,6 +9,7 @@ import { AeBrandMark } from "@/components/brand/ae-brand-mark";
 type AuthMode = "login" | "register";
 
 export function AuthPanel({ mode }: { mode: AuthMode }) {
+  const router = useRouter();
   const isRegister = mode === "register";
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
@@ -29,7 +31,9 @@ export function AuthPanel({ mode }: { mode: AuthMode }) {
         setMessage(result.message || "تم إرسال طلب التسجيل. تحقق من بريدك الإلكتروني لتفعيل الحساب.");
       } else {
         const result = await loginStudent({ email, password });
-        setMessage(result.message || "تم إرسال طلب تسجيل الدخول.");
+        setMessage(result.message || "تم تسجيل الدخول بنجاح.");
+        router.replace("/");
+        router.refresh();
       }
     } catch (cause) {
       setError(
