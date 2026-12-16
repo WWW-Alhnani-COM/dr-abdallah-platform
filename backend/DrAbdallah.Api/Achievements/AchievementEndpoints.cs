@@ -29,7 +29,7 @@ public static class AchievementEndpoints
         return app;
     }
 
-    private static async Task<IResult> StudentOverviewAsync(ClaimsPrincipal user, AppDbContext db, AchievementService service, CancellationToken ct)
+    private static async Task<IResult> StudentOverviewAsync(ClaimsPrincipal user, AppDbContext db, AchievementService service, IConfiguration config, CancellationToken ct)
     {
         var id = UserId(user); if (id is null) return Results.Unauthorized();
         await service.RecalculateStudentAsync(id.Value, ct);
@@ -56,7 +56,7 @@ public static class AchievementEndpoints
             publicProfile = new
             {
                 publishingEnabled = false,
-                consentVersionConfigured = !string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("ACHIEVEMENTS_CONSENT_POLICY_VERSION")),
+                consentVersionConfigured = !string.IsNullOrWhiteSpace(config["Achievements:ConsentPolicyVersion"]),
                 hasActiveConsent = consent is not null && consent.WithdrawnAt is null,
                 status = consent is null ? "not_consented" : consent.WithdrawnAt is null ? "active" : "withdrawn"
             }
@@ -78,7 +78,6 @@ public static class AchievementEndpoints
         if (string.IsNullOrWhiteSpace(version)) return Results.Conflict(new { message = "نموذج الموافقة العامة لم يعتمد بعد؛ النشر العام معطل." });
         if (request.PolicyVersion != version || !request.DisplayNameAllowed)
             return Results.BadRequest(new { message = "إصدار الموافقة أو الحقول المختارة غير صالح." });
-        var now = DateTimeOffset.UtcNow;
         var now = DateTimeOffset.UtcNow;
         var previous = await db.PublicProfileConsents.Where(x => x.StudentId == id.Value && x.WithdrawnAt == null).ToListAsync(ct);
         foreach (var record in previous) { record.WithdrawnAt = now; record.WithdrawalReason = "superseded_by_new_consent"; }
