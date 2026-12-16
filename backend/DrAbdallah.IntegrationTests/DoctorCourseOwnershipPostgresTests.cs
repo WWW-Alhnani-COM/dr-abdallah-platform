@@ -74,6 +74,32 @@ public sealed class DoctorCourseOwnershipPostgresTests : IClassFixture<PostgresA
         var ownerPublish = await client.PostAsync($"/api/v1/admin/homework/{data.AssignmentId}/publish", content: null);
         Assert.Equal(HttpStatusCode.OK, ownerPublish.StatusCode);
 
+        // Exercise real concurrent student requests against PostgreSQL. Quiz starts
+        // must produce one attempt; homework submissions must never exceed the limit.
+        using var studentClient = _factory.CreateClient();
+        studentClient.DefaultRequestHeaders.Add("X-Test-User", data.StudentId.ToString());
+        studentClient.DefaultRequestHeaders.Add("X-Test-Role", "Student");
+
+        var quizResponses = await Task.WhenAll(Enumerable.Range(0, 8).Select(_ =>
+            studentClient.PostAsync($"/api/v1/student/quizzes/{data.QuizId}/attempts", content: null)));
+        Assert.Contains(quizResponses, response => response.StatusCode == HttpStatusCode.Created);
+        Assert.All(quizResponses, response => Assert.Contains(response.StatusCode,
+            new[] { HttpStatusCode.Created, HttpStatusCode.OK, HttpStatusCode.Conflict }));
+
+        var homeworkResponses = await Task.WhenAll(Enumerable.Range(0, 8).Select(_ =>
+            studentClient.PostAsJsonAsync($"/api/v1/student/homework/{data.AssignmentId}/submissions",
+                new { textContent = "Concurrent submission" })));
+        Assert.Contains(homeworkResponses, response => response.StatusCode == HttpStatusCode.Created);
+        Assert.All(homeworkResponses, response => Assert.Contains(response.StatusCode,
+            new[] { HttpStatusCode.Created, HttpStatusCode.Conflict }));
+
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            Assert.Equal(1, await db.QuizAttempts.CountAsync(x => x.QuizId == data.QuizId && x.StudentId == data.StudentId));
+            Assert.Equal(2, await db.HomeworkSubmissions.CountAsync(x => x.AssignmentId == data.AssignmentId && x.StudentId == data.StudentId));
+        }
+
         // Verify the ownership migration was applied to the real PostgreSQL schema
         // and that seeded ownership values round-trip through PostgreSQL.
         using (var scope = _factory.Services.CreateScope())
@@ -192,12 +218,35 @@ public sealed class PostgresApiFactory : WebApplicationFactory<Program>, IAsyncL
         db.VideoUploadSessions.Add(upload);
         db.MediaAssets.Add(asset);
 
+        db.CourseEntitlements.Add(new CourseEntitlement
+        {
+            Id = Guid.NewGuid(), StudentId = student.Id, CourseId = ownedCourse.Id,
+            SourceType = "admin_grant", Status = "active", StartsAt = DateTimeOffset.UtcNow
+        });
+
+        var quiz = new Quiz
+        {
+            Id = Guid.NewGuid(), CourseId = ownedCourse.Id, TitleAr = "اختبار", TitleEn = "Quiz",
+            TimeLimitMinutes = 30, AttemptLimit = 1, PassingScorePercent = 50,
+            IsPublished = true
+        };
+        var quizQuestion = new QuizQuestion
+        {
+            Id = Guid.NewGuid(), QuizId = quiz.Id, QuestionType = "multiple_choice",
+            TextAr = "سؤال", TextEn = "Question", Score = 10, SortOrder = 0, IsRequired = true
+        };
+        db.Quizzes.Add(quiz);
+        db.QuizQuestions.Add(quizQuestion);
+        db.QuizQuestionOptions.AddRange(
+            new QuizQuestionOption { Id = Guid.NewGuid(), QuestionId = quizQuestion.Id, TextAr = "صحيح", TextEn = "Correct", IsCorrect = true, SortOrder = 0 },
+            new QuizQuestionOption { Id = Guid.NewGuid(), QuestionId = quizQuestion.Id, TextAr = "خطأ", TextEn = "Wrong", IsCorrect = false, SortOrder = 1 });
+
         var assignment = new HomeworkAssignment
         {
             Id = Guid.NewGuid(), CourseId = ownedCourse.Id,
             TitleAr = "واجب", TitleEn = "Homework",
             InstructionsAr = "تعليمات", InstructionsEn = "Instructions",
-            AttemptLimit = 2, MaxScore = 10
+            AttemptLimit = 2, MaxScore = 10, IsPublished = true
         };
         db.HomeworkAssignments.Add(assignment);
         var submission = new HomeworkSubmission
@@ -209,7 +258,7 @@ public sealed class PostgresApiFactory : WebApplicationFactory<Program>, IAsyncL
         await db.SaveChangesAsync();
 
         return new SeededOwnershipData(owner.Id, other.Id, ownedCourse.Id, otherCourse.Id, unassignedCourse.Id,
-            assignment.Id, submission.Id, lesson.Id, resource.Id, upload.Id, asset.Id);
+            assignment.Id, submission.Id, quiz.Id, student.Id, lesson.Id, resource.Id, upload.Id, asset.Id);
     }
 
     private static ApplicationUser NewUser(string prefix)
@@ -247,7 +296,7 @@ public sealed class PostgresApiFactory : WebApplicationFactory<Program>, IAsyncL
 
 public sealed record SeededOwnershipData(
     Guid OwnerDoctorId, Guid OtherDoctorId, Guid OwnedCourseId, Guid OtherCourseId,
-    Guid UnassignedCourseId, Guid AssignmentId, Guid SubmissionId,
+    Guid UnassignedCourseId, Guid AssignmentId, Guid SubmissionId, Guid QuizId, Guid StudentId,
     Guid LessonId, Guid ResourceId, Guid UploadId, Guid AssetId);
 
 public sealed class HeaderTestAuthHandler : AuthenticationHandler<AuthenticationSchemeOptions>
