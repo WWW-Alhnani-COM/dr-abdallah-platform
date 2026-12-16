@@ -31,15 +31,27 @@ public sealed class NotificationPushWorker(IServiceScopeFactory scopes, IConfigu
         await using var scope = scopes.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
         var now = DateTimeOffset.UtcNow;
+        await db.Notifications.Where(x => x.PushStatus == "processing" && x.PushNextAttemptAt < now)
+            .ExecuteUpdateAsync(s => s.SetProperty(x => x.PushStatus, "pending"), ct);
         var rows = await db.Notifications.Where(x => x.PushStatus == "pending" && (x.PushNextAttemptAt == null || x.PushNextAttemptAt <= now))
             .OrderBy(x => x.CreatedAt).Take(50).ToListAsync(ct);
         if (rows.Count == 0) return;
-        var sender = new PushServiceClient();
+        var sender = new WebPushClient();
         var vapid = new VapidDetails(subject, publicKey, privateKey);
         foreach (var notification in rows)
         {
+            var claimed = await db.Notifications.Where(x => x.Id == notification.Id && x.PushStatus == "pending")
+                .ExecuteUpdateAsync(s => s.SetProperty(x => x.PushStatus, "processing")
+                    .SetProperty(x => x.PushNextAttemptAt, now.AddMinutes(5)), ct);
+            if (claimed == 0) continue;
             var subscriptions = await db.PushSubscriptions.Where(x => x.UserId == notification.UserId && x.RevokedAt == null).ToListAsync(ct);
-            var payload = JsonSerializer.Serialize(new { title = notification.TitleEn, body = notification.BodyEn, url = notification.TargetUrl ?? "/student/notifications" });
+            if (subscriptions.Count == 0)
+            {
+                notification.PushStatus = "skipped";
+                notification.PushNextAttemptAt = null;
+                continue;
+            }
+            var payload = JsonSerializer.Serialize(new { title = notification.TitleAr, body = notification.BodyAr, url = notification.TargetUrl ?? "/student/notifications", tag = notification.Id.ToString("N") });
             var failed = false;
             foreach (var subscription in subscriptions)
             {
@@ -56,10 +68,12 @@ public sealed class NotificationPushWorker(IServiceScopeFactory scopes, IConfigu
             if (!failed || notification.PushAttemptCount >= 5)
             {
                 notification.PushStatus = failed ? "failed" : "sent";
+                notification.PushNextAttemptAt = null;
                 notification.PushSentAt = failed ? null : now;
             }
             else
             {
+                notification.PushStatus = "pending";
                 notification.PushNextAttemptAt = now.AddMinutes(Math.Pow(2, notification.PushAttemptCount));
                 notification.PushLastError = "One or more push endpoints failed.";
             }
