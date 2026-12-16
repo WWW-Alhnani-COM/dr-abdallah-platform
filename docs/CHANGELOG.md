@@ -66,3 +66,11 @@ This file records user-visible and operationally significant repository changes.
 - Tracking: [Issue #36](https://github.com/WWW-Alhnani-COM/dr-abdallah-platform/issues/36) and [Issue #38](https://github.com/WWW-Alhnani-COM/dr-abdallah-platform/issues/38).
 - Detailed record: [Responsive landing page redesign](changes/2026-12-16-responsive-landing-page.md) and [Unified header navigation](changes/2026-12-16-unified-header-navigation.md).
 - Validation status: follow-up frontend CI and deployed device verification pending.
+
+
+## 2026-12-16 — Student session and navigation foundation
+- Extended the sliding authentication cookie lifetime from 14 to 30 days.
+- Added authenticated header state: the public registration CTA is replaced by a student initials avatar and account menu after the current-user endpoint confirms a session.
+- Added a student dashboard entry point and route scaffolding for the student-facing areas described in the SRS.
+- Added responsive styling and implementation notes.
+- Device-session listing/revocation, profile-image upload, and the underlying academic/commerce/support workflows remain unimplemented and are not claimed as complete.
