@@ -43,7 +43,7 @@ button, a { -webkit-tap-highlight-color: transparent; }
 .link-button { min-width: 205px; }
 .secondary-button { display: inline-flex; min-height: 54px; align-items: center; justify-content: center; padding: 0 22px; border: 1px solid rgba(255,255,255,.35); border-radius: var(--radius-control); color: white; font-weight: 700; transition: background .2s; }
 .secondary-button:hover { background: rgba(255,255,255,.1); }
-.hero-signature { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 44px; color: #C5D9E5; font-size: .82rem; }
+.hero-signature { position: absolute; bottom: 26px; left: max(28px, calc((100% - var(--content-width))/2)); display: flex; flex-wrap: wrap; align-items: center; gap: 12px; max-width: min(650px, calc(100% - 420px)); color: #C5D9E5; font-size: .82rem; }
 .signature-line { width: 34px; height: 2px; background: var(--brand-sky); }
 .signature-en { color: #8EDBFA; font-size: .67rem; font-weight: 700; letter-spacing: .15em; }
 .hero-brand-stamp { position: absolute; right: max(5.5%, calc((100% - var(--content-width))/2)); bottom: 62px; display: flex; align-items: center; gap: 12px; color: rgba(255,255,255,.7); font: 700 .58rem/1.7 var(--font-en); letter-spacing: .16em; }
@@ -122,7 +122,7 @@ button, a { -webkit-tap-highlight-color: transparent; }
  .hero-actions { align-items: stretch; flex-direction: column; max-width: 330px; }
  .hero-actions > a { width: 100%; } .hero-signature { margin-top: 29px; font-size: .76rem; }
  .hero-brand-stamp { right: 20px; bottom: 27px; gap: 9px; font-size: .52rem; } .hero-mark { flex-basis: 42px; width: 42px; }
- .hero-index { bottom: 16px; left: 18px; font-size: .55rem; }
+ .hero-signature { bottom: 16px; left: 18px; max-width: calc(100% - 150px); gap: 8px; font-size: .7rem; }
  .benefits-section { padding: 0 16px; } .benefits-grid { grid-template-columns: 1fr 1fr; }
  .benefit-item { min-height: 105px; gap: 10px; padding: 14px 8px; } .benefit-number { flex-basis: 34px; width: 34px; height: 34px; border-radius: 11px; font-size: .66rem; }
  .benefit-item h2 { font-size: .84rem; } .benefit-item p { font-size: .7rem; line-height: 1.6; }
