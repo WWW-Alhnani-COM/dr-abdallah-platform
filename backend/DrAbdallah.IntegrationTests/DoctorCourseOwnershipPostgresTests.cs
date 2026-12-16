@@ -388,9 +388,12 @@ public sealed class PostgresApiFactory : WebApplicationFactory<Program>, IAsyncL
             new IdentityUserRole<Guid> { UserId = student.Id, RoleId = studentRole.Id });
 
         var gradeId = Guid.Parse("11111111-1111-4111-8111-111111111111");
-        var ownedCourse = NewCourse("owner-course", gradeId, owner.Id);
-        var otherCourse = NewCourse("other-course", gradeId, other.Id);
-        var unassignedCourse = NewCourse("unassigned-course", gradeId, null);
+        // The class fixture keeps one isolated schema alive across test methods.
+        // Use per-seed slugs so repeated SeedAsync calls cannot collide on IX_courses_slug.
+        var seedKey = Guid.NewGuid().ToString("N")[..10];
+        var ownedCourse = NewCourse($"owner-course-{seedKey}", gradeId, owner.Id);
+        var otherCourse = NewCourse($"other-course-{seedKey}", gradeId, other.Id);
+        var unassignedCourse = NewCourse($"unassigned-course-{seedKey}", gradeId, null);
         db.Courses.AddRange(ownedCourse, otherCourse, unassignedCourse);
 
         var lesson = new CourseLesson
