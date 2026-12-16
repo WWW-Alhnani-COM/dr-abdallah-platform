@@ -5,6 +5,7 @@ using DrAbdallah.Domain.Auditing;
 using DrAbdallah.Domain.Commerce;
 using DrAbdallah.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 
 namespace DrAbdallah.Api.Commerce;
 
@@ -305,39 +306,66 @@ public static class CommerceEndpoints
     {
         var studentId = GetUserId(principal);
         if (studentId is null) return Results.Unauthorized();
-        var order = await db.PurchaseOrders.SingleOrDefaultAsync(x => x.Id == orderId && x.StudentId == studentId.Value, cancellationToken);
-        if (order is null) return Results.NotFound();
-        if (order.Status is not ("pending_payment" or "rejected" or "awaiting_evidence"))
-            return Results.Conflict(new { message = "لا يمكن إرسال إثبات دفع لهذا الطلب في حالته الحالية." });
         if (string.IsNullOrWhiteSpace(request.MethodCode)) return Results.BadRequest(new { message = "طريقة الدفع مطلوبة." });
-        var method = request.MethodCode.ToLowerInvariant();
-        if (!await db.PaymentMethodSettings.AnyAsync(x => x.MethodCode == method && x.IsEnabled, cancellationToken))
-            return Results.BadRequest(new { message = "طريقة الدفع غير مفعّلة حالياً." });
         if (string.IsNullOrWhiteSpace(request.TransferReference))
             return Results.ValidationProblem(new Dictionary<string, string[]> { ["transferReference"] = ["رقم أو مرجع التحويل مطلوب."] });
 
-        var submission = await db.PaymentSubmissions
-            .Where(x => x.OrderId == orderId && x.Status == "awaiting_evidence" && x.EvidenceFileId == null)
-            .OrderByDescending(x => x.CreatedAt).FirstOrDefaultAsync(cancellationToken);
-        if (submission is null)
+        var method = request.MethodCode.Trim().ToLowerInvariant();
+        var reference = request.TransferReference.Trim();
+        if (reference.Length > 180)
+            return Results.ValidationProblem(new Dictionary<string, string[]> { ["transferReference"] = ["مرجع التحويل يتجاوز الحد المسموح."] });
+
+        await using var transaction = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, cancellationToken);
+        try
         {
-            submission = new PaymentSubmission
+            var order = await db.PurchaseOrders.SingleOrDefaultAsync(
+                x => x.Id == orderId && x.StudentId == studentId.Value, cancellationToken);
+            if (order is null) return Results.NotFound();
+            if (order.Status is not ("pending_payment" or "rejected" or "awaiting_evidence"))
+                return Results.Conflict(new { message = "لا يمكن إرسال إثبات دفع لهذا الطلب في حالته الحالية." });
+            if (!await db.PaymentMethodSettings.AnyAsync(x => x.MethodCode == method && x.IsEnabled, cancellationToken))
+                return Results.BadRequest(new { message = "طريقة الدفع غير مفعّلة حالياً." });
+
+            var submission = await db.PaymentSubmissions
+                .Where(x => x.OrderId == orderId && x.Status == "awaiting_evidence" && x.EvidenceFileId == null)
+                .OrderByDescending(x => x.CreatedAt).FirstOrDefaultAsync(cancellationToken);
+            if (submission is null)
             {
-                Id = Guid.NewGuid(), OrderId = orderId, MethodCode = method,
-                TransferReference = request.TransferReference.Trim(), Status = "awaiting_evidence"
-            };
-            db.PaymentSubmissions.Add(submission);
-            db.AuditEvents.Add(NewAudit(principal, "payment_submission.created", "payment_submission", submission.Id));
+                submission = new PaymentSubmission
+                {
+                    Id = Guid.NewGuid(), OrderId = orderId, MethodCode = method,
+                    TransferReference = reference, Status = "awaiting_evidence"
+                };
+                db.PaymentSubmissions.Add(submission);
+                db.AuditEvents.Add(NewAudit(principal, "payment_submission.created", "payment_submission", submission.Id));
+            }
+            else
+            {
+                submission.MethodCode = method;
+                submission.TransferReference = reference;
+            }
+
+            order.Status = "awaiting_evidence";
+            order.UpdatedAt = DateTimeOffset.UtcNow;
+            await db.SaveChangesAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
+            return Results.Created($"/api/v1/student/payment-submissions/{submission.Id}", new { submission.Id, submission.Status });
         }
-        else
+        catch (Exception exception) when (IsPostgresConcurrencyConflict(exception))
         {
-            submission.MethodCode = method;
-            submission.TransferReference = request.TransferReference.Trim();
+            return Results.Conflict(new { message = "يوجد طلب دفع آخر قيد المعالجة لهذا الطلب. حدّث الصفحة وحاول مجدداً." });
         }
-        order.Status = "awaiting_evidence";
-        order.UpdatedAt = DateTimeOffset.UtcNow;
-        await db.SaveChangesAsync(cancellationToken);
-        return Results.Created($"/api/v1/student/payment-submissions/{submission.Id}", new { submission.Id, submission.Status });
+    }
+
+    private static bool IsPostgresConcurrencyConflict(Exception exception)
+    {
+        for (var current = exception; current is not null; current = current.InnerException)
+        {
+            if (current is PostgresException postgres &&
+                postgres.SqlState is PostgresErrorCodes.SerializationFailure or PostgresErrorCodes.DeadlockDetected or PostgresErrorCodes.UniqueViolation)
+                return true;
+        }
+        return false;
     }
 
     private static async Task<IResult> UploadPaymentEvidenceAsync(
