@@ -39,8 +39,13 @@ public static class AchievementEndpoints
         var consent = await db.PublicProfileConsents.AsNoTracking().Where(x => x.StudentId == id.Value)
             .OrderByDescending(x => x.GrantedAt).FirstOrDefaultAsync(ct);
         var completedLessons = await db.StudentLessonProgress.CountAsync(x => x.StudentId == id.Value && x.IsCompleted, ct);
-        var completedCourses = await db.CourseEntitlements.Where(x => x.StudentId == id.Value && x.Status == "active")
-            .Select(x => x.CourseId).Distinct().CountAsync(ct);
+        var now = DateTimeOffset.UtcNow;
+        var activeCourseIds = db.CourseEntitlements.Where(x => x.StudentId == id.Value && x.Status == "active" &&
+            x.StartsAt <= now && (x.EndsAt == null || x.EndsAt > now)).Select(x => x.CourseId);
+        var completedCourses = await db.Courses.CountAsync(c => activeCourseIds.Contains(c.Id) &&
+            db.CourseLessons.Any(l => l.CourseId == c.Id && l.IsPublished) &&
+            !db.CourseLessons.Any(l => l.CourseId == c.Id && l.IsPublished &&
+                !db.StudentLessonProgress.Any(p => p.StudentId == id.Value && p.LessonId == l.Id && p.IsCompleted)), ct);
         var reviewedHomework = await db.HomeworkSubmissions.CountAsync(x => x.StudentId == id.Value && x.Status == "graded", ct);
         return Results.Ok(new
         {
