@@ -386,7 +386,7 @@ public static class CommerceEndpoints
         submission.Order.Status = "pending_review";
         submission.Order.UpdatedAt = DateTimeOffset.UtcNow;
         await db.SaveChangesAsync(cancellationToken);
-        return Results.Ok(new { submission.Id, submission.Status, submission.Order.Status });
+        return Results.Ok(new { submission.Id, submission.Status, order = new { status = submission.Order.Status } });
     }
 
     private static async Task<IResult> GetPendingPaymentsAsync(AppDbContext db, CancellationToken cancellationToken)
