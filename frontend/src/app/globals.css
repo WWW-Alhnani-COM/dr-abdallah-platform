@@ -517,3 +517,49 @@ button, a { -webkit-tap-highlight-color: transparent; }
 .student-track-active .student-track-cover-lines { background-image: linear-gradient(110deg,transparent 34%,rgba(73,205,255,.34) 47%,rgba(255,255,255,.17) 51%,transparent 65%); background-size: 240% 100%; animation: student-prism-sweep 1.1s ease-out both; opacity: .55; }
 @keyframes student-prism-sweep { from { background-position: 100% 0; } to { background-position: -140% 0; } }
 @media (prefers-reduced-motion: reduce) { .student-track-active .student-track-cover-lines { animation: none; background-position: 0 0; } }
+
+/* Connected student learning and doctor course-management screens */
+.student-live-course-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:22px;margin-top:24px}
+.student-live-course{overflow:hidden;border:1px solid rgba(85,191,239,.22);border-radius:22px;background:#fff;box-shadow:0 16px 44px rgba(14,50,76,.07)}
+.student-live-course-heading{padding:26px;background:linear-gradient(135deg,#eaf6fc,#fff)}
+.student-live-course-heading>span,.doctor-admin-panel>div>span{font-size:11px;letter-spacing:.16em;color:#399bc9;font-weight:700}
+.student-live-course-heading h2{margin:10px 0 6px;color:#111;font-size:24px}
+.student-live-course-heading p{margin:0 0 12px;color:#60717e;line-height:1.8}
+.student-live-course-heading small{color:#2188b7;font-weight:700}
+.student-live-course ol{list-style:none;padding:0;margin:0}
+.student-live-course li{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:17px 22px;border-top:1px solid #edf2f5}
+.student-live-course li div{display:grid;gap:4px}
+.student-live-course li strong{color:#182d3c;font-size:14px}
+.student-live-course li span{color:#7a8a95;font-size:12px}
+.student-live-course li button,.doctor-admin-course-list button{border:0;border-radius:999px;padding:9px 14px;background:#55bfef;color:#092b40;font-weight:700;cursor:pointer}
+.student-live-course li button:disabled{opacity:.55;cursor:wait}
+.student-live-course li .student-lesson-completed{color:#16845b;font-weight:700;white-space:nowrap}
+.student-courses-live>.student-area-alert{margin:18px 0}
+.doctor-admin{min-height:100vh;background:#f4f9fc;color:#132b3b;padding:28px clamp(18px,5vw,76px) 70px}
+.doctor-admin-header{max-width:1180px;margin:0 auto 30px;display:flex;align-items:center;justify-content:space-between;gap:24px;padding:18px 0;border-bottom:1px solid #dceaf1}
+.doctor-admin-brand img{width:190px;height:auto;object-fit:contain}
+.doctor-admin-header>div{flex:1}
+.doctor-admin-header>div>span{font-size:10px;letter-spacing:.17em;color:#319acb;font-weight:800}
+.doctor-admin-header h1{margin:7px 0;font-size:clamp(24px,3vw,38px)}
+.doctor-admin-header p{margin:0;color:#687e8c}
+.doctor-admin-content{max-width:1180px;margin:auto;display:grid;gap:24px}
+.doctor-admin-panel{background:#fff;border:1px solid #dfedf4;border-radius:22px;padding:clamp(20px,3vw,34px);box-shadow:0 16px 48px rgba(18,55,77,.05)}
+.doctor-admin-panel h2{margin:8px 0;font-size:24px}
+.doctor-admin-panel>div>p{color:#70828e;margin:0 0 22px}
+.doctor-admin-panel form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.doctor-admin-panel label{display:grid;gap:8px;font-weight:650;font-size:13px}
+.doctor-admin-panel input,.doctor-admin-panel select,.doctor-admin-panel textarea{width:100%;border:1px solid #d9e5eb;border-radius:12px;padding:12px 14px;background:#fbfdfe;color:#172d3b;font:inherit}
+.doctor-admin-panel textarea{min-height:94px;resize:vertical}
+.doctor-admin-panel form button{justify-self:start;border:0;border-radius:999px;padding:13px 22px;background:#142e40;color:white;font:inherit;font-weight:700;cursor:pointer}
+.doctor-admin-panel form button:disabled{opacity:.5;cursor:not-allowed}
+.doctor-admin-course-list{display:grid}
+.doctor-admin-course-list article{display:flex;align-items:center;gap:16px;padding:16px 0;border-top:1px solid #edf2f5}
+.doctor-admin-course-list article>div{flex:1}
+.doctor-admin-course-list h3{margin:0 0 5px;font-size:16px}
+.doctor-admin-course-list p{margin:0;color:#82919a;font-size:12px}
+.doctor-admin-course-list article>span{border-radius:999px;padding:6px 11px;font-size:12px;font-weight:700}
+.doctor-admin-course-list .is-published{background:#e5f7ef;color:#14784f}
+.doctor-admin-course-list .is-draft{background:#fff5df;color:#8a651a}
+.doctor-admin-alert,.doctor-admin-success{padding:14px 18px;border-radius:12px;background:#fff0ef;color:#a53a32}
+.doctor-admin-success{background:#e8f8f0;color:#16774d}
+@media(max-width:680px){.doctor-admin-header{align-items:flex-start;flex-wrap:wrap}.doctor-admin-brand{width:100%}.doctor-admin-brand img{width:160px}.doctor-admin-panel form{grid-template-columns:1fr}.doctor-admin-course-list article{flex-wrap:wrap}.doctor-admin-course-list article>div{flex-basis:100%}.student-live-course li{padding:14px}.student-live-course li button{font-size:11px;padding:8px 10px}}
