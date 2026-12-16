@@ -375,7 +375,7 @@ public static class AuthEndpoints
         });
 
         var user = await userManager.FindByEmailAsync(request.Email.Trim());
-        if (user is null || !user.EmailConfirmed)
+        if (user is null)
             return genericResponse;
 
         var token = await userManager.GeneratePasswordResetTokenAsync(user);
