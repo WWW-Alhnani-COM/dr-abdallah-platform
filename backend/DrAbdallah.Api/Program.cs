@@ -2,6 +2,7 @@ using System.Threading.RateLimiting;
 using DrAbdallah.Api.Auth;
 using DrAbdallah.Api.Academic;
 using DrAbdallah.Api.Media;
+using DrAbdallah.Api.Commerce;
 using DrAbdallah.Infrastructure;
 using DrAbdallah.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Identity;
@@ -139,6 +140,7 @@ app.MapAuthEndpoints();
 app.MapAcademicEndpoints();
 app.MapVideoEndpoints();
 app.MapResourceEndpoints();
+app.MapCommerceEndpoints();
 
 app.Run();
 
