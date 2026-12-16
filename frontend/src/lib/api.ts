@@ -129,3 +129,77 @@ export function resetStudentPassword(userId: string, token: string, newPassword:
     body: JSON.stringify({ userId, token, newPassword }),
   });
 }
+
+export type Grade = { id: string; code: string; nameAr: string; nameEn: string; sortOrder: number };
+export type CatalogCourse = {
+  id: string; slug: string; titleAr: string; titleEn: string;
+  descriptionAr: string | null; descriptionEn: string | null;
+  coverStorageKey: string | null; gradeId: string; lessonCount?: number;
+};
+export type StudentCourse = CatalogCourse & {
+  lessons: Array<{
+    id: string; titleAr: string; titleEn: string;
+    descriptionAr: string | null; descriptionEn: string | null;
+    sortOrder: number; isCompleted: boolean;
+  }>;
+};
+export type StudentDashboardSummary = {
+  fullName: string; gradeId: string; enrolledCourseCount: number;
+  courses: Array<CatalogCourse & { lessonCount: number; completedLessons: number }>;
+};
+export type CourseWriteRequest = {
+  gradeId: string; slug: string; titleAr: string; titleEn: string;
+  descriptionAr?: string; descriptionEn?: string;
+};
+export type LessonWriteRequest = {
+  titleAr: string; titleEn: string; descriptionAr?: string; descriptionEn?: string; sortOrder: number;
+};
+
+export function getGrades() {
+  return apiRequest<Grade[]>("/api/v1/catalog/grades");
+}
+export function getPublicCourses(gradeId?: string) {
+  const query = gradeId ? `?gradeId=${encodeURIComponent(gradeId)}` : "";
+  return apiRequest<CatalogCourse[]>(`/api/v1/catalog/courses${query}`);
+}
+export function getStudentDashboard() {
+  return apiRequest<StudentDashboardSummary>("/api/v1/student/dashboard");
+}
+export function getStudentCourses() {
+  return apiRequest<StudentCourse[]>("/api/v1/student/courses");
+}
+export function markLessonComplete(lessonId: string) {
+  return apiRequest<{ lessonId: string; isCompleted: boolean; completedAt: string }>(
+    `/api/v1/student/lessons/${lessonId}/complete`, { method: "POST" },
+  );
+}
+export function createAdminCourse(data: CourseWriteRequest) {
+  return apiRequest<{ id: string; slug: string; status: string }>(
+    "/api/v1/admin/courses", { method: "POST", body: JSON.stringify(data) },
+  );
+}
+export function updateAdminCourse(courseId: string, data: CourseWriteRequest) {
+  return apiRequest<{ id: string; slug: string; status: string }>(
+    `/api/v1/admin/courses/${courseId}`, { method: "PUT", body: JSON.stringify(data) },
+  );
+}
+export function publishAdminCourse(courseId: string) {
+  return apiRequest<{ id: string; status: string }>(
+    `/api/v1/admin/courses/${courseId}/publish`, { method: "POST" },
+  );
+}
+export function archiveAdminCourse(courseId: string) {
+  return apiRequest<{ id: string; status: string }>(
+    `/api/v1/admin/courses/${courseId}/archive`, { method: "POST" },
+  );
+}
+export function createAdminLesson(courseId: string, data: LessonWriteRequest) {
+  return apiRequest<{ id: string; titleAr: string; sortOrder: number }>(
+    `/api/v1/admin/courses/${courseId}/lessons`, { method: "POST", body: JSON.stringify(data) },
+  );
+}
+export function publishAdminLesson(lessonId: string) {
+  return apiRequest<{ id: string; isPublished: boolean }>(
+    `/api/v1/admin/lessons/${lessonId}/publish`, { method: "POST" },
+  );
+}
