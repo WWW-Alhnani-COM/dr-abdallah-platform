@@ -183,7 +183,10 @@ public static class AccountEndpoints
 
         await using var transaction = await db.Database.BeginTransactionAsync(ct);
         user.FullName = fullName;
-        user.PhoneNumber = string.IsNullOrWhiteSpace(phone) ? null : phone;
+        var normalizedPhone = string.IsNullOrWhiteSpace(phone) ? null : phone;
+        if (!string.Equals(user.PhoneNumber, normalizedPhone, StringComparison.Ordinal))
+            user.PhoneNumberConfirmed = false;
+        user.PhoneNumber = normalizedPhone;
         user.BirthDate = birthDate;
         user.Governorate = string.IsNullOrWhiteSpace(governorate) ? null : governorate;
         var updated = await users.UpdateAsync(user);
