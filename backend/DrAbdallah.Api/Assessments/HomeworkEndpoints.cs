@@ -40,7 +40,7 @@ public static class HomeworkEndpoints
     private static async Task<IResult> GetDoctorAssignmentsAsync(
         Guid courseId, AppDbContext db, CancellationToken ct, int page = 1, int pageSize = 20)
     {
-        page = Math.Max(1, page);
+        page = Math.Clamp(page, 1, 100_000);
         pageSize = Math.Clamp(pageSize, 1, 100);
         var query = db.HomeworkAssignments.AsNoTracking().Where(x => x.CourseId == courseId);
         var totalCount = await query.CountAsync(ct);
@@ -101,7 +101,7 @@ public static class HomeworkEndpoints
         var studentId = GetUserId(principal);
         if (studentId is null) return Results.Unauthorized();
         if (!await HasCourseAccessAsync(db, studentId.Value, courseId, ct)) return Results.Forbid();
-        page = Math.Max(1, page);
+        page = Math.Clamp(page, 1, 100_000);
         pageSize = Math.Clamp(pageSize, 1, 100);
         var query = db.HomeworkAssignments.AsNoTracking()
             .Where(x => x.CourseId == courseId && x.IsPublished);
@@ -301,7 +301,7 @@ public static class HomeworkEndpoints
     private static async Task<IResult> GetAssignmentSubmissionsAsync(
         Guid assignmentId, AppDbContext db, CancellationToken ct, int page = 1, int pageSize = 20)
     {
-        page = Math.Max(1, page);
+        page = Math.Clamp(page, 1, 100_000);
         pageSize = Math.Clamp(pageSize, 1, 100);
         var query = db.HomeworkSubmissions.AsNoTracking().Where(x => x.AssignmentId == assignmentId);
         var totalCount = await query.CountAsync(ct);
