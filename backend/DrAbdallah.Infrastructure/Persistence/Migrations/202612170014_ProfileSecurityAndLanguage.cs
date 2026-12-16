@@ -14,6 +14,12 @@ public sealed class ProfileSecurityAndLanguage : Migration
             name: "language_code", table: "AspNetUsers", type: "character varying(5)",
             maxLength: 5, nullable: false, defaultValue: "ar");
         migrationBuilder.AddColumn<string>(
+            name: "full_name", table: "AspNetUsers", type: "character varying(180)", maxLength: 180, nullable: true);
+        migrationBuilder.AddColumn<DateOnly>(
+            name: "birth_date", table: "AspNetUsers", type: "date", nullable: true);
+        migrationBuilder.AddColumn<string>(
+            name: "governorate", table: "AspNetUsers", type: "character varying(120)", maxLength: 120, nullable: true);
+        migrationBuilder.AddColumn<string>(
             name: "language_code", table: "student_profiles", type: "character varying(5)",
             maxLength: 5, nullable: false, defaultValue: "ar");
 
@@ -86,6 +92,9 @@ public sealed class ProfileSecurityAndLanguage : Migration
         migrationBuilder.DropTable("pending_email_changes");
         migrationBuilder.DropTable("user_sessions");
         migrationBuilder.DropColumn(name: "language_code", table: "student_profiles");
+        migrationBuilder.DropColumn(name: "governorate", table: "AspNetUsers");
+        migrationBuilder.DropColumn(name: "birth_date", table: "AspNetUsers");
+        migrationBuilder.DropColumn(name: "full_name", table: "AspNetUsers");
         migrationBuilder.DropColumn(name: "language_code", table: "AspNetUsers");
     }
 }
