@@ -11,7 +11,7 @@ This file records user-visible and operationally significant repository changes.
 - Removed obsolete hero-index CSS styling that had no matching element in the current markup.
 - Tracking: [Issue #30](https://github.com/WWW-Alhnani-COM/dr-abdallah-platform/issues/30).
 - Detailed record: [Hero signature layout update](changes/2026-12-16-hero-signature-layout.md).
-- Pull request: [#31](https://github.com/WWW-Alhnani-COM/dr-abdallah-platform/pull/31) (open; awaiting CI and final review).
+- Pull request: [#31](https://github.com/WWW-Alhnani-COM/dr-abdallah-platform/pull/31) (merged; CI run #52 passed).
 - Validation status: source diff inspected; automated CI and browser/device verification remain pending.
 
 
@@ -23,4 +23,4 @@ This file records user-visible and operationally significant repository changes.
 - Doubled the desktop Hero signature top margin and separator padding; added a proportionate mobile override.
 - Tracking: [Issue #34](https://github.com/WWW-Alhnani-COM/dr-abdallah-platform/issues/34).
 - Detailed record: [Site-wide AE mark system](changes/2026-12-16-site-wide-ae-mark-system.md).
-- Pull request: to be added after review.
+- Pull request: [#35](https://github.com/WWW-Alhnani-COM/dr-abdallah-platform/pull/35) (open; validation pending).
