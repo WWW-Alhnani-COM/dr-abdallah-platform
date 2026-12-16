@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using System.Net;
 using System.Text.Json;
 using DrAbdallah.Domain.Notifications;
 using DrAbdallah.Infrastructure.Notifications;
@@ -63,7 +64,7 @@ public static class NotificationEndpoints
         if (string.IsNullOrWhiteSpace(config["WebPush:PublicKey"]) || string.IsNullOrWhiteSpace(config["WebPush:PrivateKey"]))
             return Results.StatusCode(StatusCodes.Status503ServiceUnavailable);
         if (request.Endpoint is null || !Uri.TryCreate(request.Endpoint, UriKind.Absolute, out var uri) ||
-            uri.Scheme != Uri.UriSchemeHttps || uri.Host.Length > 253 ||
+            uri.Scheme != Uri.UriSchemeHttps || uri.Host.Length > 253 || !IsAllowedPushHost(uri.Host) || request.Endpoint.Length > 2048 ||
             string.IsNullOrWhiteSpace(request.Keys?.P256dh) || request.Keys.P256dh.Length > 256 ||
             string.IsNullOrWhiteSpace(request.Keys.Auth) || request.Keys.Auth.Length > 128)
             return Results.ValidationProblem(new Dictionary<string, string[]> { ["subscription"] = ["بيانات اشتراك الإشعارات غير صالحة."] });
@@ -118,6 +119,15 @@ public static class NotificationEndpoints
         }
         await db.SaveChangesAsync(ct);
         return Results.Ok(new { batchId = batch, recipientCount = recipients.Count });
+    }
+
+    private static bool IsAllowedPushHost(string host)
+    {
+        if (IPAddress.TryParse(host, out _)) return false;
+        host = host.TrimEnd('.').ToLowerInvariant();
+        return host == "fcm.googleapis.com" || host == "web.push.apple.com" ||
+            host.EndsWith(".push.services.mozilla.com", StringComparison.Ordinal) ||
+            host.EndsWith(".notify.windows.com", StringComparison.Ordinal);
     }
 
     private static Guid UserId(ClaimsPrincipal user) => Guid.Parse(user.FindFirstValue(ClaimTypes.NameIdentifier)!);
