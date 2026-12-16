@@ -391,11 +391,13 @@ public static class AccountEndpoints
             return Results.ValidationProblem(new Dictionary<string, string[]> { ["language"] = ["اللغة المدعومة هي العربية أو الإنجليزية."] });
         var user = await users.GetUserAsync(principal);
         if (user is null) return Results.Unauthorized();
+        await using var transaction = await db.Database.BeginTransactionAsync(ct);
         user.LanguageCode = language;
         var updated = await users.UpdateAsync(user);
         if (!updated.Succeeded) return Results.Problem(title: "تعذر حفظ تفضيل اللغة.", statusCode: 500);
         var profile = await db.StudentProfiles.SingleOrDefaultAsync(x => x.UserId == user.Id, ct);
         if (profile is not null) { profile.LanguageCode = language; profile.UpdatedAt = DateTimeOffset.UtcNow; await db.SaveChangesAsync(ct); }
+        await transaction.CommitAsync(ct);
         return Results.Ok(new { language });
     }
 
