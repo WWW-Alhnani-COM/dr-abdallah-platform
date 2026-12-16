@@ -2,6 +2,7 @@ using Xunit;
 using System.Net;
 using System.Net.Http.Json;
 using System.Net.Http.Headers;
+using System.Text.Json;
 using System.Security.Claims;
 using System.Text.Encodings.Web;
 using DrAbdallah.Domain.Academic;
@@ -100,6 +101,59 @@ public sealed class DoctorCourseOwnershipPostgresTests : IClassFixture<PostgresA
             Assert.Equal(2, await db.HomeworkSubmissions.CountAsync(x => x.AssignmentId == data.AssignmentId && x.StudentId == data.StudentId));
         }
 
+        // Race more than five valid attachments against the same submission.
+        // Serialization conflicts are retried in later batches; the persisted count
+        // must stop exactly at the configured five-file cap.
+        var pngSignature = new byte[] { 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A };
+        for (var batch = 0; batch < 8; batch++)
+        {
+            var uploadResponses = await Task.WhenAll(Enumerable.Range(0, 8).Select(async _ =>
+            {
+                using var request = new HttpRequestMessage(
+                    HttpMethod.Put, $"/api/v1/student/homework/submissions/{data.SubmissionId}/files");
+                request.Content = new ByteArrayContent(pngSignature);
+                request.Content.Headers.ContentType = new MediaTypeHeaderValue("image/png");
+                return await studentClient.SendAsync(request);
+            }));
+            Assert.All(uploadResponses, response => Assert.Contains(response.StatusCode,
+                new[] { HttpStatusCode.OK, HttpStatusCode.BadRequest, HttpStatusCode.Conflict }));
+
+            using var scope = _factory.Services.CreateScope();
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            var attachmentCount = await db.HomeworkSubmissionFiles.CountAsync(x => x.SubmissionId == data.SubmissionId);
+            if (attachmentCount == 5) break;
+        }
+
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            Assert.Equal(5, await db.HomeworkSubmissionFiles.CountAsync(x => x.SubmissionId == data.SubmissionId));
+        }
+
+        using (var overflowRequest = new HttpRequestMessage(
+            HttpMethod.Put, $"/api/v1/student/homework/submissions/{data.SubmissionId}/files"))
+        {
+            overflowRequest.Content = new ByteArrayContent(pngSignature);
+            overflowRequest.Content.Headers.ContentType = new MediaTypeHeaderValue("image/png");
+            var overflowResponse = await studentClient.SendAsync(overflowRequest);
+            Assert.Equal(HttpStatusCode.BadRequest, overflowResponse.StatusCode);
+        }
+
+        // Verify pagination envelopes, stable page sizes, and total counts for
+        // student and doctor assessment/homework listing endpoints.
+        await AssertPagedResponseAsync(
+            await studentClient.GetAsync($"/api/v1/student/courses/{data.OwnedCourseId}/homework?page=1&pageSize=1"), 1);
+        await AssertPagedResponseAsync(
+            await studentClient.GetAsync($"/api/v1/student/courses/{data.OwnedCourseId}/quizzes?page=1&pageSize=1"), 1);
+        await AssertPagedResponseAsync(
+            await client.GetAsync($"/api/v1/admin/courses/{data.OwnedCourseId}/homework?page=1&pageSize=1"), 1);
+        await AssertPagedResponseAsync(
+            await client.GetAsync($"/api/v1/admin/homework/{data.AssignmentId}/submissions?page=1&pageSize=1"), 3);
+        await AssertPagedResponseAsync(
+            await client.GetAsync($"/api/v1/admin/courses/{data.OwnedCourseId}/quizzes?page=1&pageSize=1"), 1);
+        await AssertPagedResponseAsync(
+            await client.GetAsync($"/api/v1/admin/quizzes/{data.QuizId}/attempts?page=1&pageSize=1"), 1);
+
         // Verify the ownership migration was applied to the real PostgreSQL schema
         // and that seeded ownership values round-trip through PostgreSQL.
         using (var scope = _factory.Services.CreateScope())
@@ -115,6 +169,18 @@ public sealed class DoctorCourseOwnershipPostgresTests : IClassFixture<PostgresA
 
 
         }
+    }
+
+    private static async Task AssertPagedResponseAsync(HttpResponseMessage response, int expectedTotalCount)
+    {
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        using var document = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        var root = document.RootElement;
+        Assert.Equal(expectedTotalCount, root.GetProperty("totalCount").GetInt32());
+        Assert.Equal(1, root.GetProperty("page").GetInt32());
+        Assert.Equal(1, root.GetProperty("pageSize").GetInt32());
+        Assert.Equal(expectedTotalCount, root.GetProperty("totalPages").GetInt32());
+        Assert.InRange(root.GetProperty("items").GetArrayLength(), 0, 1);
     }
 }
 
