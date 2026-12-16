@@ -31,7 +31,7 @@ public sealed class DoctorCourseOwnershipPostgresTests : IClassFixture<PostgresA
     public DoctorCourseOwnershipPostgresTests(PostgresApiFactory factory) => _factory = factory;
 
     [Fact]
-    public async Task Doctor_endpoints_enforce_course_ownership_and_migration_rolls_forward_and_back()
+    public async Task Doctor_endpoints_enforce_course_ownership_and_ownership_migration_can_roll_back_and_forward()
     {
         var data = await _factory.SeedAsync();
         using var client = _factory.CreateClient();
@@ -74,6 +74,39 @@ public sealed class DoctorCourseOwnershipPostgresTests : IClassFixture<PostgresA
             Assert.Equal(data.OwnerDoctorId, owners[data.OwnedCourseId]);
             Assert.Equal(data.OtherDoctorId, owners[data.OtherCourseId]);
             Assert.Null(owners[data.UnassignedCourseId]);
+
+            // Exercise the actual EF migration Down and Up paths against PostgreSQL.
+            // This is intentionally performed after all ownership assertions because
+            // rolling the column back removes the test ownership values.
+            var migrator = scope.ServiceProvider
+                .GetRequiredService<Microsoft.EntityFrameworkCore.Infrastructure.DatabaseFacade>()
+                .GetService<IMigrator>();
+            await migrator.MigrateAsync("202612160007_AssessmentsAndHomework");
+
+            await using var connection = new NpgsqlConnection(db.Database.GetConnectionString());
+            await connection.OpenAsync();
+            await using (var columnCheck = new NpgsqlCommand("""
+                SELECT COUNT(*)
+                FROM information_schema.columns
+                WHERE table_schema = current_schema()
+                  AND table_name = 'courses'
+                  AND column_name = 'owner_doctor_id'
+                """, connection))
+            {
+                Assert.Equal(0L, (long)(await columnCheck.ExecuteScalarAsync())!);
+            }
+
+            await migrator.MigrateAsync("202612170008_CourseDoctorOwnership");
+            await using (var columnCheck = new NpgsqlCommand("""
+                SELECT COUNT(*)
+                FROM information_schema.columns
+                WHERE table_schema = current_schema()
+                  AND table_name = 'courses'
+                  AND column_name = 'owner_doctor_id'
+                """, connection))
+            {
+                Assert.Equal(1L, (long)(await columnCheck.ExecuteScalarAsync())!);
+            }
         }
     }
 }
