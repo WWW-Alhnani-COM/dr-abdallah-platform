@@ -242,8 +242,8 @@ public static class AccountEndpoints
         if (user is null) return Results.Unauthorized();
         var avatar = await db.ProfileAvatars.AsNoTracking().SingleOrDefaultAsync(x => x.UserId == user.Id, ct);
         if (avatar is null) return Results.NotFound();
-        http.Response.Headers.CacheControl = "private, no-store";
-        http.Response.Headers.XContentTypeOptions = "nosniff";
+        http.Response.Headers["Cache-Control"] = "private, no-store";
+        http.Response.Headers["X-Content-Type-Options"] = "nosniff";
         return Results.Bytes(avatar.Content, avatar.ContentType, enableRangeProcessing: false,
             lastModified: avatar.UpdatedAt, entityTag: new Microsoft.Net.Http.Headers.EntityTagHeaderValue("\"" +
             Convert.ToHexString(SHA256.HashData(avatar.Content)) + "\""));
