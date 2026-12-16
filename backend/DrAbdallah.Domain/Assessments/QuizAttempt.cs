@@ -4,6 +4,7 @@ public sealed class QuizAttempt
 {
     public Guid Id { get; set; }
     public Guid QuizId { get; set; }
+    public Quiz Quiz { get; set; } = null!;
     public Guid StudentId { get; set; }
     public int AttemptNumber { get; set; }
     public string Status { get; set; } = "in_progress";
