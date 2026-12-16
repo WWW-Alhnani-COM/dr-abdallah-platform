@@ -148,7 +148,7 @@ public sealed class AchievementService(AppDbContext db)
             if (lessonIds.Count == 0) continue;
             var completedAt = await db.StudentLessonProgress.Where(x => x.StudentId == studentId &&
                 lessonIds.Contains(x.LessonId) && x.IsCompleted).Select(x => x.CompletedAt).ToListAsync(ct);
-            if (completedAt.Count == lessonIds.Count && completedAt.Max() >= from && completedAt.Max() < until) count++;
+            if (completedAt.Count == lessonIds.Count && completedAt.Max() is DateTimeOffset lastCompleted && lastCompleted >= from && lastCompleted < until) count++;
         }
         return count;
     }
