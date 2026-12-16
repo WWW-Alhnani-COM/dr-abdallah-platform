@@ -17,6 +17,7 @@ public sealed class Quiz
     public bool RandomizeQuestions { get; set; }
     public bool RevealAnswersAfterSubmission { get; set; }
     public bool ShowResultsImmediately { get; set; }
+    public DateTimeOffset? ResultsReleasedAt { get; set; }
     public bool IsPublished { get; set; }
     public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
     public DateTimeOffset UpdatedAt { get; set; } = DateTimeOffset.UtcNow;
