@@ -100,7 +100,36 @@ public static class AuthEndpoints
 
         var existingUser = await userManager.FindByEmailAsync(email);
         if (existingUser is not null)
-            return Results.Redirect($"{frontendBaseUrl}/auth/login?google=account-exists");
+        {
+            var linked = await userManager.AddLoginAsync(existingUser, info);
+            if (!linked.Succeeded)
+            {
+                // A concurrent callback may already have created this exact link.
+                var linkedUser = await userManager.FindByLoginAsync(info.LoginProvider, info.ProviderKey);
+                if (linkedUser?.Id != existingUser.Id)
+                {
+                    await httpContext.SignOutAsync(IdentityConstants.ExternalScheme);
+                    return Results.Redirect($"{frontendBaseUrl}/auth/login?google=link-failed");
+                }
+            }
+
+            // Google has asserted that this email is verified, so it can satisfy
+            // the platform's email-confirmation requirement for this existing account.
+            if (!existingUser.EmailConfirmed)
+            {
+                existingUser.EmailConfirmed = true;
+                var updated = await userManager.UpdateAsync(existingUser);
+                if (!updated.Succeeded)
+                {
+                    await httpContext.SignOutAsync(IdentityConstants.ExternalScheme);
+                    return Results.Redirect($"{frontendBaseUrl}/auth/login?google=failed");
+                }
+            }
+
+            await signInManager.SignInAsync(existingUser, isPersistent: true);
+            await httpContext.SignOutAsync(IdentityConstants.ExternalScheme);
+            return Results.Redirect($"{frontendBaseUrl}/");
+        }
 
         return Results.Redirect($"{frontendBaseUrl}/auth/complete-google-registration");
     }
