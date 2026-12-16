@@ -56,7 +56,7 @@ export default function StudentNotificationsPage() {
   const markAll = async () => {
     setBusy(true); setError("");
     try { await markAllStudentNotificationsRead(); await load(); }
-    catch (cause) { setError((cause as { message?: string }).message || "تعذر {en?"Mark all as read":"تحديد الكل كمقروء"}."); }
+    catch (cause) { setError((cause as { message?: string }).message || (en ? "Could not mark all as read." : "تعذر تحديد الكل كمقروء.")); }
     finally { setBusy(false); }
   };
 
