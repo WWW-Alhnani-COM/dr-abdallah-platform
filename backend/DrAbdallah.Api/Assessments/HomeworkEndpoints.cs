@@ -5,6 +5,7 @@ using DrAbdallah.Domain.Assessments;
 using DrAbdallah.Domain.Auditing;
 using DrAbdallah.Domain.Commerce;
 using DrAbdallah.Infrastructure.Persistence;
+using DrAbdallah.Infrastructure.Notifications;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 
@@ -333,7 +334,7 @@ public static class HomeworkEndpoints
 
     private static async Task<IResult> ReviewSubmissionAsync(
         Guid submissionId, HomeworkReviewRequest request, ClaimsPrincipal principal,
-        AppDbContext db, CancellationToken ct)
+        AppDbContext db, NotificationService notifications, CancellationToken ct)
     {
         var doctorId = GetUserId(principal);
         if (doctorId is null) return Results.Unauthorized();
@@ -362,6 +363,12 @@ public static class HomeworkEndpoints
         db.AuditEvents.Add(NewAudit(principal, request.Decision == "grade" ? "homework.graded" : "homework.revision_requested",
             "homework_submission", submission.Id));
         await db.SaveChangesAsync(ct);
+        await notifications.CreateAsync(submission.StudentId, $"homework-reviewed:{submission.Id:N}:{submission.ReviewedAt!.Value.ToUnixTimeSeconds()}", "homework",
+            request.Decision == "grade" ? "تم تصحيح الواجب" : "مطلوب تعديل الواجب",
+            request.Decision == "grade" ? "Homework graded" : "Homework revision requested",
+            request.Decision == "grade" ? $"تم تصحيح واجبك. الدرجة: {submission.Score} من {submission.Assignment.MaxScore}." : $"طلب الدكتور تعديل الواجب: {request.Feedback}",
+            request.Decision == "grade" ? $"Your homework was graded: {submission.Score} of {submission.Assignment.MaxScore}." : $"Your teacher requested a revision: {request.Feedback}",
+            "/student/homework", doctorId, ct);
         return Results.Ok(new { submission.Id, submission.Status, submission.Score, submission.Feedback, submission.ReviewedAt });
     }
 
