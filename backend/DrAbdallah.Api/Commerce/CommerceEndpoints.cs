@@ -131,11 +131,13 @@ public static class CommerceEndpoints
         if (ids.Length == 0) return Results.BadRequest(new { message = "يجب أن تحتوي الخطة على كورس واحد على الأقل." });
         var count = await db.Courses.CountAsync(x => ids.Contains(x.Id) && x.Status == "published", cancellationToken);
         if (count != ids.Length) return Results.BadRequest(new { message = "توجد كورسات غير منشورة أو غير موجودة." });
+        await using var transaction = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.ReadCommitted, cancellationToken);
         var existing = db.CoursePlanCourses.Where(x => x.CoursePlanId == planId);
         await existing.ExecuteDeleteAsync(cancellationToken);
         db.CoursePlanCourses.AddRange(ids.Select(id => new CoursePlanCourse { CoursePlanId = planId, CourseId = id }));
         db.AuditEvents.Add(NewAudit(principal, "plan.courses.updated", "course_plan", planId));
         await db.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
         return Results.Ok(new { planId, courseIds = ids });
     }
 
