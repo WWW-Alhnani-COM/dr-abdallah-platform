@@ -5,7 +5,8 @@ import Link from "next/link";
 import {useLanguage} from "@/components/i18n/language-provider";
 import { CatalogCourse, Grade, getGrades, getPublicCourses } from "@/lib/api";
 
-export default function PublicCoursesPage() {\n  const {language}=useLanguage();const en=language==="en";
+export default function PublicCoursesPage() {
+  const {language}=useLanguage();const en=language==="en";
   const [grades, setGrades] = useState<Grade[]>([]);
   const [courses, setCourses] = useState<CatalogCourse[]>([]);
   const [gradeId, setGradeId] = useState("all");
