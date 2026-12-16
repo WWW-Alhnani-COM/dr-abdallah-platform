@@ -327,6 +327,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
             entity.Property(x => x.ItemId).HasColumnName("item_id");
             entity.Property(x => x.Amount).HasColumnName("amount").HasPrecision(12, 2);
             entity.Property(x => x.CurrencyCode).HasColumnName("currency_code").HasMaxLength(3).IsRequired();
+            entity.Property(x => x.PlanSnapshotJson).HasColumnName("plan_snapshot_json").HasColumnType("jsonb");
             entity.Property(x => x.Status).HasColumnName("status").HasMaxLength(24).IsRequired();
             entity.Property(x => x.CreatedAt).HasColumnName("created_at");
             entity.Property(x => x.UpdatedAt).HasColumnName("updated_at");
