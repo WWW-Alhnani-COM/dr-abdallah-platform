@@ -35,6 +35,7 @@ public sealed class AppDbContext(
             entity.HasIndex(x => x.UserId).IsUnique();
             entity.Property(x => x.FullName).HasColumnName("full_name").HasMaxLength(180).IsRequired();
             entity.Property(x => x.Phone).HasColumnName("phone").HasMaxLength(32);
+            entity.Property(x => x.BirthDate).HasColumnName("birth_date");
             entity.Property(x => x.Governorate).HasColumnName("governorate").HasMaxLength(120);
             entity.Property(x => x.AvatarStorageKey).HasColumnName("avatar_storage_key").HasMaxLength(500);
             entity.HasOne<ApplicationUser>()
