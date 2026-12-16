@@ -21,6 +21,7 @@ public static class CommerceEndpoints
         doctor.MapPut("/courses/{courseId:guid}/pricing", SetCoursePricingAsync);
         doctor.MapGet("/plans", GetAdminPlansAsync);
         doctor.MapPost("/plans", CreatePlanAsync);
+        doctor.MapPut("/plans/{planId:guid}/pricing", SetPlanPricingAsync);
         doctor.MapPut("/plans/{planId:guid}/courses", SetPlanCoursesAsync);
         doctor.MapPut("/payment-methods/{methodCode}", ConfigurePaymentMethodAsync);
         doctor.MapGet("/payment-methods", GetAdminPaymentMethodsAsync);
@@ -56,6 +57,20 @@ public static class CommerceEndpoints
         course.UpdatedAt = DateTimeOffset.UtcNow;
         await db.SaveChangesAsync(cancellationToken);
         return Results.Ok(new { course.Id, course.IsPurchasable, course.PriceAmount, course.CurrencyCode });
+    }
+
+    private static async Task<IResult> SetPlanPricingAsync(
+        Guid planId, PlanPricingRequest request, AppDbContext db, CancellationToken cancellationToken)
+    {
+        var plan = await db.CoursePlans.SingleOrDefaultAsync(x => x.Id == planId, cancellationToken);
+        if (plan is null) return Results.NotFound();
+        if (request.IsActive && !ValidPrice(request.PriceAmount, request.CurrencyCode))
+            return Results.ValidationProblem(new Dictionary<string, string[]> { ["price"] = ["حدد سعراً موجباً ورمز عملة من ثلاثة أحرف كبيرة."] });
+        plan.IsActive = request.IsActive;
+        plan.PriceAmount = request.IsActive ? request.PriceAmount : null;
+        plan.CurrencyCode = request.IsActive ? request.CurrencyCode!.ToUpperInvariant() : null;
+        await db.SaveChangesAsync(cancellationToken);
+        return Results.Ok(new { plan.Id, plan.IsActive, plan.PriceAmount, plan.CurrencyCode });
     }
 
     private static async Task<IResult> GetAdminPlansAsync(AppDbContext db, CancellationToken cancellationToken)
@@ -188,6 +203,8 @@ public static class CommerceEndpoints
             x.Status == "active" && x.StartsAt <= now && (x.EndsAt == null || x.EndsAt > now), cancellationToken))
             return Results.Conflict(new { message = "لديك صلاحية وصول فعالة لهذا الكورس بالفعل." });
 
+        if (!await db.PaymentMethodSettings.AnyAsync(x => x.IsEnabled, cancellationToken))
+            return Results.Conflict(new { message = "لم يتم إعداد طرق الدفع بعد. يرجى المحاولة لاحقاً." });
         var order = new PurchaseOrder
         {
             Id = Guid.NewGuid(), StudentId = studentId.Value, ItemType = "course", ItemId = course.Id,
@@ -208,6 +225,8 @@ public static class CommerceEndpoints
         if (plan is null) return Results.NotFound(new { message = "خطة الاشتراك غير متاحة حالياً." });
         if (!await db.CoursePlanCourses.AnyAsync(x => x.CoursePlanId == planId, cancellationToken))
             return Results.Conflict(new { message = "الخطة لا تحتوي على كورسات." });
+        if (!await db.PaymentMethodSettings.AnyAsync(x => x.IsEnabled, cancellationToken))
+            return Results.Conflict(new { message = "لم يتم إعداد طرق الدفع بعد. يرجى المحاولة لاحقاً." });
         var order = new PurchaseOrder
         {
             Id = Guid.NewGuid(), StudentId = studentId.Value, ItemType = "plan", ItemId = plan.Id,
@@ -248,7 +267,7 @@ public static class CommerceEndpoints
             .OrderByDescending(x => x.StartsAt)
             .Select(x => new
             {
-                x.Id, x.Status, x.StartsAt, x.EndsAt,
+                x.Id, Status = x.EndsAt <= DateTimeOffset.UtcNow ? "expired" : x.Status, x.StartsAt, x.EndsAt,
                 PlanNameAr = db.CoursePlans.Where(p => p.Id == x.CoursePlanId).Select(p => p.NameAr).FirstOrDefault(),
                 PlanNameEn = db.CoursePlans.Where(p => p.Id == x.CoursePlanId).Select(p => p.NameEn).FirstOrDefault()
             }).ToListAsync(cancellationToken);
@@ -265,6 +284,7 @@ public static class CommerceEndpoints
         if (order is null) return Results.NotFound();
         if (order.Status is not ("pending_payment" or "rejected"))
             return Results.Conflict(new { message = "لا يمكن إرسال إثبات دفع لهذا الطلب في حالته الحالية." });
+        if (string.IsNullOrWhiteSpace(request.MethodCode)) return Results.BadRequest(new { message = "طريقة الدفع مطلوبة." });
         var method = request.MethodCode.ToLowerInvariant();
         if (!await db.PaymentMethodSettings.AnyAsync(x => x.MethodCode == method && x.IsEnabled, cancellationToken))
             return Results.BadRequest(new { message = "طريقة الدفع غير مفعّلة حالياً." });
@@ -420,15 +440,12 @@ public static class CommerceEndpoints
             db.StudentSubscriptions.Add(subscription);
             foreach (var courseId in courseIds)
             {
-                var hasActive = await db.CourseEntitlements.AnyAsync(x => x.StudentId == submission.Order.StudentId &&
-                    x.CourseId == courseId && x.Status == "active" && x.StartsAt <= now && (x.EndsAt == null || x.EndsAt > now), cancellationToken);
-                if (!hasActive)
-                    db.CourseEntitlements.Add(new CourseEntitlement
-                    {
-                        Id = Guid.NewGuid(), StudentId = submission.Order.StudentId, CourseId = courseId,
-                        SourceType = "subscription", SourceReferenceId = subscription.Id,
-                        Status = "active", StartsAt = now, EndsAt = endsAt
-                    });
+                db.CourseEntitlements.Add(new CourseEntitlement
+                {
+                    Id = Guid.NewGuid(), StudentId = submission.Order.StudentId, CourseId = courseId,
+                    SourceType = "subscription", SourceReferenceId = subscription.Id,
+                    Status = "active", StartsAt = now, EndsAt = endsAt
+                });
             }
         }
 
@@ -494,6 +511,7 @@ public static class CommerceEndpoints
 public sealed record CoursePricingRequest(bool IsPurchasable, decimal? PriceAmount, string? CurrencyCode);
 public sealed record PlanWriteRequest(string PlanCode, string NameAr, string NameEn, int DurationMonths, decimal PriceAmount, string CurrencyCode, Guid[] CourseIds);
 public sealed record PlanCoursesRequest(Guid[] CourseIds);
+public sealed record PlanPricingRequest(bool IsActive, decimal? PriceAmount, string? CurrencyCode);
 public sealed record PaymentMethodSettingRequest(
     string DisplayNameAr, string DisplayNameEn, string? AccountName, string? AccountIdentifier,
     string? InstructionsAr, string? InstructionsEn, bool IsEnabled);
