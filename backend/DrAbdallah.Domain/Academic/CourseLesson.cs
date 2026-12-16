@@ -2,6 +2,7 @@ namespace DrAbdallah.Domain.Academic;
 
 public sealed class CourseLesson
 {
+    public Course Course { get; set; } = null!;
     public Guid Id { get; set; }
     public Guid CourseId { get; set; }
     public string TitleAr { get; set; } = string.Empty;
