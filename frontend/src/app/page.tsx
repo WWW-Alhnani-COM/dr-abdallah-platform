@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { AeLogo } from "@/components/auth/ae-logo";
+import { AeLogo } from "@/components/brand/ae-logo";
 
 const grades = [
  { number: "10", title: "الصف الأول الثانوي", english: "GRADE TEN", description: "ابنِ أساساً قوياً في المفردات والقواعد ومهارات اللغة الإنجليزية." },
