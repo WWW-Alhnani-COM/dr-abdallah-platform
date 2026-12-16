@@ -82,7 +82,7 @@ public static class SupportEndpoints
         return Results.Ok(new { ticket.Id, ticket.ReferenceNumber, ticket.Subject, ticket.Category, ticket.Status, ticket.CreatedAt, ticket.UpdatedAt, ticket.StudentName, Messages = messages });
     }
 
-    private static async Task<IResult> StudentCreateAsync([AsParameters] CreateTicketForm form, ClaimsPrincipal user, AppDbContext db,
+    private static async Task<IResult> StudentCreateAsync([FromForm] CreateTicketForm form, ClaimsPrincipal user, AppDbContext db,
         NotificationService notifications, UserManager<ApplicationUser> users, CancellationToken ct)
     {
         if (string.IsNullOrWhiteSpace(form.Subject) || form.Subject.Trim().Length > 180 ||
@@ -106,7 +106,7 @@ public static class SupportEndpoints
         return Results.Created($"/api/v1/student/support/tickets/{id}", TicketDto(ticket));
     }
 
-    private static Task<IResult> StudentReplyAsync(Guid id, [AsParameters] ReplyForm form, ClaimsPrincipal user, AppDbContext db,
+    private static Task<IResult> StudentReplyAsync(Guid id, [FromForm] ReplyForm form, ClaimsPrincipal user, AppDbContext db,
         NotificationService notifications, CancellationToken ct) => ReplyAsync(id, form, UserId(user), false, db, notifications, ct);
     private static Task<IResult> DoctorReplyAsync(Guid id, [AsParameters] ReplyForm form, ClaimsPrincipal user, AppDbContext db,
         NotificationService notifications, CancellationToken ct) => ReplyAsync(id, form, UserId(user), true, db, notifications, ct);
