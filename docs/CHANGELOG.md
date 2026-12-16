@@ -24,3 +24,12 @@ This file records user-visible and operationally significant repository changes.
 - Tracking: [Issue #34](https://github.com/WWW-Alhnani-COM/dr-abdallah-platform/issues/34).
 - Detailed record: [Site-wide AE mark system](changes/2026-12-16-site-wide-ae-mark-system.md).
 - Pull request: [#35](https://github.com/WWW-Alhnani-COM/dr-abdallah-platform/pull/35) (open; validation pending).
+
+
+### Responsive landing page and section navigation
+- Reorganized the public landing page around the doctor/platform introduction, grade-based courses, benefits, learning path, honor roll, next-step CTA, and footer.
+- Added a responsive mobile hamburger menu and horizontally scrollable section navigation.
+- Preserved the approved brand identity and avoided fabricated student rankings or unverified teacher credentials.
+- Tracking: [Issue #36](https://github.com/WWW-Alhnani-COM/dr-abdallah-platform/issues/36).
+- Detailed record: [Responsive landing page redesign](changes/2026-12-16-responsive-landing-page.md).
+- Validation status: automated CI and deployed device verification pending.
