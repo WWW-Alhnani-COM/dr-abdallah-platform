@@ -211,3 +211,13 @@ export type AdminCourse = CatalogCourse & {
 export function getAdminCourses() {
   return apiRequest<AdminCourse[]>("/api/v1/admin/courses");
 }
+
+export type PublicCourseDetail = CatalogCourse & {
+  lessons: Array<{
+    id: string; titleAr: string; titleEn: string;
+    descriptionAr: string | null; descriptionEn: string | null; sortOrder: number;
+  }>;
+};
+export function getPublicCourse(slug: string) {
+  return apiRequest<PublicCourseDetail>(`/api/v1/catalog/courses/${encodeURIComponent(slug)}`);
+}
