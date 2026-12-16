@@ -141,10 +141,11 @@ public static class HomeworkEndpoints
     {
         var studentId = GetUserId(principal);
         if (studentId is null) return Results.Unauthorized();
-        var submission = await db.HomeworkSubmissions.SingleOrDefaultAsync(
+        var submission = await db.HomeworkSubmissions.Include(x => x.Assignment).SingleOrDefaultAsync(
             x => x.Id == submissionId && x.StudentId == studentId.Value, ct);
         if (submission is null) return Results.NotFound();
-        if (submission.Status is "graded" or "revision_requested" && submission.Status != "revision_requested")
+        if (!await HasCourseAccessAsync(db, studentId.Value, submission.Assignment.CourseId, ct)) return Results.Forbid();
+        if (submission.Status == "graded")
             return Results.Conflict(new { message = "لا يمكن تعديل ملفات واجب تمت مراجعته." });
         var fileCount = await db.HomeworkSubmissionFiles.CountAsync(x => x.SubmissionId == submissionId, ct);
         if (fileCount >= 5) return Results.BadRequest(new { message = "الحد الأقصى خمسة ملفات لكل محاولة." });
@@ -193,10 +194,13 @@ public static class HomeworkEndpoints
     {
         var studentId = GetUserId(principal);
         if (studentId is null) return Results.Unauthorized();
+        var submission = await db.HomeworkSubmissions.Include(x => x.Assignment)
+            .SingleOrDefaultAsync(x => x.Id == submissionId && x.StudentId == studentId.Value, ct);
+        if (submission is null) return Results.NotFound();
+        if (!await HasCourseAccessAsync(db, studentId.Value, submission.Assignment.CourseId, ct)) return Results.Forbid();
         var file = await db.PrivateFiles.AsNoTracking()
-            .Where(f => f.Id == fileId && f.Purpose == "homework_submission" &&
-                db.HomeworkSubmissionFiles.Any(link => link.SubmissionId == submissionId && link.PrivateFileId == fileId) &&
-                db.HomeworkSubmissions.Any(s => s.Id == submissionId && s.StudentId == studentId.Value))
+            .Where(f => f.Id == fileId && f.Status == "ready" && f.Purpose == "homework_submission" &&
+                db.HomeworkSubmissionFiles.Any(link => link.SubmissionId == submissionId && link.PrivateFileId == fileId))
             .SingleOrDefaultAsync(ct);
         if (file is null) return Results.NotFound();
         return await ReturnPrivateFileAsync(file, db, response, ct);
@@ -224,7 +228,7 @@ public static class HomeworkEndpoints
         Guid submissionId, Guid fileId, AppDbContext db, HttpResponse response, CancellationToken ct)
     {
         var file = await db.PrivateFiles.AsNoTracking()
-            .Where(f => f.Id == fileId && f.Purpose == "homework_submission" &&
+             .Where(f => f.Id == fileId && f.Status == "ready" && f.Purpose == "homework_submission" &&
                 db.HomeworkSubmissionFiles.Any(link => link.SubmissionId == submissionId && link.PrivateFileId == fileId))
             .SingleOrDefaultAsync(ct);
         if (file is null) return Results.NotFound();
