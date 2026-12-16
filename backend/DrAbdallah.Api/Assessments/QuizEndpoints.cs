@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using DrAbdallah.Api.Authorization;
 using System.Text.Json;
 using DrAbdallah.Domain.Academic;
 using DrAbdallah.Domain.Assessments;
@@ -16,7 +17,8 @@ public static class QuizEndpoints
     public static IEndpointRouteBuilder MapQuizEndpoints(this IEndpointRouteBuilder endpoints)
     {
         var doctor = endpoints.MapGroup("/api/v1/admin").WithTags("Quiz authoring and grading")
-            .RequireAuthorization(policy => policy.RequireRole("Doctor"));
+            .RequireAuthorization(policy => policy.RequireRole("Doctor"))
+            .AddEndpointFilter<DoctorCourseOwnershipFilter>();
         doctor.MapGet("/courses/{courseId:guid}/quizzes", GetDoctorQuizzesAsync);
         doctor.MapPost("/courses/{courseId:guid}/quizzes", CreateQuizAsync);
         doctor.MapPost("/quizzes/{quizId:guid}/questions", AddQuestionAsync);
