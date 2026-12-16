@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using DrAbdallah.Api.Authorization;
+using DrAbdallah.Api.Achievements;
 using System.Text.Json;
 using DrAbdallah.Domain.Academic;
 using DrAbdallah.Domain.Assessments;
@@ -206,7 +207,7 @@ public static class QuizEndpoints
 
         private static async Task<IResult> GradeManualAnswerAsync(
         Guid attemptId, Guid attemptQuestionId, ManualAnswerGradeRequest request,
-        ClaimsPrincipal principal, AppDbContext db, CancellationToken ct)
+        ClaimsPrincipal principal, AppDbContext db, AchievementService achievements, CancellationToken ct)
     {
         var attempt = await db.QuizAttempts.Include(x => x.Quiz).SingleOrDefaultAsync(x => x.Id == attemptId, ct);
         if (attempt is null) return Results.NotFound();
@@ -250,6 +251,7 @@ public static class QuizEndpoints
         db.AuditEvents.Add(NewAudit(principal, "quiz.answer.manually_graded", "quiz_attempt", attempt.Id));
         await db.SaveChangesAsync(ct);
         await transaction.CommitAsync(ct);
+        if (attempt.Status == "graded") await achievements.RecalculateStudentAsync(attempt.StudentId, ct);
         return Results.Ok(new { AttemptId = attempt.Id, AnswerId = answer.Id, answer.AwardedScore, answer.ManualFeedback, attempt.Status, attempt.Score, attempt.IsPassed });
     }
 
@@ -388,7 +390,7 @@ public static class QuizEndpoints
     }
 
     private static async Task<IResult> GetAttemptAsync(
-        Guid attemptId, ClaimsPrincipal principal, AppDbContext db, CancellationToken ct)
+        Guid attemptId, ClaimsPrincipal principal, AppDbContext db, AchievementService achievements, CancellationToken ct)
     {
         var studentId = GetUserId(principal);
         if (studentId is null) return Results.Unauthorized();
@@ -533,6 +535,7 @@ public static class QuizEndpoints
             attempt.IsPassed = attempt.MaxScore > 0 && attempt.Score.Value / attempt.MaxScore * 100 >= attempt.Quiz.PassingScorePercent;
         }
         await db.SaveChangesAsync(ct);
+        if (attempt.Status == "graded") await achievements.RecalculateStudentAsync(studentId.Value, ct);
         return Results.Ok(new { attempt.Id, attempt.Status, attempt.SubmittedAt, attempt.Score, attempt.MaxScore, attempt.IsPassed });
     }
 
