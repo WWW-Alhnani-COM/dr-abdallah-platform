@@ -386,40 +386,52 @@ public static class CommerceEndpoints
         if (bytes.LongLength != request.ContentLength || !ValidEvidenceSignature(bytes, contentType))
             return Results.BadRequest(new { message = "الملف غير صالح أو لم يكتمل رفعه." });
 
-        await using var transaction = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, cancellationToken);
-        var submission = await db.PaymentSubmissions.Include(x => x.Order)
-            .SingleOrDefaultAsync(x => x.Id == submissionId && x.Order.StudentId == studentId.Value, cancellationToken);
-        if (submission is null) return Results.NotFound();
-        if (submission.Status != "awaiting_evidence" || submission.EvidenceFileId is not null)
-            return Results.Conflict(new { message = "طلب الدفع لا ينتظر إثباتاً جديداً." });
-        var file = new PrivateFile
+        try
         {
-            Id = Guid.NewGuid(), OwnerUserId = studentId.Value, Purpose = "payment_evidence",
-            FileName = $"payment-proof-{submission.Id:N}", ContentType = contentType,
-            ByteLength = bytes.LongLength,
-            Sha256 = Convert.ToHexString(SHA256.HashData(bytes)).ToLowerInvariant(),
-            Status = "ready"
-        };
-        db.PrivateFiles.Add(file);
-        for (var offset = 0; offset < bytes.Length; offset += PrivateChunkBytes)
-        {
-            var length = Math.Min(PrivateChunkBytes, bytes.Length - offset);
-            var chunk = bytes.AsSpan(offset, length).ToArray();
-            db.PrivateFileChunks.Add(new PrivateFileChunk
+            await using var transaction = await db.Database.BeginTransactionAsync(
+                System.Data.IsolationLevel.Serializable, cancellationToken);
+            var submission = await db.PaymentSubmissions.Include(x => x.Order)
+                .SingleOrDefaultAsync(x => x.Id == submissionId && x.Order.StudentId == studentId.Value, cancellationToken);
+            if (submission is null) return Results.NotFound();
+            if (submission.Status != "awaiting_evidence" || submission.EvidenceFileId is not null)
+                return Results.Conflict(new { message = "طلب الدفع لا ينتظر إثباتاً جديداً." });
+
+            var file = new PrivateFile
             {
-                Id = Guid.NewGuid(), FileId = file.Id, ChunkIndex = offset / PrivateChunkBytes,
-                Data = chunk, ByteLength = length,
-                Sha256 = Convert.ToHexString(SHA256.HashData(chunk)).ToLowerInvariant()
+                Id = Guid.NewGuid(), OwnerUserId = studentId.Value, Purpose = "payment_evidence",
+                FileName = $"payment-proof-{submission.Id:N}", ContentType = contentType,
+                ByteLength = bytes.LongLength,
+                Sha256 = Convert.ToHexString(SHA256.HashData(bytes)).ToLowerInvariant(),
+                Status = "ready"
+            };
+            db.PrivateFiles.Add(file);
+            for (var offset = 0; offset < bytes.Length; offset += PrivateChunkBytes)
+            {
+                var length = Math.Min(PrivateChunkBytes, bytes.Length - offset);
+                var chunk = bytes.AsSpan(offset, length).ToArray();
+                db.PrivateFileChunks.Add(new PrivateFileChunk
+                {
+                    Id = Guid.NewGuid(), FileId = file.Id, ChunkIndex = offset / PrivateChunkBytes,
+                    Data = chunk, ByteLength = length,
+                    Sha256 = Convert.ToHexString(SHA256.HashData(chunk)).ToLowerInvariant()
+                });
+            }
+            submission.EvidenceFileId = file.Id;
+            db.AuditEvents.Add(NewAudit(principal, "payment_evidence.uploaded", "payment_submission", submission.Id));
+            submission.Status = "pending_review";
+            submission.Order.Status = "pending_review";
+            submission.Order.UpdatedAt = DateTimeOffset.UtcNow;
+            await db.SaveChangesAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
+            return Results.Ok(new { submission.Id, submission.Status, order = new { status = submission.Order.Status } });
+        }
+        catch (Exception exception) when (IsPostgresConcurrencyConflict(exception))
+        {
+            return Results.Conflict(new
+            {
+                message = "تم رفع إثبات آخر لهذا الطلب بالتزامن. حدّث الصفحة للتحقق من حالة الرفع."
             });
         }
-        submission.EvidenceFileId = file.Id;
-        db.AuditEvents.Add(NewAudit(principal, "payment_evidence.uploaded", "payment_submission", submission.Id));
-        submission.Status = "pending_review";
-        submission.Order.Status = "pending_review";
-        submission.Order.UpdatedAt = DateTimeOffset.UtcNow;
-        await db.SaveChangesAsync(cancellationToken);
-        await transaction.CommitAsync(cancellationToken);
-        return Results.Ok(new { submission.Id, submission.Status, order = new { status = submission.Order.Status } });
     }
 
     private static async Task<IResult> GetPendingPaymentsAsync(AppDbContext db, CancellationToken cancellationToken)
@@ -449,19 +461,41 @@ public static class CommerceEndpoints
         var file = await db.PrivateFiles.AsNoTracking().SingleOrDefaultAsync(
             x => x.Id == fileId && x.Purpose == "payment_evidence" && x.Status == "ready", cancellationToken);
         if (file is null) return Results.NotFound();
-        await using var output = new MemoryStream(checked((int)file.ByteLength));
-        var chunks = db.PrivateFileChunks.AsNoTracking().Where(x => x.FileId == file.Id)
-            .OrderBy(x => x.ChunkIndex).AsAsyncEnumerable();
-        await foreach (var chunk in chunks.WithCancellation(cancellationToken))
-        {
-            if (!string.Equals(Convert.ToHexString(SHA256.HashData(chunk.Data)).ToLowerInvariant(), chunk.Sha256, StringComparison.Ordinal))
-                return Results.Problem("فشل التحقق من سلامة ملف الإثبات.", statusCode: 500);
-            await output.WriteAsync(chunk.Data, cancellationToken);
-        }
-        if (output.Length != file.ByteLength) return Results.Problem("ملف الإثبات غير مكتمل.", statusCode: 500);
+
         response.Headers.CacheControl = "private, no-store";
         response.Headers["X-Content-Type-Options"] = "nosniff";
-        return Results.File(output.ToArray(), file.ContentType, enableRangeProcessing: true);
+        response.Headers.ContentDisposition = "inline";
+        response.ContentLength = file.ByteLength;
+
+        return Results.Stream(async output =>
+        {
+            using var wholeFileHash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+            long writtenBytes = 0;
+            var expectedChunkIndex = 0;
+            var chunks = db.PrivateFileChunks.AsNoTracking()
+                .Where(x => x.FileId == file.Id)
+                .OrderBy(x => x.ChunkIndex)
+                .AsAsyncEnumerable();
+
+            await foreach (var chunk in chunks.WithCancellation(cancellationToken))
+            {
+                if (chunk.ChunkIndex != expectedChunkIndex++ ||
+                    chunk.ByteLength != chunk.Data.LongLength ||
+                    !string.Equals(
+                        Convert.ToHexString(SHA256.HashData(chunk.Data)).ToLowerInvariant(),
+                        chunk.Sha256, StringComparison.Ordinal))
+                    throw new InvalidDataException("Payment evidence chunk integrity validation failed.");
+
+                wholeFileHash.AppendData(chunk.Data);
+                await output.WriteAsync(chunk.Data, cancellationToken);
+                writtenBytes += chunk.Data.LongLength;
+            }
+
+            var actualHash = Convert.ToHexString(wholeFileHash.GetHashAndReset()).ToLowerInvariant();
+            if (writtenBytes != file.ByteLength ||
+                !string.Equals(actualHash, file.Sha256, StringComparison.Ordinal))
+                throw new InvalidDataException("Payment evidence file integrity validation failed.");
+        }, file.ContentType);
     }
 
     private static async Task<IResult> ApprovePaymentAsync(
@@ -549,25 +583,40 @@ public static class CommerceEndpoints
         var doctorId = GetUserId(principal);
         if (doctorId is null) return Results.Unauthorized();
         if (string.IsNullOrWhiteSpace(request.Note)) return Results.BadRequest(new { message = "سبب الرفض مطلوب." });
-        await using var transaction = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, cancellationToken);
-        var submission = await db.PaymentSubmissions.Include(x => x.Order)
-            .SingleOrDefaultAsync(x => x.Id == submissionId, cancellationToken);
-        if (submission is null) return Results.NotFound();
-        if (submission.Status != "pending_review" || submission.Order.Status != "pending_review") return Results.Conflict(new { message = "تمت مراجعة هذا الإثبات مسبقاً." });
-        submission.Status = "rejected";
-        submission.DoctorNote = request.Note.Trim();
-        submission.ReviewedBy = doctorId;
-        submission.ReviewedAt = DateTimeOffset.UtcNow;
-        submission.Order.Status = "rejected";
-        submission.Order.UpdatedAt = DateTimeOffset.UtcNow;
-        db.AuditEvents.Add(new AuditEvent
+
+        try
         {
-            Id = Guid.NewGuid(), ActorUserId = doctorId, Action = "payment.rejected",
-            EntityType = "payment_submission", EntityId = submission.Id
-        });
-        await db.SaveChangesAsync(cancellationToken);
-        await transaction.CommitAsync(cancellationToken);
-        return Results.Ok(new { submission.Id, submission.Status, submission.DoctorNote });
+            await using var transaction = await db.Database.BeginTransactionAsync(
+                System.Data.IsolationLevel.Serializable, cancellationToken);
+            var submission = await db.PaymentSubmissions.Include(x => x.Order)
+                .SingleOrDefaultAsync(x => x.Id == submissionId, cancellationToken);
+            if (submission is null) return Results.NotFound();
+            if (submission.Status != "pending_review" || submission.Order.Status != "pending_review")
+                return Results.Conflict(new { message = "تمت مراجعة هذا الإثبات مسبقاً." });
+
+            var now = DateTimeOffset.UtcNow;
+            submission.Status = "rejected";
+            submission.DoctorNote = request.Note.Trim();
+            submission.ReviewedBy = doctorId;
+            submission.ReviewedAt = now;
+            submission.Order.Status = "rejected";
+            submission.Order.UpdatedAt = now;
+            db.AuditEvents.Add(new AuditEvent
+            {
+                Id = Guid.NewGuid(), ActorUserId = doctorId, Action = "payment.rejected",
+                EntityType = "payment_submission", EntityId = submission.Id
+            });
+            await db.SaveChangesAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
+            return Results.Ok(new { submission.Id, submission.Status, submission.DoctorNote });
+        }
+        catch (Exception exception) when (IsPostgresConcurrencyConflict(exception))
+        {
+            return Results.Conflict(new
+            {
+                message = "تمت مراجعة طلب الدفع بالتزامن. حدّث الحالة قبل إعادة المحاولة."
+            });
+        }
     }
 
     private static AuditEvent NewAudit(ClaimsPrincipal principal, string action, string entityType, Guid entityId) =>
