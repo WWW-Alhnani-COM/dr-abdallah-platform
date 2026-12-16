@@ -1,5 +1,6 @@
 using System.Threading.RateLimiting;
 using DrAbdallah.Api.Auth;
+using DrAbdallah.Api.Academic;
 using DrAbdallah.Infrastructure;
 using DrAbdallah.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Identity;
@@ -134,6 +135,7 @@ app.MapGet("/api/v1/meta", () => Results.Ok(new
 }));
 
 app.MapAuthEndpoints();
+app.MapAcademicEndpoints();
 
 app.Run();
 
