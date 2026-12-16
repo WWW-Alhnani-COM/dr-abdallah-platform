@@ -238,7 +238,8 @@ public sealed class DoctorCourseOwnershipPostgresTests : IClassFixture<PostgresA
 
         var evidenceResponse = await doctor.GetAsync($"/api/v1/admin/payments/submissions/{submissionId}/evidence");
         Assert.Equal(HttpStatusCode.OK, evidenceResponse.StatusCode);
-        Assert.Equal("private, no-store", evidenceResponse.Headers.CacheControl?.ToString());
+        Assert.True(evidenceResponse.Headers.CacheControl?.Private);
+        Assert.True(evidenceResponse.Headers.CacheControl?.NoStore);
         Assert.Equal(pngSignature, await evidenceResponse.Content.ReadAsByteArrayAsync());
 
         var approvalResponses = await Task.WhenAll(Enumerable.Range(0, 4).Select(_ =>
