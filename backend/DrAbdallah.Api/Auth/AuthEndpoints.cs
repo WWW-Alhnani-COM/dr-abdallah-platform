@@ -358,7 +358,7 @@ public static class AuthEndpoints
             email = user.Email,
             emailConfirmed = user.EmailConfirmed,
             language = user.LanguageCode,
-            fullName = profile?.FullName,
+            fullName = profile?.FullName ?? user.FullName,
             gradeId = profile?.GradeId
         });
     }
