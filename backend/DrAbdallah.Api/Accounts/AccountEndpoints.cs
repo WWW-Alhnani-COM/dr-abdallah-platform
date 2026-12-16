@@ -301,26 +301,24 @@ public static class AccountEndpoints
     }
 
     private static async Task<IResult> VerifyEmailChangeAsync(VerifyEmailChangeRequest request,
-        ClaimsPrincipal principal, UserManager<ApplicationUser> users, AppDbContext db, CancellationToken ct)
+        UserManager<ApplicationUser> users, AppDbContext db, CancellationToken ct)
     {
-        var user = await users.GetUserAsync(principal);
-        if (user is null) return Results.Unauthorized();
         if (string.IsNullOrWhiteSpace(request.Token)) return Results.BadRequest(new { message = "رابط التحقق غير صالح." });
         var hash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(request.Token)));
         await using var transaction = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, ct);
-        var pending = await db.PendingEmailChanges.SingleOrDefaultAsync(x => x.UserId == user.Id &&
-            x.TokenHash == hash && x.ConsumedAt == null, ct);
+        var pending = await db.PendingEmailChanges.SingleOrDefaultAsync(x => x.TokenHash == hash && x.ConsumedAt == null, ct);
         if (pending is null || pending.ExpiresAt <= DateTimeOffset.UtcNow)
             return Results.BadRequest(new { message = "رابط التحقق غير صالح أو منتهي الصلاحية أو سبق استخدامه." });
+        var user = await users.FindByIdAsync(pending.UserId.ToString());
+        if (user is null) return Results.BadRequest(new { message = "تعذر العثور على الحساب المرتبط بطلب التغيير." });
         if (await users.FindByEmailAsync(pending.NewEmail) is { } other && other.Id != user.Id)
             return Results.Conflict(new { message = "تعذر اعتماد البريد؛ أصبح مستخدماً في حساب آخر." });
-
         var result = await users.ChangeEmailAsync(user, pending.NewEmail, request.Token);
         if (!result.Succeeded)
             return Results.BadRequest(new { message = "تعذر التحقق من البريد. اطلب رابطاً جديداً." });
         var rename = await users.SetUserNameAsync(user, pending.NewEmail);
         if (!rename.Succeeded)
-            return Results.Conflict(new { message = "تم التحقق من البريد لكن تعذر تحديث اسم الدخول. تواصل مع الدعم." });
+            return Results.Conflict(new { message = "تعذر تحديث اسم الدخول. تواصل مع الدعم." });
         pending.ConsumedAt = DateTimeOffset.UtcNow;
         await db.SaveChangesAsync(ct);
         await transaction.CommitAsync(ct);
