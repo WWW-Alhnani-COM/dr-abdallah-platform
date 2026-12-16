@@ -21,7 +21,7 @@
 | 5. Student profile | Partial | Full name and grade are persisted. Phone/date of birth/governorate/avatar upload, editing UI, image validation and safe processing are incomplete. |
 | 6. Academic structure | Partial | Three grades, course entities, doctor course create/edit/publish/archive APIs, lesson creation/publication, public catalog/detail UI and APIs, and entitlement-scoped student course listing exist on the implementation branch. Course pricing/promotions/cover uploads, lesson editing/reordering/archive and complete authoring UI remain incomplete. |
 | 7. Video | Partial | Added chunked/resumable uploads, chunk and whole-file SHA-256 checks, PostgreSQL BYTEA chunk storage for source and HLS segments, durable processing jobs, FFmpeg 360p/480p/720p/1080p HLS renditions, doctor publishing/version retention, student entitlement checks for manifests/segments, Hls.js player with manual quality selection, and server-calculated playback progress with configurable 80% default completion threshold. Still needs PostgreSQL migration integration/rollback tests, worker concurrency/lease hardening, real media end-to-end tests, range/streaming optimization, capacity/backup/restore benchmarks, upload expiry/cleanup and production deployment. |
-| 8. PDF/resources | Blocked | No private file-storage adapter or upload/view/replacement flow. Provider and retention decisions remain open. |
+| 8. PDF/resources | Partial | Added doctor lesson-resource metadata, PDF upload with MIME/signature validation, SHA-256 and chunked PostgreSQL BYTEA storage, publish/archive lifecycle, version retention, doctor UI, and student inline viewer protected by course entitlement. Production object-storage provider remains unselected; malware scanning, streaming optimization, retention/backup tests and capacity validation remain outstanding. |
 | 9. Quizzes | Not started | No quiz authoring, question bank, version snapshots, attempts, grading or result UI/API. |
 | 10. Homework | Not started | No assignment, submission, attachment, grading or feedback workflow. |
 | 11. Purchases/payments/subscriptions | Not started | No order/payment evidence/review lifecycle, plan management or subscription entitlement generation. Manual payment details and currency/business policies remain owner inputs. |
@@ -30,7 +30,7 @@
 | 14. Support tickets | Not started | No ticket/thread/attachment/status workflow. |
 | 15. Achievements | Not started | No measurable badge rules, awards or student display. |
 | 16. Public leaderboard | Blocked | No ranking engine or public profiles. Consent, guardian process, formulas, periods and tie handling require approval. |
-| 17. Doctor dashboard | Partial | A connected course authoring/listing/publication screen and doctor-only APIs exist. Student/payment/video/assessment/support/notification/report/audit management UI is not complete. |
+| 17. Doctor dashboard | Partial | Connected course and lesson authoring, video upload/publication, and PDF resource management exist. Student/payment/subscription/assessment/homework/support/notification/report/audit management UI remains incomplete. |
 | 18. Reports | Not started | No academic or operational reporting endpoints/UI. |
 | 19. Localization/visual identity | Partial | Arabic RTL branding and responsive layouts exist. English LTR localization and persisted language preference are missing. |
 | 20. Technical architecture | Partial | Next.js/React/TypeScript, .NET 10, PostgreSQL, EF Core and Identity exist. Hangfire, SignalR, Web Push, FFmpeg and HLS are not integrated. |
