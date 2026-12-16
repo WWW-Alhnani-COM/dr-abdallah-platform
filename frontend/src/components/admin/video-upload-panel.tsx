@@ -59,7 +59,9 @@ export function VideoUploadPanel({ lessonId, activeVideoAssetId, videoStatus, vi
       }
       const completed = await completeVideoUpload(currentId);
       setMessage(completed.status === "queued" ? "اكتمل رفع الملف. بدأت المعالجة وإنشاء الجودات الأربع." : "تم إرسال الفيديو للمعالجة.");
-      await refresh();
+      const latest = await getVideoUploadStatus(currentId);
+      setStatus(latest);
+      setProgress(latest.totalBytes ? Math.round(latest.uploadedBytes / latest.totalBytes * 100) : 0);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "تعذر رفع الفيديو.");
     } finally {
