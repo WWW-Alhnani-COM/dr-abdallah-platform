@@ -6,7 +6,8 @@ import {useLanguage} from "@/components/i18n/language-provider";
 import { useParams } from "next/navigation";
 import { PublicCourseDetail, getPublicCourse } from "@/lib/api";
 
-export default function PublicCourseDetailsPage() {\n  const {language}=useLanguage();const en=language==="en";
+export default function PublicCourseDetailsPage() {
+  const {language}=useLanguage();const en=language==="en";
   const params = useParams<{ slug: string }>();
   const [course, setCourse] = useState<PublicCourseDetail | null>(null);
   const [loading, setLoading] = useState(true);
