@@ -449,8 +449,12 @@ export function setCoursePricing(courseId: string, data: { isPurchasable: boolea
     `/api/v1/admin/courses/${courseId}/pricing`, { method: "PUT", body: JSON.stringify(data) },
   );
 }
+export type AdminPlan = {
+  id: string; planCode: string; nameAr: string; nameEn: string; durationMonths: number;
+  isActive: boolean; priceAmount: number | null; currencyCode: string | null; courseIds: string[];
+};
 export function getAdminPlans() {
-  return apiRequest<Array<StudentPlan & { isActive: boolean; courseIds: string[] }>>("/api/v1/admin/plans");
+  return apiRequest<AdminPlan[]>("/api/v1/admin/plans");
 }
 export function createAdminPlan(data: {
   planCode: string; nameAr: string; nameEn: string; durationMonths: number;
