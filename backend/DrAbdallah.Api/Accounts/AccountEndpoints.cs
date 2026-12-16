@@ -121,6 +121,7 @@ public static class AccountEndpoints
         if (session.LastActivityAt < now.AddMinutes(-5))
         {
             session.LastActivityAt = now;
+            session.ExpiresAt = now.AddDays(30);
             await db.SaveChangesAsync(context.HttpContext.RequestAborted);
         }
     }
