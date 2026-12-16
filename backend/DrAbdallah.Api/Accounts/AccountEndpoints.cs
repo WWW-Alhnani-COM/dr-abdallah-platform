@@ -53,11 +53,26 @@ public static class AccountEndpoints
         group.MapPut("/avatar", UploadAvatarAsync);
         group.MapDelete("/avatar", DeleteAvatarAsync);
         group.MapPost("/email-change", RequestEmailChangeAsync).RequireRateLimiting("auth");
-        group.MapPost("/email-change/verify", VerifyEmailChangeAsync).RequireRateLimiting("auth");
         group.MapGet("/sessions", ListSessionsAsync);
         group.MapDelete("/sessions/others", RevokeOtherSessionsAsync);
         group.MapDelete("/sessions/{sessionId:guid}", RevokeSessionAsync);
         group.MapPut("/language", UpdateLanguageAsync);
+        app.MapPost("/api/v1/account/email-change/verify", VerifyEmailChangeAsync)
+            .WithTags("Account profile, sessions and preferences")
+            .RequireRateLimiting("auth")
+            .AddEndpointFilter(async (context, next) =>
+            {
+                try
+                {
+                    await context.HttpContext.RequestServices.GetRequiredService<IAntiforgery>()
+                        .ValidateRequestAsync(context.HttpContext);
+                }
+                catch (AntiforgeryValidationException)
+                {
+                    return Results.BadRequest(new { message = "تعذر التحقق الأمني من الطلب." });
+                }
+                return await next(context);
+            });
         return app;
     }
 
