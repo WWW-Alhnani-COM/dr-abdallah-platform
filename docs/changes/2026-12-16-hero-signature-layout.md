@@ -35,8 +35,9 @@ No copy or brand asset was deleted or replaced.
   - `refactor(hero): place signature beneath actions`
   - `style(hero): add separator and responsive signature block`
   - `fix(hero): align signature on opposite side in RTL`
-- Pull request: to be recorded after opening.
-- Review and CI: pending; results will be added to the PR after they are available.
+- Pull request: [#31](https://github.com/WWW-Alhnani-COM/dr-abdallah-platform/pull/31) (open; not merged).
+- Source diff review: completed; no unrelated files or backend changes are included.
+- CI: no workflow run was visible when this record was updated; recheck before merge.
 
 ## Validation record
 - Source-level review: pending final diff inspection.
