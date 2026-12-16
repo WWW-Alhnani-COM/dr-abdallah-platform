@@ -14,7 +14,8 @@ This file records user-visible and operationally significant repository changes.
 - Pull request: [#31](https://github.com/WWW-Alhnani-COM/dr-abdallah-platform/pull/31) (open; awaiting CI and final review).
 - Validation status: source diff inspected; automated CI and browser/device verification remain pending.
 
-\n### Site-wide AE mark system and expanded Hero spacing
+
+### Site-wide AE mark system and expanded Hero spacing
 - Introduced a shared `AeBrandMark` component backed by the four approved public SVG assets.
 - Applied the light mark on the dark Hero, dark mark as a low-opacity watermark on the dark CTA, monochrome mark in the light footer, and the default light-surface mark on authentication pages.
 - Updated the browser favicon to the approved default AE mark.
