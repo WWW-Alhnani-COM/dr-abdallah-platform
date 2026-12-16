@@ -7,6 +7,7 @@ using System.Security.Claims;
 using System.Text.Encodings.Web;
 using DrAbdallah.Domain.Academic;
 using DrAbdallah.Domain.Assessments;
+using DrAbdallah.Domain.Commerce;
 using DrAbdallah.Domain.Media;
 using DrAbdallah.Infrastructure.Identity;
 using DrAbdallah.Infrastructure.Persistence;
@@ -169,6 +170,141 @@ public sealed class DoctorCourseOwnershipPostgresTests : IClassFixture<PostgresA
 
 
         }
+    }
+
+    [Fact]
+    public async Task Manual_payment_lifecycle_is_postgres_atomic_and_grants_course_access_once()
+    {
+        var data = await _factory.SeedAsync();
+        using var scope = _factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+
+        var course = await db.Courses.SingleAsync(x => x.Id == data.OtherCourseId);
+        course.Status = "published";
+        course.IsPurchasable = true;
+        course.PriceAmount = 125m;
+        course.CurrencyCode = "YER";
+
+        var rejectedCourse = await db.Courses.SingleAsync(x => x.Id == data.UnassignedCourseId);
+        rejectedCourse.Status = "published";
+        rejectedCourse.IsPurchasable = true;
+        rejectedCourse.PriceAmount = 75m;
+        rejectedCourse.CurrencyCode = "YER";
+
+        db.PaymentMethodSettings.Add(new PaymentMethodSetting
+        {
+            Id = Guid.NewGuid(), MethodCode = "instapay",
+            DisplayNameAr = "إنستاباي", DisplayNameEn = "InstaPay",
+            AccountIdentifier = "integration-test-account", IsEnabled = true
+        });
+        await db.SaveChangesAsync();
+
+        using var student = _factory.CreateClient();
+        student.DefaultRequestHeaders.Add("X-Test-User", data.StudentId.ToString());
+        student.DefaultRequestHeaders.Add("X-Test-Role", "Student");
+
+        var orderResponse = await student.PostAsync($"/api/v1/student/orders/course/{data.OtherCourseId}", content: null);
+        Assert.Equal(HttpStatusCode.Created, orderResponse.StatusCode);
+        var orderId = await ReadGuidPropertyAsync(orderResponse, "id");
+
+        var submissionResponses = await Task.WhenAll(Enumerable.Range(0, 8).Select(_ =>
+            student.PostAsJsonAsync($"/api/v1/student/orders/{orderId}/payment-submissions",
+                new { methodCode = "instapay", transferReference = "TEST-TRANSFER-001" })));
+        Assert.All(submissionResponses, response => Assert.Contains(response.StatusCode,
+            new[] { HttpStatusCode.Created, HttpStatusCode.Conflict }));
+        var createdResponse = Assert.Single(submissionResponses.Where(x => x.StatusCode == HttpStatusCode.Created));
+        var submissionId = await ReadGuidPropertyAsync(createdResponse, "id");
+
+        using (var verifyScope = _factory.Services.CreateScope())
+        {
+            var verifyDb = verifyScope.ServiceProvider.GetRequiredService<AppDbContext>();
+            Assert.Equal(1, await verifyDb.PaymentSubmissions.CountAsync(x =>
+                x.OrderId == orderId && x.Status == "awaiting_evidence"));
+        }
+
+        var pngSignature = new byte[] { 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A };
+        using (var upload = new HttpRequestMessage(HttpMethod.Put,
+            $"/api/v1/student/payment-submissions/{submissionId}/evidence"))
+        {
+            upload.Content = new ByteArrayContent(pngSignature);
+            upload.Content.Headers.ContentType = new MediaTypeHeaderValue("image/png");
+            var uploadResponse = await student.SendAsync(upload);
+            Assert.Equal(HttpStatusCode.OK, uploadResponse.StatusCode);
+        }
+
+        using var doctor = _factory.CreateClient();
+        doctor.DefaultRequestHeaders.Add("X-Test-User", data.OtherDoctorId.ToString());
+        doctor.DefaultRequestHeaders.Add("X-Test-Role", "Doctor");
+
+        var evidenceResponse = await doctor.GetAsync($"/api/v1/admin/payments/submissions/{submissionId}/evidence");
+        Assert.Equal(HttpStatusCode.OK, evidenceResponse.StatusCode);
+        Assert.Equal("private, no-store", evidenceResponse.Headers.CacheControl?.ToString());
+        Assert.Equal(pngSignature, await evidenceResponse.Content.ReadAsByteArrayAsync());
+
+        var approvalResponses = await Task.WhenAll(Enumerable.Range(0, 4).Select(_ =>
+            doctor.PostAsJsonAsync($"/api/v1/admin/payments/submissions/{submissionId}/approve",
+                new { note = "Verified in PostgreSQL integration test" })));
+        Assert.Contains(approvalResponses, response => response.StatusCode == HttpStatusCode.OK);
+        Assert.All(approvalResponses, response => Assert.Contains(response.StatusCode,
+            new[] { HttpStatusCode.OK, HttpStatusCode.Conflict }));
+
+        using (var verifyScope = _factory.Services.CreateScope())
+        {
+            var verifyDb = verifyScope.ServiceProvider.GetRequiredService<AppDbContext>();
+            var persistedSubmission = await verifyDb.PaymentSubmissions.SingleAsync(x => x.Id == submissionId);
+            var persistedOrder = await verifyDb.PurchaseOrders.SingleAsync(x => x.Id == orderId);
+            Assert.Equal("approved", persistedSubmission.Status);
+            Assert.Equal("approved", persistedOrder.Status);
+            Assert.Equal(1, await verifyDb.CourseEntitlements.CountAsync(x =>
+                x.StudentId == data.StudentId && x.CourseId == data.OtherCourseId &&
+                x.SourceReferenceId == orderId && x.Status == "active"));
+            Assert.Equal(1, await verifyDb.AuditEvents.CountAsync(x =>
+                x.EntityType == "payment_submission" && x.EntityId == submissionId && x.Action == "payment.approved"));
+        }
+
+        // A separate purchase follows the rejection path; it must never grant access.
+        var rejectedOrderResponse = await student.PostAsync(
+            $"/api/v1/student/orders/course/{data.UnassignedCourseId}", content: null);
+        Assert.Equal(HttpStatusCode.Created, rejectedOrderResponse.StatusCode);
+        var rejectedOrderId = await ReadGuidPropertyAsync(rejectedOrderResponse, "id");
+        var rejectedSubmissionResponse = await student.PostAsJsonAsync(
+            $"/api/v1/student/orders/{rejectedOrderId}/payment-submissions",
+            new { methodCode = "instapay", transferReference = "TEST-TRANSFER-REJECT" });
+        Assert.Equal(HttpStatusCode.Created, rejectedSubmissionResponse.StatusCode);
+        var rejectedSubmissionId = await ReadGuidPropertyAsync(rejectedSubmissionResponse, "id");
+
+        using (var upload = new HttpRequestMessage(HttpMethod.Put,
+            $"/api/v1/student/payment-submissions/{rejectedSubmissionId}/evidence"))
+        {
+            upload.Content = new ByteArrayContent(pngSignature);
+            upload.Content.Headers.ContentType = new MediaTypeHeaderValue("image/png");
+            Assert.Equal(HttpStatusCode.OK, (await student.SendAsync(upload)).StatusCode);
+        }
+
+        var rejectionResponse = await doctor.PostAsJsonAsync(
+            $"/api/v1/admin/payments/submissions/{rejectedSubmissionId}/reject",
+            new { note = "Test rejection reason" });
+        Assert.Equal(HttpStatusCode.OK, rejectionResponse.StatusCode);
+
+        using (var verifyScope = _factory.Services.CreateScope())
+        {
+            var verifyDb = verifyScope.ServiceProvider.GetRequiredService<AppDbContext>();
+            var rejectedSubmission = await verifyDb.PaymentSubmissions.SingleAsync(x => x.Id == rejectedSubmissionId);
+            var rejectedOrder = await verifyDb.PurchaseOrders.SingleAsync(x => x.Id == rejectedOrderId);
+            Assert.Equal("rejected", rejectedSubmission.Status);
+            Assert.Equal("rejected", rejectedOrder.Status);
+            Assert.Equal(0, await verifyDb.CourseEntitlements.CountAsync(x =>
+                x.StudentId == data.StudentId && x.CourseId == data.UnassignedCourseId &&
+                x.SourceReferenceId == rejectedOrderId));
+            Assert.Equal(1, await verifyDb.AuditEvents.CountAsync(x =>
+                x.EntityType == "payment_submission" && x.EntityId == rejectedSubmissionId && x.Action == "payment.rejected"));
+        }
+    }
+
+    private static async Task<Guid> ReadGuidPropertyAsync(HttpResponseMessage response, string property)
+    {
+        using var document = System.Text.Json.JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        return document.RootElement.GetProperty(property).GetGuid();
     }
 
     private static async Task AssertPagedResponseAsync(HttpResponseMessage response, int expectedTotalCount)
