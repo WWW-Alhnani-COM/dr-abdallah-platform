@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { AeBrandMark } from "@/components/brand/ae-brand-mark";
 
 const courses = [
@@ -99,7 +100,7 @@ export default function HomePage() {
       <div className="teacher-visual-orbit teacher-visual-orbit-one" aria-hidden="true" />
       <div className="teacher-visual-orbit teacher-visual-orbit-two" aria-hidden="true" />
       <div className="teacher-visual-topline"><span>MEET YOUR TEACHER</span><span className="teacher-live-dot" /></div>
-      <div className="teacher-monogram"><AeBrandMark variant="light" decorative /></div>
+      <div className="teacher-portrait-frame"><Image src="/images/teacher-portrait.jpg" alt="الدكتور عبدالله" width={520} height={650} sizes="(max-width: 640px) 150px, (max-width: 1024px) 200px, 260px" className="teacher-portrait-image" /></div>
       <div className="teacher-visual-caption">
        <span className="teacher-caption-label">ENGLISH EDUCATION</span>
        <strong>د. عبدالله</strong>
