@@ -43,7 +43,7 @@ button, a { -webkit-tap-highlight-color: transparent; }
 .link-button { min-width: 205px; }
 .secondary-button { display: inline-flex; min-height: 54px; align-items: center; justify-content: center; padding: 0 22px; border: 1px solid rgba(255,255,255,.35); border-radius: var(--radius-control); color: white; font-weight: 700; transition: background .2s; }
 .secondary-button:hover { background: rgba(255,255,255,.1); }
-.hero-signature { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; width: min(100%, 440px); margin: 32px 0 0 auto; padding-top: 16px; border-top: 1px solid rgba(255,255,255,.24); color: #C5D9E5; font-size: .82rem; }
+.hero-signature { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; width: min(100%, 440px); margin: 32px 0 0; margin-inline-start: auto; padding-top: 16px; border-top: 1px solid rgba(255,255,255,.24); color: #C5D9E5; font-size: .82rem; }
 .signature-line { width: 34px; height: 2px; background: var(--brand-sky); }
 .signature-en { color: #8EDBFA; font-size: .67rem; font-weight: 700; letter-spacing: .15em; }
 .hero-brand-stamp { position: absolute; right: max(5.5%, calc((100% - var(--content-width))/2)); bottom: 62px; display: flex; align-items: center; gap: 12px; color: rgba(255,255,255,.7); font: 700 .58rem/1.7 var(--font-en); letter-spacing: .16em; }
@@ -120,7 +120,7 @@ button, a { -webkit-tap-highlight-color: transparent; }
  .hero-copy h1 { margin-top: 23px; font-size: clamp(2.35rem, 10vw, 3.1rem); }
  .hero-copy > p { font-size: .97rem; line-height: 1.95; }
  .hero-actions { align-items: stretch; flex-direction: column; max-width: 330px; }
- .hero-actions > a { width: 100%; } .hero-signature { width: 100%; max-width: 420px; margin: 26px 0 0; padding-top: 14px; font-size: .76rem; }
+ .hero-actions > a { width: 100%; } .hero-signature { width: 100%; max-width: 420px; margin: 26px 0 0; margin-inline-start: 0; padding-top: 14px; font-size: .76rem; }
  .hero-brand-stamp { right: 20px; bottom: 27px; gap: 9px; font-size: .52rem; } .hero-mark { flex-basis: 42px; width: 42px; }
  .hero-signature { max-width: 100%; gap: 8px 10px; font-size: .7rem; }
  .benefits-section { padding: 0 16px; } .benefits-grid { grid-template-columns: 1fr 1fr; }
