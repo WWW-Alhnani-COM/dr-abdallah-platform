@@ -203,3 +203,11 @@ export function publishAdminLesson(lessonId: string) {
     `/api/v1/admin/lessons/${lessonId}/publish`, { method: "POST" },
   );
 }
+
+export type AdminCourse = CatalogCourse & {
+  status: "draft" | "published" | "archived" | string;
+  createdAt: string; updatedAt: string; publishedLessonCount: number;
+};
+export function getAdminCourses() {
+  return apiRequest<AdminCourse[]>("/api/v1/admin/courses");
+}
