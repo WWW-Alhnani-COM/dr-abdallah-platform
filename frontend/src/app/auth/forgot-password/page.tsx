@@ -6,7 +6,8 @@ import { FormEvent, useState } from "react";
 import { requestPasswordReset } from "@/lib/api";
 import {useLanguage} from "@/components/i18n/language-provider";
 
-export default function ForgotPasswordPage() {\n  const {language}=useLanguage();const en=language==="en";
+export default function ForgotPasswordPage() {
+  const {language}=useLanguage();const en=language==="en";
   const [email, setEmail] = useState("");
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
@@ -19,7 +20,7 @@ export default function ForgotPasswordPage() {\n  const {language}=useLanguage()
     setError("");
     try {
       const result = await requestPasswordReset(email);
-      setMessage(result.message || "{en?"If the email is registered, password recovery instructions will be sent.":"إذا كان البريد مسجلاً، فستصلك تعليمات استعادة كلمة المرور."}");
+      setMessage(result.message || (en?"If the email is registered, password recovery instructions will be sent.":"إذا كان البريد مسجلاً، فستصلك تعليمات استعادة كلمة المرور."));
     } catch (cause) {
       setError(typeof cause === "object" && cause !== null && "message" in cause
         ? String(cause.message)
