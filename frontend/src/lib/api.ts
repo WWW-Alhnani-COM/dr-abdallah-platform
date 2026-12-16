@@ -208,6 +208,7 @@ export function publishAdminLesson(lessonId: string) {
 export type AdminCourse = CatalogCourse & {
   status: "draft" | "published" | "archived" | string;
   createdAt: string; updatedAt: string; publishedLessonCount: number;
+  isPurchasable: boolean; priceAmount: number | null; currencyCode: string | null;
 };
 export function getAdminCourses() {
   return apiRequest<AdminCourse[]>("/api/v1/admin/courses");
