@@ -4,6 +4,18 @@ This file records user-visible and operationally significant repository changes.
 
 ## 2026-12-16
 
+### Student registration and login persistence fix
+- Traced the production registration failure to PostgreSQL SQLSTATE 42703 while inserting student_profiles: EF Core was targeting BirthDate while the existing schema column is birth_date.
+- Explicitly mapped StudentProfile.BirthDate to the existing birth_date column; no production schema migration is required for this naming correction.
+- Wrapped new Identity user, Student role, and student-profile persistence in one database transaction.
+- Added a safe retry path for unconfirmed Student accounts left pending by interrupted registration; the original password is required and confirmation is re-sent to the account email.
+- Kept pending accounts if SMTP delivery fails so the student can retry rather than becoming locked out by a duplicate-email error.
+- Improved login validation and the invalid-credentials response while preserving email-confirmation and lockout rules.
+- Tracking: [Issue #46](https://github.com/WWW-Alhnani-COM/dr-abdallah-platform/issues/46).
+- Detailed record: [Student registration and login persistence](changes/2026-12-16-student-registration-login.md).
+- Validation: pending PR CI and live end-to-end verification.
+
+
 ### Meet Your Teacher section redesign
 - Replaced the compact doctor introduction strip with a full profile-style section and responsive visual identity panel.
 - Added three learning principles tied to the platform's existing secondary-school learning paths and course experience.
