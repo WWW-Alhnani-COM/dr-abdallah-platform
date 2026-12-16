@@ -28,9 +28,13 @@ export default function HomePage() {
     <h1 id="hero-title">لغتك الإنجليزية، <span>بوابتك لمستقبل أكبر.</span></h1>
     <p>رحلة تعليمية مصممة لطلاب المرحلة الثانوية؛ شرح منظم، وتدريب مستمر، ومتابعة تساعدك على التقدم بثقة في كل درس.</p>
     <div className="hero-actions"><Link href="/auth/register" className="primary-button link-button">ابدأ رحلتك التعليمية <span aria-hidden="true">←</span></Link><Link href="#grades" className="secondary-button">اكتشف صفك الدراسي</Link></div>
+    <div className="hero-signature">
+     <span className="signature-line" aria-hidden="true" />
+     <span>معك خطوة بخطوة نحو التميز</span>
+     <span className="signature-en" dir="ltr">LEARN · PRACTICE · ACHIEVE</span>
+    </div>
    </div>
    <div className="hero-brand-stamp" aria-hidden="true"><AeLogo className="hero-mark" /><span dir="ltr">ENGLISH<br/>LEARNING PLATFORM</span></div>
-   <div className="hero-signature"><span className="signature-line" /><span>معك خطوة بخطوة نحو التميز</span><span className="signature-en" dir="ltr">LEARN · PRACTICE · ACHIEVE</span></div>
   </section>
   <section className="benefits-section" id="features" aria-label="مميزات المنصة"><div className="benefits-grid">{benefits.map(item => <article className="benefit-item" key={item.number}><span className="benefit-number" dir="ltr">{item.number}</span><div><h2>{item.title}</h2><p>{item.detail}</p></div></article>)}</div></section>
   <section className="grades-section" id="grades">
