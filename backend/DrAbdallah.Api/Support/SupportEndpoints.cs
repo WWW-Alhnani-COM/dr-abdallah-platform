@@ -22,14 +22,14 @@ public static class SupportEndpoints
     {
         var student = app.MapGroup("/api/v1/student/support/tickets").RequireAuthorization(p => p.RequireRole("Student"));
         student.MapGet("/", StudentListAsync);
-        student.MapPost("/", StudentCreateAsync);
+        student.MapPost("/", StudentCreateAsync).DisableAntiforgery();
         student.MapGet("/{id:guid}", StudentDetailAsync);
-        student.MapPost("/{id:guid}/messages", StudentReplyAsync);
+        student.MapPost("/{id:guid}/messages", StudentReplyAsync).DisableAntiforgery();
 
         var doctor = app.MapGroup("/api/v1/admin/support/tickets").RequireAuthorization(p => p.RequireRole("Doctor"));
         doctor.MapGet("/", DoctorListAsync);
         doctor.MapGet("/{id:guid}", DoctorDetailAsync);
-        doctor.MapPost("/{id:guid}/messages", DoctorReplyAsync);
+        doctor.MapPost("/{id:guid}/messages", DoctorReplyAsync).DisableAntiforgery();
         doctor.MapPatch("/{id:guid}/status", DoctorStatusAsync);
 
         app.MapGet("/api/v1/support/attachments/{id:guid}", DownloadAttachmentAsync).RequireAuthorization();
