@@ -91,6 +91,7 @@ public sealed class AssessmentsAndHomework : Migration
                 explanation_en text,
                 score numeric(8,2) NOT NULL,
                 sort_order integer NOT NULL,
+                is_required boolean NOT NULL DEFAULT true,
                 CONSTRAINT uq_quiz_attempt_questions_sort UNIQUE(attempt_id, sort_order)
             );
 
