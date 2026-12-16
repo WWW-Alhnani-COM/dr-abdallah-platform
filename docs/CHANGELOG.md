@@ -1,5 +1,14 @@
 # Change Log
 
+## 2026-12-17 — Immutable subscription purchase snapshots
+- Freeze plan code, Arabic/English names, duration, amount, currency, and the exact course ID set on each newly created plan purchase order.
+- Create the snapshot and order in one serializable PostgreSQL transaction so plan edits cannot produce a mixed-version order.
+- Payment approval now grants subscription duration and course entitlements from the immutable order snapshot, even if the doctor later edits or deactivates the current plan.
+- Student order and subscription history display the purchased plan names from the snapshot rather than mutable current plan metadata.
+- Historical plan orders created before this migration are intentionally not backfilled because their original terms cannot be reliably reconstructed. Such legacy orders fail closed during approval and require a fresh order.
+- PostgreSQL integration coverage verifies plan edits after checkout do not change the approved duration, price, name, or course entitlements.
+- No production migration, deployment, or merge is performed by this change.
+
 This file records user-visible and operationally significant repository changes. Each entry links to a detailed change record or pull request where available. Commit history and pull request checks remain the source of truth for individual code changes and CI events.
 
 ## 2026-12-16
