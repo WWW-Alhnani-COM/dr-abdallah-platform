@@ -693,7 +693,7 @@ public static class CommerceEndpoints
 
     private static async Task<IResult> RejectPaymentAsync(
         Guid submissionId, PaymentReviewRequest request, ClaimsPrincipal principal,
-        AppDbContext db, CancellationToken cancellationToken)
+        AppDbContext db, NotificationService notifications, CancellationToken cancellationToken)
     {
         var doctorId = GetUserId(principal);
         if (doctorId is null) return Results.Unauthorized();
