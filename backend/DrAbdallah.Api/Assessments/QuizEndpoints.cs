@@ -474,7 +474,7 @@ public static class QuizEndpoints
     }
 
     private static async Task<IResult> SubmitAttemptAsync(
-        Guid attemptId, ClaimsPrincipal principal, AppDbContext db, CancellationToken ct)
+        Guid attemptId, ClaimsPrincipal principal, AppDbContext db, AchievementService achievements, CancellationToken ct)
     {
         var studentId = GetUserId(principal);
         if (studentId is null) return Results.Unauthorized();
