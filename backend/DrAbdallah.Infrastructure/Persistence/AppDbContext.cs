@@ -2,6 +2,7 @@ using DrAbdallah.Domain.Academic;
 using DrAbdallah.Domain.Auditing;
 using DrAbdallah.Domain.Students;
 using DrAbdallah.Domain.Media;
+using DrAbdallah.Domain.Commerce;
 using DrAbdallah.Infrastructure.Identity;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
@@ -26,6 +27,12 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<LearningResource> LearningResources => Set<LearningResource>();
     public DbSet<MediaChunk> MediaChunks => Set<MediaChunk>();
     public DbSet<VideoProcessingJob> VideoProcessingJobs => Set<VideoProcessingJob>();
+    public DbSet<PurchaseOrder> PurchaseOrders => Set<PurchaseOrder>();
+    public DbSet<PaymentSubmission> PaymentSubmissions => Set<PaymentSubmission>();
+    public DbSet<PaymentMethodSetting> PaymentMethodSettings => Set<PaymentMethodSetting>();
+    public DbSet<StudentSubscription> StudentSubscriptions => Set<StudentSubscription>();
+    public DbSet<PrivateFile> PrivateFiles => Set<PrivateFile>();
+    public DbSet<PrivateFileChunk> PrivateFileChunks => Set<PrivateFileChunk>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -85,6 +92,9 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
             entity.Property(x => x.TitleAr).HasColumnName("title_ar").HasMaxLength(180).IsRequired();
             entity.Property(x => x.TitleEn).HasColumnName("title_en").HasMaxLength(180).IsRequired();
             entity.Property(x => x.Status).HasColumnName("status").HasMaxLength(24).IsRequired();
+            entity.Property(x => x.IsPurchasable).HasColumnName("is_purchasable");
+            entity.Property(x => x.PriceAmount).HasColumnName("price_amount").HasPrecision(12, 2);
+            entity.Property(x => x.CurrencyCode).HasColumnName("currency_code").HasMaxLength(3);
             entity.HasOne<Grade>().WithMany().HasForeignKey(x => x.GradeId).OnDelete(DeleteBehavior.Restrict);
         });
 
@@ -99,6 +109,8 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
             entity.Property(x => x.NameEn).HasColumnName("name_en").HasMaxLength(120).IsRequired();
             entity.Property(x => x.DurationMonths).HasColumnName("duration_months");
             entity.Property(x => x.IsActive).HasColumnName("is_active");
+            entity.Property(x => x.PriceAmount).HasColumnName("price_amount").HasPrecision(12, 2);
+            entity.Property(x => x.CurrencyCode).HasColumnName("currency_code").HasMaxLength(3);
             entity.ToTable(table => table.HasCheckConstraint("ck_course_plans_duration_months", "duration_months > 0"));
         });
 
@@ -143,6 +155,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
             entity.Property(x => x.CourseId).HasColumnName("course_id");
             entity.Property(x => x.SourceType).HasColumnName("source_type").HasMaxLength(32).IsRequired();
             entity.Property(x => x.Status).HasColumnName("status").HasMaxLength(24).IsRequired();
+            entity.Property(x => x.SourceReferenceId).HasColumnName("source_reference_id");
             entity.Property(x => x.StartsAt).HasColumnName("starts_at");
             entity.Property(x => x.EndsAt).HasColumnName("ends_at");
             entity.Property(x => x.CreatedAt).HasColumnName("created_at");
@@ -283,6 +296,120 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
             entity.HasIndex(x => new { x.Status, x.CreatedAt });
             entity.HasIndex(x => x.UploadSessionId).IsUnique();
             entity.HasOne<VideoUploadSession>().WithMany().HasForeignKey(x => x.UploadSessionId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+
+        builder.Entity<PurchaseOrder>(entity =>
+        {
+            entity.ToTable("purchase_orders", table =>
+            {
+                table.HasCheckConstraint("ck_purchase_orders_item_type", "item_type IN ('course','plan')");
+                table.HasCheckConstraint("ck_purchase_orders_amount", "amount > 0");
+            });
+            entity.HasKey(x => x.Id);
+            entity.Property(x => x.Id).HasColumnName("id");
+            entity.Property(x => x.StudentId).HasColumnName("student_id");
+            entity.Property(x => x.ItemType).HasColumnName("item_type").HasMaxLength(16).IsRequired();
+            entity.Property(x => x.ItemId).HasColumnName("item_id");
+            entity.Property(x => x.Amount).HasColumnName("amount").HasPrecision(12, 2);
+            entity.Property(x => x.CurrencyCode).HasColumnName("currency_code").HasMaxLength(3).IsRequired();
+            entity.Property(x => x.Status).HasColumnName("status").HasMaxLength(24).IsRequired();
+            entity.Property(x => x.CreatedAt).HasColumnName("created_at");
+            entity.Property(x => x.UpdatedAt).HasColumnName("updated_at");
+            entity.Property(x => x.ApprovedAt).HasColumnName("approved_at");
+            entity.HasIndex(x => new { x.StudentId, x.CreatedAt });
+            entity.HasIndex(x => new { x.Status, x.CreatedAt });
+            entity.HasOne<ApplicationUser>().WithMany().HasForeignKey(x => x.StudentId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<PaymentSubmission>(entity =>
+        {
+            entity.ToTable("payment_submissions");
+            entity.HasKey(x => x.Id);
+            entity.Property(x => x.Id).HasColumnName("id");
+            entity.Property(x => x.OrderId).HasColumnName("order_id");
+            entity.Property(x => x.MethodCode).HasColumnName("method_code").HasMaxLength(32).IsRequired();
+            entity.Property(x => x.TransferReference).HasColumnName("transfer_reference").HasMaxLength(180).IsRequired();
+            entity.Property(x => x.Status).HasColumnName("status").HasMaxLength(24).IsRequired();
+            entity.Property(x => x.EvidenceFileId).HasColumnName("evidence_file_id");
+            entity.Property(x => x.DoctorNote).HasColumnName("doctor_note").HasMaxLength(2000);
+            entity.Property(x => x.ReviewedBy).HasColumnName("reviewed_by");
+            entity.Property(x => x.ReviewedAt).HasColumnName("reviewed_at");
+            entity.Property(x => x.CreatedAt).HasColumnName("created_at");
+            entity.HasIndex(x => new { x.OrderId, x.CreatedAt });
+            entity.HasIndex(x => new { x.Status, x.CreatedAt });
+            entity.HasOne<PurchaseOrder>().WithMany().HasForeignKey(x => x.OrderId).OnDelete(DeleteBehavior.Cascade);
+            entity.HasOne<PrivateFile>().WithMany().HasForeignKey(x => x.EvidenceFileId).OnDelete(DeleteBehavior.SetNull);
+            entity.HasOne<ApplicationUser>().WithMany().HasForeignKey(x => x.ReviewedBy).OnDelete(DeleteBehavior.SetNull);
+        });
+
+        builder.Entity<PaymentMethodSetting>(entity =>
+        {
+            entity.ToTable("payment_method_settings", table =>
+                table.HasCheckConstraint("ck_payment_method_settings_code", "method_code IN ('instapay','vodafone_cash')"));
+            entity.HasKey(x => x.Id);
+            entity.Property(x => x.Id).HasColumnName("id");
+            entity.Property(x => x.MethodCode).HasColumnName("method_code").HasMaxLength(32).IsRequired();
+            entity.Property(x => x.DisplayNameAr).HasColumnName("display_name_ar").HasMaxLength(120).IsRequired();
+            entity.Property(x => x.DisplayNameEn).HasColumnName("display_name_en").HasMaxLength(120).IsRequired();
+            entity.Property(x => x.AccountName).HasColumnName("account_name").HasMaxLength(180);
+            entity.Property(x => x.AccountIdentifier).HasColumnName("account_identifier").HasMaxLength(180);
+            entity.Property(x => x.InstructionsAr).HasColumnName("instructions_ar");
+            entity.Property(x => x.InstructionsEn).HasColumnName("instructions_en");
+            entity.Property(x => x.IsEnabled).HasColumnName("is_enabled");
+            entity.Property(x => x.UpdatedAt).HasColumnName("updated_at");
+            entity.HasIndex(x => x.MethodCode).IsUnique();
+        });
+
+        builder.Entity<StudentSubscription>(entity =>
+        {
+            entity.ToTable("student_subscriptions");
+            entity.HasKey(x => x.Id);
+            entity.Property(x => x.Id).HasColumnName("id");
+            entity.Property(x => x.StudentId).HasColumnName("student_id");
+            entity.Property(x => x.CoursePlanId).HasColumnName("course_plan_id");
+            entity.Property(x => x.PurchaseOrderId).HasColumnName("purchase_order_id");
+            entity.Property(x => x.Status).HasColumnName("status").HasMaxLength(24).IsRequired();
+            entity.Property(x => x.StartsAt).HasColumnName("starts_at");
+            entity.Property(x => x.EndsAt).HasColumnName("ends_at");
+            entity.Property(x => x.CreatedAt).HasColumnName("created_at");
+            entity.HasIndex(x => new { x.StudentId, x.Status, x.EndsAt });
+            entity.HasIndex(x => x.PurchaseOrderId).IsUnique();
+            entity.HasOne<ApplicationUser>().WithMany().HasForeignKey(x => x.StudentId).OnDelete(DeleteBehavior.Cascade);
+            entity.HasOne<CoursePlan>().WithMany().HasForeignKey(x => x.CoursePlanId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne<PurchaseOrder>().WithMany().HasForeignKey(x => x.PurchaseOrderId).OnDelete(DeleteBehavior.Restrict);
+        });
+
+        builder.Entity<PrivateFile>(entity =>
+        {
+            entity.ToTable("private_files");
+            entity.HasKey(x => x.Id);
+            entity.Property(x => x.Id).HasColumnName("id");
+            entity.Property(x => x.OwnerUserId).HasColumnName("owner_user_id");
+            entity.Property(x => x.Purpose).HasColumnName("purpose").HasMaxLength(40).IsRequired();
+            entity.Property(x => x.FileName).HasColumnName("file_name").HasMaxLength(255).IsRequired();
+            entity.Property(x => x.ContentType).HasColumnName("content_type").HasMaxLength(120).IsRequired();
+            entity.Property(x => x.ByteLength).HasColumnName("byte_length");
+            entity.Property(x => x.Sha256).HasColumnName("sha256").HasMaxLength(64).IsRequired();
+            entity.Property(x => x.Status).HasColumnName("status").HasMaxLength(24).IsRequired();
+            entity.Property(x => x.CreatedAt).HasColumnName("created_at");
+            entity.HasIndex(x => new { x.OwnerUserId, x.Purpose, x.CreatedAt });
+            entity.HasOne<ApplicationUser>().WithMany().HasForeignKey(x => x.OwnerUserId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<PrivateFileChunk>(entity =>
+        {
+            entity.ToTable("private_file_chunks");
+            entity.HasKey(x => x.Id);
+            entity.Property(x => x.Id).HasColumnName("id");
+            entity.Property(x => x.FileId).HasColumnName("file_id");
+            entity.Property(x => x.ChunkIndex).HasColumnName("chunk_index");
+            entity.Property(x => x.Data).HasColumnName("data").HasColumnType("bytea").IsRequired();
+            entity.Property(x => x.ByteLength).HasColumnName("byte_length");
+            entity.Property(x => x.Sha256).HasColumnName("sha256").HasMaxLength(64).IsRequired();
+            entity.Property(x => x.CreatedAt).HasColumnName("created_at");
+            entity.HasIndex(x => new { x.FileId, x.ChunkIndex }).IsUnique();
+            entity.HasOne<PrivateFile>().WithMany().HasForeignKey(x => x.FileId).OnDelete(DeleteBehavior.Cascade);
         });
 
         builder.Entity<AuditEvent>(entity =>
