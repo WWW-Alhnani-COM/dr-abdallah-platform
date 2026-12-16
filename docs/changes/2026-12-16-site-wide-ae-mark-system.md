@@ -27,7 +27,7 @@ The full horizontal wordmark remains in the site header because it communicates 
 
 ## Spacing change
 
-The desktop Hero signature now uses a 64px top margin and 32px separator padding, twice the previous 32px and 16px values. Mobile uses a 52px margin and 26px padding to preserve usable vertical space.
+The desktop Hero signature now uses a 64px top margin and 32px separator padding, twice the previous 32px and 16px values. Mobile uses a 52px margin and 28px padding to preserve usable vertical space.
 
 ## Validation and limitations
 
