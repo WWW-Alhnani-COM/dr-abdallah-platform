@@ -68,8 +68,7 @@ export default function HomePage() {
       {sectionLinks.map((item) => (
        <Link href={item.href} key={item.href} onClick={closeMenu}>{item.label}</Link>
       ))}
-      <Link href="/auth/login" onClick={closeMenu}>تسجيل الدخول</Link>
-      <Link href="/auth/register" className="mobile-navigation-cta" onClick={closeMenu}>إنشاء حساب والبدء</Link>
+      <StudentAccountMenu />
      </nav>
     )}
    </header>
