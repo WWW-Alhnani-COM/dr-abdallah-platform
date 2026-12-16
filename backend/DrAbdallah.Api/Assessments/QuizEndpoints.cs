@@ -40,7 +40,7 @@ public static class QuizEndpoints
     private static async Task<IResult> GetDoctorQuizzesAsync(
         Guid courseId, AppDbContext db, CancellationToken ct, int page = 1, int pageSize = 20)
     {
-        page = Math.Max(1, page);
+        page = Math.Clamp(page, 1, 100_000);
         pageSize = Math.Clamp(pageSize, 1, 100);
         var query = db.Quizzes.AsNoTracking().Where(x => x.CourseId == courseId);
         var totalCount = await query.CountAsync(ct);
@@ -175,7 +175,7 @@ public static class QuizEndpoints
     private static async Task<IResult> GetQuizAttemptsAsync(
         Guid quizId, AppDbContext db, CancellationToken ct, int page = 1, int pageSize = 20)
     {
-        page = Math.Max(1, page);
+        page = Math.Clamp(page, 1, 100_000);
         pageSize = Math.Clamp(pageSize, 1, 100);
         var query = db.QuizAttempts.AsNoTracking().Where(x => x.QuizId == quizId);
         var totalCount = await query.CountAsync(ct);
@@ -247,7 +247,7 @@ public static class QuizEndpoints
         var studentId = GetUserId(principal);
         if (studentId is null) return Results.Unauthorized();
         if (!await HasCourseAccessAsync(db, studentId.Value, courseId, ct)) return Results.Forbid();
-        page = Math.Max(1, page);
+        page = Math.Clamp(page, 1, 100_000);
         pageSize = Math.Clamp(pageSize, 1, 100);
         var now = DateTimeOffset.UtcNow;
         var query = db.Quizzes.AsNoTracking()
