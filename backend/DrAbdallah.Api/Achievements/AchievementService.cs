@@ -2,6 +2,7 @@ using System.Text.Json;
 using DrAbdallah.Domain.Achievements;
 using DrAbdallah.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 
 namespace DrAbdallah.Api.Achievements;
 
@@ -75,19 +76,24 @@ public sealed class AchievementService(AppDbContext db)
         foreach (var definition in definitions)
         {
             if (awarded.Contains(definition.Code) || !values.TryGetValue(definition.RuleType, out var value) || value < definition.Threshold) continue;
+            var awardId = Guid.NewGuid();
             db.StudentBadgeAwards.Add(new StudentBadgeAward
             {
-                Id = Guid.NewGuid(), StudentId = studentId, BadgeCode = definition.Code, AwardedAt = now,
+                Id = awardId, StudentId = studentId, BadgeCode = definition.Code, AwardedAt = now,
                 EvidenceJson = JsonSerializer.Serialize(new { definition.RuleType, value, threshold = definition.Threshold })
             });
             db.AuditEvents.Add(new DrAbdallah.Domain.Auditing.AuditEvent
             {
                 Id = Guid.NewGuid(), ActorUserId = studentId, Action = "achievement.badge.awarded",
-                EntityType = "student_badge", EntityId = Guid.NewGuid(),
+                EntityType = "student_badge", EntityId = awardId,
                 DetailsJson = JsonSerializer.Serialize(new { definition.Code, value })
             });
         }
-        await db.SaveChangesAsync(ct);
+        try { await db.SaveChangesAsync(ct); }
+        catch (DbUpdateException exception) when (exception.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
+        {
+            db.ChangeTracker.Clear(); // A concurrent recalculation already persisted the same idempotent award.
+        }
     }
 
     public async Task RefreshLeaderboardAsync(string category, DateOnly start, DateOnly end, CancellationToken ct)
