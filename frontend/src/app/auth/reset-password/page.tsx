@@ -6,7 +6,8 @@ import { FormEvent, useEffect, useState } from "react";
 import { resetStudentPassword } from "@/lib/api";
 import {useLanguage} from "@/components/i18n/language-provider";
 
-export default function ResetPasswordPage() {\n  const {language}=useLanguage();const en=language==="en";
+export default function ResetPasswordPage() {
+  const {language}=useLanguage();const en=language==="en";
   const [userId, setUserId] = useState("");
   const [token, setToken] = useState("");
   const [password, setPassword] = useState("");
@@ -26,11 +27,11 @@ export default function ResetPasswordPage() {\n  const {language}=useLanguage();
     setMessage("");
     setError("");
     if (!userId || !token) {
-      setError("رابط إعادة التعيين غير مكتمل أو منتهي الصلاحية.");
+      setError(en?"The reset link is incomplete or expired.":"رابط إعادة التعيين غير مكتمل أو منتهي الصلاحية.");
       return;
     }
     if (password !== confirmation) {
-      setError("كلمتا المرور غير متطابقتين.");
+      setError(en?"The passwords do not match.":"كلمتا المرور غير متطابقتين.");
       return;
     }
 
@@ -44,7 +45,7 @@ export default function ResetPasswordPage() {\n  const {language}=useLanguage();
       setError(
         typeof cause === "object" && cause !== null && "message" in cause
           ? String(cause.message)
-          : "تعذر تغيير كلمة المرور حالياً.",
+          : (en?"Unable to change the password right now.":"تعذر تغيير كلمة المرور حالياً."),
       );
     } finally {
       setBusy(false);
