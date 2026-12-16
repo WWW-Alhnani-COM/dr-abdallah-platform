@@ -145,12 +145,16 @@ public static class AccountEndpoints
         var user = await users.GetUserAsync(principal);
         if (user is null) return Results.Unauthorized();
         var profile = await db.StudentProfiles.AsNoTracking().SingleOrDefaultAsync(x => x.UserId == user.Id, ct);
-        if (profile is null) return Results.NotFound();
         return Results.Ok(new
         {
-            profile.FullName, profile.Phone, birthDate = profile.BirthDate?.ToString("yyyy-MM-dd"),
-            profile.Governorate, profile.GradeId, language = user.LanguageCode,
-            email = user.Email, user.EmailConfirmed, hasAvatar = await db.ProfileAvatars.AnyAsync(x => x.UserId == user.Id, ct)
+            fullName = profile?.FullName ?? user.FullName ?? string.Empty,
+            phone = profile?.Phone ?? user.PhoneNumber,
+            birthDate = (profile?.BirthDate ?? user.BirthDate)?.ToString("yyyy-MM-dd"),
+            governorate = profile?.Governorate ?? user.Governorate,
+            gradeId = profile?.GradeId,
+            language = user.LanguageCode,
+            email = user.Email, user.EmailConfirmed,
+            hasAvatar = await db.ProfileAvatars.AnyAsync(x => x.UserId == user.Id, ct)
         });
     }
 
@@ -177,15 +181,27 @@ public static class AccountEndpoints
             birthDate = parsed;
         }
 
+        await using var transaction = await db.Database.BeginTransactionAsync(ct);
+        user.FullName = fullName;
+        user.PhoneNumber = string.IsNullOrWhiteSpace(phone) ? null : phone;
+        user.BirthDate = birthDate;
+        user.Governorate = string.IsNullOrWhiteSpace(governorate) ? null : governorate;
+        var updated = await users.UpdateAsync(user);
+        if (!updated.Succeeded)
+            return Results.Problem(title: "تعذر حفظ بيانات الحساب.", statusCode: 500);
+
         var profile = await db.StudentProfiles.SingleOrDefaultAsync(x => x.UserId == user.Id, ct);
-        if (profile is null) return Results.NotFound();
-        profile.FullName = fullName;
-        profile.Phone = string.IsNullOrWhiteSpace(phone) ? null : phone;
-        profile.BirthDate = birthDate;
-        profile.Governorate = string.IsNullOrWhiteSpace(governorate) ? null : governorate;
-        profile.UpdatedAt = DateTimeOffset.UtcNow;
-        await db.SaveChangesAsync(ct);
-        return Results.Ok(new { profile.FullName, profile.Phone, birthDate = profile.BirthDate?.ToString("yyyy-MM-dd"), profile.Governorate });
+        if (profile is not null)
+        {
+            profile.FullName = fullName;
+            profile.Phone = user.PhoneNumber;
+            profile.BirthDate = birthDate;
+            profile.Governorate = user.Governorate;
+            profile.UpdatedAt = DateTimeOffset.UtcNow;
+            await db.SaveChangesAsync(ct);
+        }
+        await transaction.CommitAsync(ct);
+        return Results.Ok(new { fullName, phone = user.PhoneNumber, birthDate = birthDate?.ToString("yyyy-MM-dd"), governorate = user.Governorate });
     }
 
     private static async Task<IResult> UploadAvatarAsync(HttpRequest request, ClaimsPrincipal principal,
