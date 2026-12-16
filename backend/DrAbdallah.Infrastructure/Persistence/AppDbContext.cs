@@ -447,6 +447,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
             entity.Property(x => x.RandomizeQuestions).HasColumnName("randomize_questions");
             entity.Property(x => x.RevealAnswersAfterSubmission).HasColumnName("reveal_answers_after_submission");
             entity.Property(x => x.ShowResultsImmediately).HasColumnName("show_results_immediately");
+            entity.Property(x => x.ResultsReleasedAt).HasColumnName("results_released_at");
             entity.Property(x => x.IsPublished).HasColumnName("is_published");
             entity.Property(x => x.CreatedAt).HasColumnName("created_at");
             entity.Property(x => x.UpdatedAt).HasColumnName("updated_at");
