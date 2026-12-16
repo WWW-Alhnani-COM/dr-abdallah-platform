@@ -364,6 +364,8 @@ public static class CommerceEndpoints
             var order = await db.PurchaseOrders.SingleOrDefaultAsync(
                 x => x.Id == orderId && x.StudentId == studentId.Value, cancellationToken);
             if (order is null) return Results.NotFound();
+            if (order.ItemType == "plan" && ReadPlanSnapshot(order.PlanSnapshotJson) is null)
+                return Results.Conflict(new { message = "هذا الطلب أُنشئ قبل حفظ تفاصيل الخطة. أنشئ طلب اشتراك جديداً قبل إرسال إثبات الدفع." });
             if (order.Status is not ("pending_payment" or "rejected" or "awaiting_evidence"))
                 return Results.Conflict(new { message = "لا يمكن إرسال إثبات دفع لهذا الطلب في حالته الحالية." });
             if (!await db.PaymentMethodSettings.AnyAsync(x => x.MethodCode == method && x.IsEnabled, cancellationToken))
