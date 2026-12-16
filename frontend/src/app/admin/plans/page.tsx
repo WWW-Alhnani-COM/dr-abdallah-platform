@@ -8,7 +8,8 @@ import {
   updateAdminPlan, setAdminPlanPricing,
 } from "@/lib/api";
 
-export default function AdminPlansPage() {\n  const {language}=useLanguage();const en=language==="en";
+export default function AdminPlansPage() {
+  const {language}=useLanguage();const en=language==="en";
   const [courses, setCourses] = useState<AdminCourse[]>([]);
   const [plans, setPlans] = useState<AdminPlan[]>([]);
   const [planCode, setPlanCode] = useState("");
