@@ -84,6 +84,7 @@ public static class ResourceEndpoints
 
         var doctorId = GetUserId(principal);
         if (doctorId is null) return Results.Unauthorized();
+        var previousAssetId = resource.AssetId;
         var previousVersion = resource.AssetId is Guid previousId
             ? await db.MediaAssets.Where(x => x.Id == previousId).Select(x => (int?)x.Version).SingleOrDefaultAsync(cancellationToken)
             : null;
@@ -139,8 +140,17 @@ public static class ResourceEndpoints
             await db.SaveChangesAsync(cancellationToken);
             return Results.Ok(new { resource.Id, asset.Id, asset.Version, asset.ByteLength, asset.Sha256, asset.Status });
         }
+        catch (InvalidDataException exception)
+        {
+            resource.AssetId = previousAssetId;
+            await db.MediaChunks.Where(x => x.AssetId == asset.Id).ExecuteDeleteAsync(CancellationToken.None);
+            db.MediaAssets.Remove(asset);
+            await db.SaveChangesAsync(CancellationToken.None);
+            return Results.BadRequest(new { message = exception.Message });
+        }
         catch
         {
+            resource.AssetId = previousAssetId;
             await db.MediaChunks.Where(x => x.AssetId == asset.Id).ExecuteDeleteAsync(CancellationToken.None);
             db.MediaAssets.Remove(asset);
             await db.SaveChangesAsync(CancellationToken.None);
@@ -201,8 +211,8 @@ public static class ResourceEndpoints
         if (studentId is null) return Results.Unauthorized();
         var resource = await db.LearningResources.AsNoTracking()
             .Where(x => x.Id == resourceId && x.IsPublished && x.AssetId != null &&
-                x.Lesson.IsPublished && x.Lesson.Course.Status == "published")
-            .Select(x => new { x.Id, x.Lesson.CourseId, AssetId = x.AssetId!.Value })
+                db.CourseLessons.Any(l => l.Id == x.LessonId && l.IsPublished && l.Course.Status == "published"))
+            .Select(x => new { x.Id, CourseId = db.CourseLessons.Where(l => l.Id == x.LessonId).Select(l => l.CourseId).First(), AssetId = x.AssetId!.Value })
             .SingleOrDefaultAsync(cancellationToken);
         if (resource is null) return Results.NotFound();
         if (!await HasCourseAccessAsync(db, studentId.Value, resource.CourseId, cancellationToken)) return Results.Forbid();
