@@ -79,6 +79,9 @@ public static class AchievementEndpoints
         if (request.PolicyVersion != version || !request.DisplayNameAllowed)
             return Results.BadRequest(new { message = "إصدار الموافقة أو الحقول المختارة غير صالح." });
         var now = DateTimeOffset.UtcNow;
+        var now = DateTimeOffset.UtcNow;
+        var previous = await db.PublicProfileConsents.Where(x => x.StudentId == id.Value && x.WithdrawnAt == null).ToListAsync(ct);
+        foreach (var record in previous) { record.WithdrawnAt = now; record.WithdrawalReason = "superseded_by_new_consent"; }
         db.PublicProfileConsents.Add(new PublicProfileConsent
         {
             Id = Guid.NewGuid(), StudentId = id.Value, PolicyVersion = version,
