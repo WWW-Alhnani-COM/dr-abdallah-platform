@@ -35,16 +35,17 @@ No copy or brand asset was deleted or replaced.
   - `refactor(hero): place signature beneath actions`
   - `style(hero): add separator and responsive signature block`
   - `fix(hero): align signature on opposite side in RTL`
-- Pull request: [#31](https://github.com/WWW-Alhnani-COM/dr-abdallah-platform/pull/31) (open; not merged).
+- Pull request: [#31](https://github.com/WWW-Alhnani-COM/dr-abdallah-platform/pull/31) (merged into `main`).
+- Merge commit: [`bca8957171a07f0ad6bd465f57215681b6265757`](https://github.com/WWW-Alhnani-COM/dr-abdallah-platform/commit/bca8957171a07f0ad6bd465f57215681b6265757).
 - Source diff review: completed; no unrelated files or backend changes are included.
-- CI: no workflow run was visible when this record was updated; recheck before merge.
+- CI run [#52](https://github.com/WWW-Alhnani-COM/dr-abdallah-platform/actions/runs/49719876454): passed frontend dependency installation, lint, production build, backend restore/build, and production Docker image build.
 
 ## Validation record
-- Source-level review: pending final diff inspection.
-- Frontend lint: not yet run in this environment; CI result pending.
-- Frontend production build: not yet run in this environment; CI result pending.
+- Source-level diff review: completed before merge.
+- Frontend lint: passed in CI run #52.
+- Frontend production build: passed in CI run #52.
 - Visual/browser and real-device checks: not performed. Do not interpret a successful build as visual verification.
-- Backend build: not run locally because this change is frontend-only; repository CI may still run its backend job.
+- Backend restore/build and production Docker image build: passed in CI run #52.
 
 ## Rollback
 Revert the commits in this PR to restore the previous absolute-positioned signature layout. No data migration or configuration rollback is required.
