@@ -176,8 +176,6 @@ public static class AuthEndpoints
         UserManager<ApplicationUser> userManager,
         RoleManager<IdentityRole<Guid>> roleManager,
         AppDbContext db,
-        IAppEmailSender emailSender,
-        IConfiguration configuration,
         CancellationToken cancellationToken)
     {
         var fullName = request.FullName?.Trim();
@@ -192,15 +190,6 @@ public static class AuthEndpoints
             });
         }
 
-        var frontendBaseUrl = configuration["Frontend:BaseUrl"]?.TrimEnd('/');
-        if (string.IsNullOrWhiteSpace(frontendBaseUrl))
-        {
-            return Results.Problem(
-                title: "إعدادات المنصة غير مكتملة",
-                detail: "لم يتم إعداد رابط واجهة المنصة لإرسال رسالة التحقق.",
-                statusCode: StatusCodes.Status503ServiceUnavailable);
-        }
-
         var grade = await db.Grades.SingleOrDefaultAsync(
             item => item.Code == request.GradeCode && item.IsActive, cancellationToken);
         if (grade is null)
@@ -211,8 +200,7 @@ public static class AuthEndpoints
             });
         }
 
-        // Recover only an unconfirmed Student account created by an earlier interrupted signup.
-        // The original password is required before a new confirmation message can be issued.
+        // Allow an earlier pending Student signup to become active with the same credentials.
         var existingUser = await userManager.FindByEmailAsync(email);
         if (existingUser is not null &&
             (existingUser.EmailConfirmed ||
@@ -231,6 +219,19 @@ public static class AuthEndpoints
             if (existingUser is not null)
             {
                 user = existingUser;
+                if (!user.EmailConfirmed)
+                {
+                    user.EmailConfirmed = true;
+                    var activated = await userManager.UpdateAsync(user);
+                    if (!activated.Succeeded)
+                    {
+                        return Results.ValidationProblem(activated.Errors
+                            .GroupBy(error => error.Code)
+                            .ToDictionary(
+                                grouping => grouping.Key,
+                                grouping => grouping.Select(error => error.Description).ToArray()));
+                    }
+                }
             }
             else
             {
@@ -239,7 +240,7 @@ public static class AuthEndpoints
                     Id = Guid.NewGuid(),
                     UserName = email,
                     Email = email,
-                    EmailConfirmed = false
+                    EmailConfirmed = true
                 };
 
                 var created = await userManager.CreateAsync(user, request.Password);
@@ -279,32 +280,9 @@ public static class AuthEndpoints
             await transaction.CommitAsync(cancellationToken);
         }
 
-        var token = await userManager.GenerateEmailConfirmationTokenAsync(user);
-        var confirmationUrl =
-            $"{frontendBaseUrl}/auth/confirm-email?userId={user.Id}&token={Uri.EscapeDataString(token)}";
-        var safeName = WebUtility.HtmlEncode(fullName);
-        var safeUrl = WebUtility.HtmlEncode(confirmationUrl);
-
-        try
+        return Results.Ok(new
         {
-            await emailSender.SendAsync(
-                user.Email!,
-                "تأكيد البريد الإلكتروني - Dr Abdallah",
-                $"<p>مرحباً {safeName}،</p><p>لتفعيل حسابك، اضغط الرابط التالي:</p><p><a href=\"{safeUrl}\">تأكيد البريد الإلكتروني</a></p>",
-                cancellationToken);
-        }
-        catch
-        {
-            // Keep the pending account so the student can retry with the same email/password.
-            return Results.Problem(
-                title: "تعذر إرسال رسالة التحقق",
-                detail: "تم حفظ الحساب لكنه لم يُفعّل بعد. أعد محاولة التسجيل بالبريد وكلمة المرور نفسيهما لإعادة إرسال رسالة التحقق.",
-                statusCode: StatusCodes.Status503ServiceUnavailable);
-        }
-
-        return Results.Accepted(value: new
-        {
-            message = "تم إنشاء الحساب. تحقق من بريدك الإلكتروني لتفعيله."
+            message = "تم إنشاء الحساب وتفعيله بنجاح. يمكنك تسجيل الدخول الآن."
         });
     }
 
@@ -324,7 +302,8 @@ public static class AuthEndpoints
 
     private static async Task<IResult> LoginAsync(
         LoginRequest request,
-        SignInManager<ApplicationUser> signInManager)
+        SignInManager<ApplicationUser> signInManager,
+        UserManager<ApplicationUser> userManager)
     {
         if (string.IsNullOrWhiteSpace(request.Email) || string.IsNullOrWhiteSpace(request.Password))
         {
@@ -338,12 +317,18 @@ public static class AuthEndpoints
             request.Email.Trim(), request.Password, request.RememberMe, lockoutOnFailure: true);
 
         if (result.Succeeded)
+        {
+            var user = await userManager.FindByEmailAsync(request.Email.Trim());
+            if (user is not null && !user.EmailConfirmed)
+            {
+                user.EmailConfirmed = true;
+                await userManager.UpdateAsync(user);
+            }
+
             return Results.Ok(new { message = "تم تسجيل الدخول بنجاح." });
+        }
         if (result.IsLockedOut)
             return Results.Problem(title: "تم إيقاف المحاولات مؤقتاً", statusCode: StatusCodes.Status423Locked);
-        if (result.IsNotAllowed)
-            return Results.Problem(title: "يجب تأكيد البريد الإلكتروني قبل تسجيل الدخول.", statusCode: StatusCodes.Status403Forbidden);
-
         return Results.Problem(
             title: "البريد الإلكتروني أو كلمة المرور غير صحيحة.",
             statusCode: StatusCodes.Status401Unauthorized);
