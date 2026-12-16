@@ -123,7 +123,7 @@ button, a { -webkit-tap-highlight-color: transparent; }
  .hero-actions { align-items: stretch; flex-direction: column; max-width: 330px; }
  .hero-actions > a { width: 100%; } .hero-signature { width: 100%; max-width: 420px; margin: 26px 0 0; margin-inline-start: 0; padding-top: 14px; font-size: .76rem; }
  .hero-brand-stamp { right: 20px; bottom: 27px; gap: 9px; font-size: .52rem; } .hero-mark { flex-basis: 42px; width: 42px; }
- .hero-signature { max-width: 100%; gap: 8px 10px; margin-top: 52px; padding-top: 26px; font-size: .7rem; }
+ .hero-signature { max-width: 100%; gap: 8px 10px; margin-top: 52px; padding-top: 28px; font-size: .7rem; }
  .benefits-section { padding: 0 16px; } .benefits-grid { grid-template-columns: 1fr 1fr; }
  .benefit-item { min-height: 105px; gap: 10px; padding: 14px 8px; } .benefit-number { flex-basis: 34px; width: 34px; height: 34px; border-radius: 11px; font-size: .66rem; }
  .benefit-item h2 { font-size: .84rem; } .benefit-item p { font-size: .7rem; line-height: 1.6; }
