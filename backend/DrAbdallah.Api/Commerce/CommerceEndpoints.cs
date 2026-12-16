@@ -480,7 +480,7 @@ public static class CommerceEndpoints
                 StudentName = db.StudentProfiles.Where(p => p.UserId == x.Order.StudentId).Select(p => p.FullName).FirstOrDefault(),
                 ItemTitle = x.Order.ItemType == "course"
                     ? db.Courses.Where(c => c.Id == x.Order.ItemId).Select(c => c.TitleAr).FirstOrDefault()
-                    : db.CoursePlans.Where(p => p.Id == x.Order.ItemId).Select(p => p.NameAr).FirstOrDefault()
+                    : x.Order.PlanNameArSnapshot ?? db.CoursePlans.Where(p => p.Id == x.Order.ItemId).Select(p => p.NameAr).FirstOrDefault()
             }).ToListAsync(cancellationToken);
         return Results.Ok(pending);
     }
