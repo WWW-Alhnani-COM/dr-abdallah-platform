@@ -248,3 +248,19 @@ button, a { -webkit-tap-highlight-color: transparent; }
  .hero-kicker { font-size: .75rem; }
  .hero-copy h1 { font-size: 2.1rem; }
 }
+
+/* Tablet navigation follows the same compact interaction model as mobile. */
+@media (min-width: 641px) and (max-width: 900px) {
+ .site-header { position: relative; }
+ .mobile-menu-toggle { order: 1; display: flex; flex: 0 0 44px; width: 44px; height: 44px; flex-direction: column; align-items: center; justify-content: center; gap: 5px; border: 1px solid #DCEBF2; border-radius: 12px; background: #fff; cursor: pointer; }
+ .mobile-menu-toggle span { display: block; width: 19px; height: 2px; border-radius: 2px; background: var(--brand-ink); transition: transform .2s ease, opacity .2s ease; }
+ .mobile-menu-toggle[aria-expanded="true"] span:first-child { transform: translateY(7px) rotate(45deg); }
+ .mobile-menu-toggle[aria-expanded="true"] span:nth-child(2) { opacity: 0; }
+ .mobile-menu-toggle[aria-expanded="true"] span:last-child { transform: translateY(-7px) rotate(-45deg); }
+ .brand-lockup { order: 2; margin-inline-start: auto; }
+ .header-actions { display: none; }
+ .mobile-navigation { position: absolute; z-index: 20; top: calc(100% + 8px); right: 0; left: 0; display: flex; flex-direction: column; gap: 3px; padding: 10px; border: 1px solid #DCEBF2; border-radius: 16px; background: #fff; box-shadow: 0 18px 45px rgba(11,34,57,.14); }
+ .mobile-navigation a { display: block; padding: 12px 13px; border-radius: 10px; color: var(--brand-ink); font-size: .9rem; font-weight: 600; }
+ .mobile-navigation a:hover, .mobile-navigation a:focus-visible { background: var(--brand-ice-2); }
+ .mobile-navigation .mobile-navigation-cta { margin-top: 4px; background: var(--brand-sky); text-align: center; }
+}
