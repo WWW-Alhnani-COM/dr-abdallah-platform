@@ -7,6 +7,9 @@ using DrAbdallah.Domain.Students;
 using DrAbdallah.Infrastructure.Identity;
 using DrAbdallah.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Antiforgery;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using SixLabors.ImageSharp;
@@ -68,6 +71,7 @@ public static class AccountEndpoints
         db.UserSessions.Add(new UserSession
         {
             Id = sessionId, UserId = userId,
+            SessionKeyHash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(sessionId.ToString("D")))),
             DeviceLabel = GetDeviceLabel(context.HttpContext.Request.Headers.UserAgent.ToString()),
             UserAgent = Limit(context.HttpContext.Request.Headers.UserAgent.ToString(), 500),
             CreatedAt = now, LastActivityAt = now, ExpiresAt = now.AddDays(30)
