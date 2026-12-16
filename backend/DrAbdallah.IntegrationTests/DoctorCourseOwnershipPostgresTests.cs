@@ -223,14 +223,17 @@ public sealed class DoctorCourseOwnershipPostgresTests : IClassFixture<PostgresA
         }
 
         var pngSignature = new byte[] { 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A };
-        using (var upload = new HttpRequestMessage(HttpMethod.Put,
-            $"/api/v1/student/payment-submissions/{submissionId}/evidence"))
+        var evidenceUploadResponses = await Task.WhenAll(Enumerable.Range(0, 4).Select(async _ =>
         {
+            using var upload = new HttpRequestMessage(HttpMethod.Put,
+                $"/api/v1/student/payment-submissions/{submissionId}/evidence");
             upload.Content = new ByteArrayContent(pngSignature);
             upload.Content.Headers.ContentType = new MediaTypeHeaderValue("image/png");
-            var uploadResponse = await student.SendAsync(upload);
-            Assert.Equal(HttpStatusCode.OK, uploadResponse.StatusCode);
-        }
+            return await student.SendAsync(upload);
+        }));
+        Assert.Contains(evidenceUploadResponses, response => response.StatusCode == HttpStatusCode.OK);
+        Assert.All(evidenceUploadResponses, response => Assert.Contains(response.StatusCode,
+            new[] { HttpStatusCode.OK, HttpStatusCode.Conflict }));
 
         using var doctor = _factory.CreateClient();
         doctor.DefaultRequestHeaders.Add("X-Test-User", data.OtherDoctorId.ToString());
@@ -282,10 +285,13 @@ public sealed class DoctorCourseOwnershipPostgresTests : IClassFixture<PostgresA
             Assert.Equal(HttpStatusCode.OK, (await student.SendAsync(upload)).StatusCode);
         }
 
-        var rejectionResponse = await doctor.PostAsJsonAsync(
-            $"/api/v1/admin/payments/submissions/{rejectedSubmissionId}/reject",
-            new { note = "Test rejection reason" });
-        Assert.Equal(HttpStatusCode.OK, rejectionResponse.StatusCode);
+        var rejectionResponses = await Task.WhenAll(Enumerable.Range(0, 4).Select(_ =>
+            doctor.PostAsJsonAsync(
+                $"/api/v1/admin/payments/submissions/{rejectedSubmissionId}/reject",
+                new { note = "Test rejection reason" })));
+        Assert.Contains(rejectionResponses, response => response.StatusCode == HttpStatusCode.OK);
+        Assert.All(rejectionResponses, response => Assert.Contains(response.StatusCode,
+            new[] { HttpStatusCode.OK, HttpStatusCode.Conflict }));
 
         using (var verifyScope = _factory.Services.CreateScope())
         {
