@@ -16,7 +16,7 @@ const benefits = [
 export default function HomePage() {
  return <main className="landing-page">
   <header className="site-header">
-   <Link href="/" className="brand-lockup" aria-label="د. عبدالله - الصفحة الرئيسية"><AeLogo className="brand-logo" variant="horizontal" /></Link>
+   <Link href="/" className="brand-lockup" aria-label="د. عبدالله - الصفحة الرئيسية"><img src="/ae-horizontal.svg" alt="Dr. Abdallah English Platform" className="brand-logo" /></Link>
    <nav className="header-actions" aria-label="التنقل الرئيسي">
     <Link href="#grades" className="nav-link">الصفوف الدراسية</Link><Link href="#features" className="nav-link">مميزات المنصة</Link><Link href="/auth/login" className="nav-link">تسجيل الدخول</Link><Link href="/auth/register" className="small-cta">ابدأ التعلم <span aria-hidden="true">←</span></Link>
    </nav>
