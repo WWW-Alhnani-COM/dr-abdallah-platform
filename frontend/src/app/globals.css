@@ -575,3 +575,38 @@ button, a { -webkit-tap-highlight-color: transparent; }
 .student-enrolled-progress>div{grid-column:1/-1;height:7px;border-radius:20px;background:#eaf3f8;overflow:hidden}
 .student-enrolled-progress i{display:block;height:100%;border-radius:20px;background:#55bfef}
 .student-enrolled-live-card>a{color:#1888bb;font-size:13px;font-weight:750}
+
+.public-catalog{min-height:100vh;background:#f5f9fc;color:#142e40}
+.public-catalog-header{height:86px;padding:0 clamp(18px,5vw,76px);display:flex;align-items:center;justify-content:space-between;background:#fff;border-bottom:1px solid #e5eef3}
+.public-catalog-header>a img{width:190px;height:auto}
+.public-catalog-header nav{display:flex;align-items:center;gap:24px;font-size:13px;font-weight:650}
+.public-catalog-header nav a{color:#334c5b}
+.public-catalog-header nav .catalog-join{padding:11px 18px;border-radius:999px;background:#55bfef;color:#102d40}
+.public-catalog-hero{padding:78px 20px 66px;text-align:center;background:linear-gradient(140deg,#eaf6fc,#fff)}
+.public-catalog-hero>span,.public-catalog-filter>div>span{font-size:11px;letter-spacing:.17em;font-weight:800;color:#329acb}
+.public-catalog-hero h1{margin:12px 0;font-size:clamp(30px,5vw,54px);color:#102d40}
+.public-catalog-hero p{margin:0;color:#647987}
+.public-catalog-content{max-width:1200px;margin:0 auto;padding:46px 22px 80px}
+.public-catalog-filter{display:flex;align-items:end;justify-content:space-between;gap:20px;margin-bottom:28px}
+.public-catalog-filter h2{margin:7px 0 0;font-size:25px}
+.public-catalog-filter label{display:grid;gap:7px;font-size:12px;color:#647987}
+.public-catalog-filter select{min-width:190px;padding:11px 14px;border:1px solid #dce8ef;border-radius:12px;background:#fff;color:#203a4b;font:inherit}
+.public-course-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:20px}
+.public-course-card{overflow:hidden;border:1px solid #e1edf3;border-radius:20px;background:#fff;box-shadow:0 14px 36px rgba(20,55,78,.05)}
+.public-course-card-art{height:154px;position:relative;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:6px;background:linear-gradient(125deg,#123d59,#55bfef);color:#fff}
+.public-course-card-art>span{font-size:10px;letter-spacing:.18em}
+.public-course-card-art strong{font-size:72px;line-height:1;font-weight:850}
+.public-course-card-art small{font-size:9px;letter-spacing:.2em}
+.public-course-card>div:nth-child(2){padding:22px}
+.public-course-card>div:nth-child(2)>span{font-size:10px;letter-spacing:.14em;color:#319acb;font-weight:800}
+.public-course-card h3{margin:8px 0;font-size:20px}
+.public-course-card p{min-height:46px;margin:0 0 12px;color:#71838f;font-size:13px;line-height:1.8}
+.public-course-card>div:nth-child(2)>small{color:#2992bf;font-size:12px}
+.public-course-card>a{display:flex;justify-content:space-between;padding:14px 22px;border-top:1px solid #edf2f5;color:#1686b8;font-size:13px;font-weight:750}
+.public-catalog-empty{padding:52px 20px;text-align:center;border:1px dashed #cbdde7;border-radius:20px;background:#fff}
+.public-catalog-empty>span{font-size:34px;color:#55bfef}
+.public-catalog-empty h2{margin:12px 0 8px;font-size:20px}
+.public-catalog-empty p{margin:0;color:#71838f}
+.public-catalog-footer{display:flex;justify-content:space-between;padding:24px clamp(18px,5vw,76px);border-top:1px solid #dce8ef;color:#71838f;font-size:12px}
+.public-catalog-footer a{color:#1686b8}
+@media(max-width:620px){.public-catalog-header{height:auto;min-height:78px;gap:12px}.public-catalog-header>a img{width:145px}.public-catalog-header nav{gap:10px;font-size:11px}.public-catalog-filter{align-items:stretch;flex-direction:column}.public-catalog-filter select{width:100%}.public-catalog-footer{gap:14px;flex-wrap:wrap}}
