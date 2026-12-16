@@ -69,11 +69,12 @@ public static class VideoEndpoints
     }
 
     private static async Task<IResult> UploadChunkAsync(
-        Guid uploadId, int chunkIndex, HttpRequest request, AppDbContext db,
+        Guid uploadId, int chunkIndex, HttpRequest request, ClaimsPrincipal principal, AppDbContext db,
         CancellationToken cancellationToken)
     {
         var session = await db.VideoUploadSessions.SingleOrDefaultAsync(x => x.Id == uploadId, cancellationToken);
         if (session is null) return Results.NotFound();
+        if (GetUserId(principal) != session.DoctorId) return Results.Forbid();
         if (session.Status != "uploading") return Results.Conflict(new { message = "جلسة الرفع ليست مفتوحة." });
         if (chunkIndex < 0 || chunkIndex >= session.ExpectedChunkCount) return Results.BadRequest(new { message = "رقم الجزء غير صالح." });
 
@@ -87,8 +88,7 @@ public static class VideoEndpoints
         var data = buffer.ToArray();
         var hash = Convert.ToHexString(SHA256.HashData(data)).ToLowerInvariant();
         var declaredHash = request.Headers["X-Chunk-SHA256"].FirstOrDefault();
-        if (!string.IsNullOrWhiteSpace(declaredHash) && !CryptographicOperations.FixedTimeEquals(
-                Convert.FromHexString(hash), Convert.FromHexString(declaredHash.ToLowerInvariant())))
+        if (!string.IsNullOrWhiteSpace(declaredHash) && (declaredHash.Length != 64 || !declaredHash.All(Uri.IsHexDigit) || !CryptographicOperations.FixedTimeEquals(Convert.FromHexString(hash), Convert.FromHexString(declaredHash.ToLowerInvariant()))))
             return Results.BadRequest(new { message = "فشل التحقق من سلامة الجزء." });
 
         var existing = await db.MediaChunks.SingleOrDefaultAsync(
@@ -108,10 +108,11 @@ public static class VideoEndpoints
         return Results.Created($"/api/v1/admin/videos/uploads/{uploadId}", new { chunkIndex, byteLength = data.Length, sha256 = hash });
     }
 
-    private static async Task<IResult> GetUploadStatusAsync(Guid uploadId, AppDbContext db, CancellationToken cancellationToken)
+    private static async Task<IResult> GetUploadStatusAsync(Guid uploadId, ClaimsPrincipal principal, AppDbContext db, CancellationToken cancellationToken)
     {
         var session = await db.VideoUploadSessions.AsNoTracking().SingleOrDefaultAsync(x => x.Id == uploadId, cancellationToken);
         if (session is null) return Results.NotFound();
+        if (GetUserId(principal) != session.DoctorId) return Results.Forbid();
         var uploaded = await db.MediaChunks.AsNoTracking()
             .Where(x => x.UploadSessionId == uploadId)
             .OrderBy(x => x.ChunkIndex)
