@@ -3,10 +3,9 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { HlsVideoPlayer } from "@/components/student/hls-video-player";
-import { getApiAssetUrl } from "@/lib/api";
 import { useParams, useRouter } from "next/navigation";
 import {
-  CurrentUser, StudentCourse, getCurrentUser, getStudentCourses, markLessonComplete,
+  CurrentUser, StudentCourse, getApiAssetUrl, getCurrentUser, getStudentCourses, markLessonComplete,
 } from "@/lib/api";
 
 const sections: Record<string, { title: string; description: string }> = {
