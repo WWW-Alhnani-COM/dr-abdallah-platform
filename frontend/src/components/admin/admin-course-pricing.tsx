@@ -22,8 +22,8 @@ export function AdminCoursePricing({ courseId, isPurchasable, priceAmount, curre
     try {
       await setCoursePricing(courseId, {
         isPurchasable: enabled,
-        priceAmount: enabled ? Number(amount) : null,
-        currencyCode: enabled ? currency.trim().toUpperCase() : null,
+        priceAmount: amount ? Number(amount) : null,
+        currencyCode: currency.trim() ? currency.trim().toUpperCase() : null,
       });
       setMessage(enabled ? "تم حفظ سعر الكورس." : "تم تعطيل شراء الكورس.");
       onSaved();
