@@ -121,7 +121,7 @@ public static class AcademicEndpoints
         student.MapPost("/lessons/{lessonId:guid}/progress", RecordPlaybackProgressAsync);
 
         student.MapPost("/lessons/{lessonId:guid}/complete", async (
-            Guid lessonId, ClaimsPrincipal principal, AppDbContext db, CancellationToken cancellationToken) =>
+            Guid lessonId, ClaimsPrincipal principal, AppDbContext db, AchievementService achievements, CancellationToken cancellationToken) =>
         {
             var studentId = GetUserId(principal);
             if (studentId is null) return Results.Unauthorized();
@@ -152,6 +152,7 @@ public static class AcademicEndpoints
             progress.CompletedAt ??= now;
             progress.LastViewedAt = now;
             await db.SaveChangesAsync(cancellationToken);
+            await achievements.RecalculateStudentAsync(studentId.Value, cancellationToken);
             return Results.Ok(new { lessonId, progress.IsCompleted, progress.CompletedAt });
         });
 
