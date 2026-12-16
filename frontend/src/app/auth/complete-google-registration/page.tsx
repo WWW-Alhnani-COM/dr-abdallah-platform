@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { FormEvent, useState } from "react";
 import { completeGoogleRegistration } from "@/lib/api";
-import { AeLogo } from "@/components/auth/ae-logo";
+import { AeLogo } from "@/components/brand/ae-logo";
 
 export default function CompleteGoogleRegistrationPage() {
   const [gradeCode, setGradeCode] = useState("grade-1");
