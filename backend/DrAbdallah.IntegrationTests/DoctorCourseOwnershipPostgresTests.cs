@@ -72,9 +72,14 @@ public sealed class DoctorCourseOwnershipPostgresTests : IClassFixture<PostgresA
             db.UserRoles.Remove(otherDoctorRole);
             await db.SaveChangesAsync();
 
+            var migrationIds = db.Database.GetMigrations().ToList();
+            var ownershipMigrationId = migrationIds.Single(x =>
+                x.Contains("CourseDoctorOwnership", StringComparison.Ordinal));
+            var ownershipMigrationIndex = migrationIds.IndexOf(ownershipMigrationId);
+            Assert.True(ownershipMigrationIndex > 0, "The ownership migration must have a preceding migration.");
             var migrator = db.GetService<IMigrator>();
-            await migrator.MigrateAsync("202612160007_AssessmentsAndHomework");
-            await migrator.MigrateAsync("202612170008_CourseDoctorOwnership");
+            await migrator.MigrateAsync(migrationIds[ownershipMigrationIndex - 1]);
+            await migrator.MigrateAsync(ownershipMigrationId);
 
             db.ChangeTracker.Clear();
             var owners = await db.Courses.AsNoTracking().Select(x => x.OwnerDoctorId).ToListAsync();
