@@ -6,6 +6,7 @@ using DrAbdallah.Domain.Auditing;
 using DrAbdallah.Domain.Commerce;
 using DrAbdallah.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 
 namespace DrAbdallah.Api.Assessments;
 
@@ -123,19 +124,37 @@ public static class HomeworkEndpoints
         var late = assignment.DueAt is DateTimeOffset due && now > due;
         if (late && !assignment.AllowLateSubmission)
             return Results.Conflict(new { message = "انتهى موعد تسليم الواجب." });
-        var used = await db.HomeworkSubmissions.CountAsync(x => x.AssignmentId == assignmentId && x.StudentId == studentId.Value, ct);
-        if (used >= assignment.AttemptLimit) return Results.Conflict(new { message = "استنفدت عدد محاولات تسليم الواجب." });
-        var submission = new HomeworkSubmission
+        try
         {
-            Id = Guid.NewGuid(), AssignmentId = assignmentId, StudentId = studentId.Value,
-            AttemptNumber = used + 1, TextContent = request.TextContent,
-            IsLate = late, Status = late ? "late" : "awaiting_grading"
-        };
-        db.HomeworkSubmissions.Add(submission);
-        db.AuditEvents.Add(NewAudit(principal, "homework.submitted", "homework_submission", submission.Id));
-        await db.SaveChangesAsync(ct);
-        return Results.Created($"/api/v1/student/homework/submissions/{submission.Id}",
-            new { submission.Id, submission.AttemptNumber, submission.Status, submission.IsLate });
+            // The count and insert must share a serializable transaction. The unique
+            // (assignment, student, attempt number) index is the final database guard.
+            await using var transaction = await db.Database.BeginTransactionAsync(
+                System.Data.IsolationLevel.Serializable, ct);
+            var used = await db.HomeworkSubmissions.CountAsync(
+                x => x.AssignmentId == assignmentId && x.StudentId == studentId.Value, ct);
+            if (used >= assignment.AttemptLimit)
+                return Results.Conflict(new { message = "استنفدت عدد محاولات تسليم الواجب." });
+
+            var submission = new HomeworkSubmission
+            {
+                Id = Guid.NewGuid(), AssignmentId = assignmentId, StudentId = studentId.Value,
+                AttemptNumber = used + 1, TextContent = request.TextContent?.Trim(),
+                IsLate = late, Status = late ? "late" : "awaiting_grading"
+            };
+            db.HomeworkSubmissions.Add(submission);
+            db.AuditEvents.Add(NewAudit(principal, "homework.submitted", "homework_submission", submission.Id));
+            await db.SaveChangesAsync(ct);
+            await transaction.CommitAsync(ct);
+            return Results.Created($"/api/v1/student/homework/submissions/{submission.Id}",
+                new { submission.Id, submission.AttemptNumber, submission.Status, submission.IsLate });
+        }
+        catch (Exception exception) when (IsDatabaseConcurrencyConflict(exception))
+        {
+            return Results.Conflict(new
+            {
+                message = "تعذر تسجيل التسليم بسبب طلب متزامن. حدّث الصفحة ثم حاول مرة أخرى."
+            });
+        }
     }
 
     private static async Task<IResult> ResubmitSubmissionAsync(
@@ -184,8 +203,6 @@ public static class HomeworkEndpoints
         if (!await HasCourseAccessAsync(db, studentId.Value, submission.Assignment.CourseId, ct)) return Results.Forbid();
         if (submission.Status == "graded")
             return Results.Conflict(new { message = "لا يمكن تعديل ملفات واجب تمت مراجعته." });
-        var fileCount = await db.HomeworkSubmissionFiles.CountAsync(x => x.SubmissionId == submissionId, ct);
-        if (fileCount >= 5) return Results.BadRequest(new { message = "الحد الأقصى خمسة ملفات لكل محاولة." });
         var contentType = request.ContentType?.Split(';')[0].Trim().ToLowerInvariant();
         if (contentType is not ("application/pdf" or "image/jpeg" or "image/png"))
             return Results.BadRequest(new { message = "الملفات المسموحة PDF أو JPG أو PNG." });
@@ -197,32 +214,55 @@ public static class HomeworkEndpoints
         if (bytes.LongLength != request.ContentLength || !ValidSignature(bytes, contentType))
             return Results.BadRequest(new { message = "الملف غير صالح أو لم يكتمل رفعه." });
 
-        var file = new PrivateFile
+        try
         {
-            Id = Guid.NewGuid(), OwnerUserId = studentId.Value, Purpose = "homework_submission",
-            FileName = $"homework-{submission.Id:N}-{fileCount + 1}", ContentType = contentType,
-            ByteLength = bytes.LongLength, Sha256 = Convert.ToHexString(SHA256.HashData(bytes)).ToLowerInvariant(),
-            Status = "ready"
-        };
-        db.PrivateFiles.Add(file);
-        for (var offset = 0; offset < bytes.Length; offset += ChunkBytes)
-        {
-            var length = Math.Min(ChunkBytes, bytes.Length - offset);
-            var data = bytes.AsSpan(offset, length).ToArray();
-            db.PrivateFileChunks.Add(new PrivateFileChunk
+            // Read the bounded request body before opening the transaction, then
+            // re-check submission state and the five-file cap atomically in PostgreSQL.
+            await using var transaction = await db.Database.BeginTransactionAsync(
+                System.Data.IsolationLevel.Serializable, ct);
+            await db.Entry(submission).ReloadAsync(ct);
+            if (submission.Status == "graded")
+                return Results.Conflict(new { message = "لا يمكن تعديل ملفات واجب تمت مراجعته." });
+
+            var fileCount = await db.HomeworkSubmissionFiles.CountAsync(x => x.SubmissionId == submissionId, ct);
+            if (fileCount >= 5)
+                return Results.BadRequest(new { message = "الحد الأقصى خمسة ملفات لكل محاولة." });
+
+            var file = new PrivateFile
             {
-                Id = Guid.NewGuid(), FileId = file.Id, ChunkIndex = offset / ChunkBytes,
-                Data = data, ByteLength = length,
-                Sha256 = Convert.ToHexString(SHA256.HashData(data)).ToLowerInvariant()
+                Id = Guid.NewGuid(), OwnerUserId = studentId.Value, Purpose = "homework_submission",
+                FileName = $"homework-{submission.Id:N}-{fileCount + 1}", ContentType = contentType,
+                ByteLength = bytes.LongLength, Sha256 = Convert.ToHexString(SHA256.HashData(bytes)).ToLowerInvariant(),
+                Status = "ready"
+            };
+            db.PrivateFiles.Add(file);
+            for (var offset = 0; offset < bytes.Length; offset += ChunkBytes)
+            {
+                var length = Math.Min(ChunkBytes, bytes.Length - offset);
+                var data = bytes.AsSpan(offset, length).ToArray();
+                db.PrivateFileChunks.Add(new PrivateFileChunk
+                {
+                    Id = Guid.NewGuid(), FileId = file.Id, ChunkIndex = offset / ChunkBytes,
+                    Data = data, ByteLength = length,
+                    Sha256 = Convert.ToHexString(SHA256.HashData(data)).ToLowerInvariant()
+                });
+            }
+            db.HomeworkSubmissionFiles.Add(new HomeworkSubmissionFile
+            {
+                Id = Guid.NewGuid(), SubmissionId = submissionId, PrivateFileId = file.Id
+            });
+            db.AuditEvents.Add(NewAudit(principal, "homework.attachment.uploaded", "homework_submission", submission.Id));
+            await db.SaveChangesAsync(ct);
+            await transaction.CommitAsync(ct);
+            return Results.Ok(new { file.Id, file.FileName, file.ContentType, file.ByteLength });
+        }
+        catch (Exception exception) when (IsDatabaseConcurrencyConflict(exception))
+        {
+            return Results.Conflict(new
+            {
+                message = "تعذر رفع الملف بسبب طلب متزامن. حدّث الصفحة ثم حاول مرة أخرى."
             });
         }
-        db.HomeworkSubmissionFiles.Add(new HomeworkSubmissionFile
-        {
-            Id = Guid.NewGuid(), SubmissionId = submissionId, PrivateFileId = file.Id
-        });
-        db.AuditEvents.Add(NewAudit(principal, "homework.attachment.uploaded", "homework_submission", submission.Id));
-        await db.SaveChangesAsync(ct);
-        return Results.Ok(new { file.Id, file.FileName, file.ContentType, file.ByteLength });
     }
 
     private static async Task<IResult> GetStudentSubmissionFileAsync(
@@ -322,6 +362,18 @@ public static class HomeworkEndpoints
         response.Headers.CacheControl = "private, no-store";
         response.Headers["X-Content-Type-Options"] = "nosniff";
         return Results.File(output.ToArray(), file.ContentType, enableRangeProcessing: true);
+    }
+
+    private static bool IsDatabaseConcurrencyConflict(Exception exception)
+    {
+        for (var current = exception; current is not null; current = current.InnerException!)
+        {
+            if (current is PostgresException postgres &&
+                (postgres.SqlState == PostgresErrorCodes.SerializationFailure ||
+                 postgres.SqlState == PostgresErrorCodes.UniqueViolation))
+                return true;
+        }
+        return false;
     }
 
     private static Task<bool> HasCourseAccessAsync(AppDbContext db, Guid studentId, Guid courseId, CancellationToken ct) =>
