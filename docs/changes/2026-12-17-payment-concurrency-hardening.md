@@ -35,3 +35,11 @@ No production migration, merge, or deployment has been performed.
 - Expanded PostgreSQL integration coverage to race four evidence uploads for one submission and four rejection requests for one submission. Each race must produce one successful state transition and only success/conflict responses.
 
 The existing 10 MiB request limit and current signature-only PDF/JPEG/PNG validation remain unchanged. Full document decoding, malware scanning, and quarantine before making evidence reviewable remain separate security work and are not claimed as solved by this change.
+
+## Follow-up: evidence integrity before delivery and request validation
+
+- The Doctor evidence endpoint now performs a bounded-memory verification pass over the stored chunks before setting response headers or writing response bytes. It validates contiguous chunk indexes, declared chunk lengths, per-chunk SHA-256, total file length, and whole-file SHA-256. Only after the complete object passes does a second pass stream chunks to the response. This avoids returning a partial corrupt file under a successful response.
+- Added null/empty collection guards for plan create/update requests and required non-empty payment method display names before trimming request values.
+- Added the missing audit event for student plan-order creation so both course and plan order creation are represented in the audit log.
+
+The integrity-before-delivery check intentionally reads the chunk stream twice to preserve low memory use while validating the complete file before delivery. The file remains stored in PostgreSQL BYTEA chunks; object storage and malware scanning/quarantine are not implemented here.
