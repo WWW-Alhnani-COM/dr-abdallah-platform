@@ -4,7 +4,7 @@ import { FormEvent, useEffect, useState } from "react";
 import Link from "next/link";
 import {
   AdminCourse, AdminPlan, createAdminPlan, getAdminCourses, getAdminPlans,
-  setAdminPlanCourses, setAdminPlanPricing,
+  setAdminPlanPricing,
 } from "@/lib/api";
 
 export default function AdminPlansPage() {
@@ -53,8 +53,8 @@ export default function AdminPlansPage() {
     try {
       await setAdminPlanPricing(plan.id, {
         isActive: !plan.isActive,
-        priceAmount: plan.isActive ? null : plan.priceAmount,
-        currencyCode: plan.isActive ? null : plan.currencyCode,
+        priceAmount: plan.priceAmount,
+        currencyCode: plan.currencyCode,
       });
       await load();
       setMessage(plan.isActive ? "تم إيقاف الخطة عن البيع." : "تم تفعيل الخطة.");
@@ -62,15 +62,7 @@ export default function AdminPlansPage() {
     finally { setBusy(false); }
   };
 
-  const updateCourses = async (plan: AdminPlan) => {
-    setBusy(true); setError(""); setMessage("");
-    try {
-      await setAdminPlanCourses(plan.id, plan.courseIds);
-      await load();
-      setMessage("تم تحديث كورسات الخطة.");
-    } catch (cause) { setError((cause as { message?: string }).message || "تعذر تحديث كورسات الخطة."); }
-    finally { setBusy(false); }
-  };
+
 
   return (
     <main className="doctor-admin" dir="rtl">
