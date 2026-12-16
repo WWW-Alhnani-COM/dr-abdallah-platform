@@ -27,6 +27,7 @@ public sealed class AssessmentsAndHomework : Migration
                 randomize_questions boolean NOT NULL DEFAULT false,
                 reveal_answers_after_submission boolean NOT NULL DEFAULT false,
                 show_results_immediately boolean NOT NULL DEFAULT true,
+                results_released_at timestamptz,
                 is_published boolean NOT NULL DEFAULT false,
                 created_at timestamptz NOT NULL,
                 updated_at timestamptz NOT NULL,
