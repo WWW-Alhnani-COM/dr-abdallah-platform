@@ -151,7 +151,7 @@ export default function StudentDashboardPage() {
                   </div>
                   <div className="student-track-caption">
                     <div><span className="student-track-caption-label">المسار الدراسي</span><h3>{track.title}</h3><p>{track.description}</p></div>
-                    <Link href="/student/courses" aria-label={`استكشف كورسات ${track.title}`}>استكشف الكورسات <span aria-hidden="true">←</span></Link>
+                    <Link href="/student/courses" aria-label={`استكشف كورسات ${track.title}`} tabIndex={distance === 0 ? 0 : -1}>استكشف الكورسات <span aria-hidden="true">←</span></Link>
                   </div>
                 </article>
               );
