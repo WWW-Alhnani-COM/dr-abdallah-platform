@@ -110,3 +110,13 @@ This file records user-visible and operationally significant repository changes.
 - Added doctor resource management UI and student in-page PDF viewer.
 - Student resource listing and file delivery require an active entitlement to the parent course; no public file URL is exposed.
 - Current implementation uses PostgreSQL as an interim private storage adapter with a configurable 50 MiB per-file default. The production object-storage provider, malware scanning, capacity, backup/restore and streaming behavior still require validation/selection.
+
+## 2026-12-16 — Course purchases, manual payment review, and subscriptions
+- Added doctor-configured course pricing and monthly/yearly subscription plans with explicit currency codes; no prices or currency defaults are seeded.
+- Added configurable InstaPay and Vodafone Cash account instructions, disabled until the doctor enters real account details and enables them.
+- Added student purchase orders, payment references, private PDF/JPG/PNG evidence upload, order history, and subscription history.
+- Added doctor pending-payment queue, private evidence viewer, approval/rejection notes, and audit events.
+- Only doctor approval grants course entitlements or creates subscription entitlements; purchase creation and proof upload do not grant access.
+- Added 1-month/12-month plan lifecycle and entitlement end dates.
+- Added private file BYTEA storage for payment evidence, reusable for future homework/support/avatar attachments.
+- Refunds, cancellations, auto-renewal, grace periods, payment notifications, and object-storage migration remain outstanding.
