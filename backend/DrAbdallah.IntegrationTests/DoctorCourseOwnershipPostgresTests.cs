@@ -78,9 +78,7 @@ public sealed class DoctorCourseOwnershipPostgresTests : IClassFixture<PostgresA
             // Exercise the actual EF migration Down and Up paths against PostgreSQL.
             // This is intentionally performed after all ownership assertions because
             // rolling the column back removes the test ownership values.
-            var migrator = scope.ServiceProvider
-                .GetRequiredService<Microsoft.EntityFrameworkCore.Infrastructure.DatabaseFacade>()
-                .GetService<IMigrator>();
+            var migrator = db.Database.GetService<IMigrator>();
             await migrator.MigrateAsync("202612160007_AssessmentsAndHomework");
 
             await using var connection = new NpgsqlConnection(db.Database.GetConnectionString());
