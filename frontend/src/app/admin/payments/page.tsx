@@ -14,7 +14,8 @@ const defaults: AdminPaymentMethod[] = [
   { id: "vodafone_cash", methodCode: "vodafone_cash", displayNameAr: "فودافون كاش", displayNameEn: "Vodafone Cash", accountName: null, accountIdentifier: null, instructionsAr: null, instructionsEn: null, isEnabled: false, updatedAt: "" },
 ];
 
-export default function AdminPaymentsPage() {\n  const {language}=useLanguage();const en=language==="en";
+export default function AdminPaymentsPage() {
+  const {language}=useLanguage();const en=language==="en";
   const [methods, setMethods] = useState<AdminPaymentMethod[]>(defaults);
   const [pending, setPending] = useState<PendingPayment[]>([]);
   const [notes, setNotes] = useState<Record<string, string>>({});
