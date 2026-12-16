@@ -469,6 +469,14 @@ export function createAdminPlan(data: {
     "/api/v1/admin/plans", { method: "POST", body: JSON.stringify(data) },
   );
 }
+export function updateAdminPlan(planId: string, data: {
+  nameAr: string; nameEn: string; durationMonths: number; priceAmount: number;
+  currencyCode: string; courseIds: string[]; isActive: boolean;
+}) {
+  return apiRequest<AdminPlan>(`/api/v1/admin/plans/${planId}`, {
+    method: "PUT", body: JSON.stringify(data),
+  });
+}
 export function setAdminPlanCourses(planId: string, courseIds: string[]) {
   return apiRequest<{ planId: string; courseIds: string[] }>(
     `/api/v1/admin/plans/${planId}/courses`, { method: "PUT", body: JSON.stringify({ courseIds }) },

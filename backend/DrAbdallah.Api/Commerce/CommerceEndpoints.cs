@@ -24,6 +24,7 @@ public static class CommerceEndpoints
         doctor.MapPut("/courses/{courseId:guid}/pricing", SetCoursePricingAsync);
         doctor.MapGet("/plans", GetAdminPlansAsync);
         doctor.MapPost("/plans", CreatePlanAsync);
+        doctor.MapPut("/plans/{planId:guid}", UpdatePlanAsync);
         doctor.MapPut("/plans/{planId:guid}/pricing", SetPlanPricingAsync);
         doctor.MapPut("/plans/{planId:guid}/courses", SetPlanCoursesAsync);
         doctor.MapPut("/payment-methods/{methodCode}", ConfigurePaymentMethodAsync);
@@ -123,6 +124,57 @@ public static class CommerceEndpoints
         db.AuditEvents.Add(NewAudit(principal, "plan.created", "course_plan", plan.Id));
         await db.SaveChangesAsync(cancellationToken);
         return Results.Created($"/api/v1/admin/plans/{plan.Id}", new { plan.Id, plan.PlanCode, plan.DurationMonths, plan.PriceAmount, plan.CurrencyCode });
+    }
+
+    private static async Task<IResult> UpdatePlanAsync(
+        Guid planId, UpdatePlanRequest request, ClaimsPrincipal principal, AppDbContext db, CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(request.NameAr) || string.IsNullOrWhiteSpace(request.NameEn) ||
+            request.DurationMonths is not (1 or 12) || !ValidPrice(request.PriceAmount, request.CurrencyCode) ||
+            request.CourseIds is null || request.CourseIds.Length == 0)
+            return Results.ValidationProblem(new Dictionary<string, string[]>
+            {
+                ["plan"] = ["بيانات الخطة غير مكتملة. تحقق من الأسماء والمدة والسعر والعملة والكورسات."]
+            });
+
+        var courseIds = request.CourseIds.Distinct().ToArray();
+        var publishedCount = await db.Courses.CountAsync(
+            x => courseIds.Contains(x.Id) && x.Status == "published", cancellationToken);
+        if (publishedCount != courseIds.Length)
+            return Results.BadRequest(new { message = "تحتوي الخطة على كورسات غير موجودة أو غير منشورة." });
+
+        await using var transaction = await db.Database.BeginTransactionAsync(
+            System.Data.IsolationLevel.Serializable, cancellationToken);
+        try
+        {
+            var plan = await db.CoursePlans.SingleOrDefaultAsync(x => x.Id == planId, cancellationToken);
+            if (plan is null) return Results.NotFound();
+
+            plan.NameAr = request.NameAr.Trim();
+            plan.NameEn = request.NameEn.Trim();
+            plan.DurationMonths = request.DurationMonths;
+            plan.PriceAmount = request.PriceAmount;
+            plan.CurrencyCode = request.CurrencyCode!.ToUpperInvariant();
+            plan.IsActive = request.IsActive;
+
+            await db.CoursePlanCourses.Where(x => x.CoursePlanId == planId).ExecuteDeleteAsync(cancellationToken);
+            db.CoursePlanCourses.AddRange(courseIds.Select(courseId =>
+                new CoursePlanCourse { CoursePlanId = planId, CourseId = courseId }));
+            db.AuditEvents.Add(NewAudit(principal, "plan.updated", "course_plan", plan.Id));
+
+            await db.SaveChangesAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
+
+            return Results.Ok(new
+            {
+                plan.Id, plan.PlanCode, plan.NameAr, plan.NameEn, plan.DurationMonths,
+                plan.PriceAmount, plan.CurrencyCode, plan.IsActive, CourseIds = courseIds
+            });
+        }
+        catch (Exception exception) when (IsPostgresConcurrencyConflict(exception))
+        {
+            return Results.Conflict(new { message = "تعارض تعديل الخطة مع عملية أخرى. أعد تحميل الخطط وحاول مجدداً." });
+        }
     }
 
     private static async Task<IResult> SetPlanCoursesAsync(
@@ -708,6 +760,9 @@ internal sealed record PlanCourseSnapshot(Guid Id, string TitleAr, string TitleE
 
 public sealed record PlanWriteRequest(string PlanCode, string NameAr, string NameEn, int DurationMonths, decimal PriceAmount, string CurrencyCode, Guid[] CourseIds);
 public sealed record PlanCoursesRequest(Guid[] CourseIds);
+public sealed record UpdatePlanRequest(
+    string NameAr, string NameEn, int DurationMonths, decimal PriceAmount, string CurrencyCode,
+    Guid[] CourseIds, bool IsActive);
 public sealed record PlanPricingRequest(bool IsActive, decimal? PriceAmount, string? CurrencyCode);
 public sealed record PaymentMethodSettingRequest(
     string DisplayNameAr, string DisplayNameEn, string? AccountName, string? AccountIdentifier,
