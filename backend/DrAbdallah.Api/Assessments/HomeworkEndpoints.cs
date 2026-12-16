@@ -29,6 +29,7 @@ public static class HomeworkEndpoints
         student.MapGet("/courses/{courseId:guid}/homework", GetStudentAssignmentsAsync);
         student.MapPost("/homework/{assignmentId:guid}/submissions", CreateSubmissionAsync);
         student.MapPut("/homework/submissions/{submissionId:guid}/files", UploadSubmissionFileAsync);
+        student.MapPost("/homework/submissions/{submissionId:guid}/resubmit", ResubmitSubmissionAsync);
         student.MapGet("/homework/submissions/{submissionId:guid}/files/{fileId:guid}", GetStudentSubmissionFileAsync);
         return endpoints;
     }
@@ -133,6 +134,40 @@ public static class HomeworkEndpoints
         await db.SaveChangesAsync(ct);
         return Results.Created($"/api/v1/student/homework/submissions/{submission.Id}",
             new { submission.Id, submission.AttemptNumber, submission.Status, submission.IsLate });
+    }
+
+    private static async Task<IResult> ResubmitSubmissionAsync(
+        Guid submissionId, HomeworkSubmissionRequest request, ClaimsPrincipal principal,
+        AppDbContext db, CancellationToken ct)
+    {
+        var studentId = GetUserId(principal);
+        if (studentId is null) return Results.Unauthorized();
+        var submission = await db.HomeworkSubmissions.Include(x => x.Assignment)
+            .SingleOrDefaultAsync(x => x.Id == submissionId && x.StudentId == studentId.Value, ct);
+        if (submission is null) return Results.NotFound();
+        if (!await HasCourseAccessAsync(db, studentId.Value, submission.Assignment.CourseId, ct))
+            return Results.Forbid();
+        if (submission.Status != "revision_requested")
+            return Results.Conflict(new { message = "لا يمكن إعادة التسليم إلا بعد طلب تعديل من الدكتور." });
+
+        var textContent = request.TextContent?.Trim();
+        var hasAttachments = await db.HomeworkSubmissionFiles.AnyAsync(x => x.SubmissionId == submissionId, ct);
+        if (string.IsNullOrWhiteSpace(textContent) && !hasAttachments)
+            return Results.ValidationProblem(new Dictionary<string, string[]>
+            {
+                ["submission"] = ["أضف إجابة نصية أو ملفاً واحداً على الأقل قبل إعادة التسليم."]
+            });
+
+        submission.TextContent = textContent;
+        submission.Status = submission.IsLate ? "late" : "awaiting_grading";
+        submission.Score = null;
+        submission.Feedback = null;
+        submission.ReviewedBy = null;
+        submission.ReviewedAt = null;
+        submission.SubmittedAt = DateTimeOffset.UtcNow;
+        db.AuditEvents.Add(NewAudit(principal, "homework.resubmitted", "homework_submission", submission.Id));
+        await db.SaveChangesAsync(ct);
+        return Results.Ok(new { submission.Id, submission.Status, submission.SubmittedAt, submission.IsLate });
     }
 
     private static async Task<IResult> UploadSubmissionFileAsync(
