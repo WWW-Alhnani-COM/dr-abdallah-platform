@@ -103,7 +103,7 @@ public static class AcademicEndpoints
                         .OrderBy(l => l.SortOrder)
                         .Select(l => new
                         {
-                            l.Id, l.TitleAr, l.TitleEn, l.DescriptionAr, l.DescriptionEn, l.SortOrder,
+                            l.Id, l.TitleAr, l.TitleEn, l.DescriptionAr, l.DescriptionEn, l.SortOrder, l.ActiveVideoAssetId,
                             IsCompleted = db.StudentLessonProgress.Any(p => p.StudentId == studentId.Value &&
                                 p.LessonId == l.Id && p.IsCompleted)
                         }).ToList()
