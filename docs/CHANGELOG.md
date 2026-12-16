@@ -4,6 +4,16 @@ This file records user-visible and operationally significant repository changes.
 
 ## 2026-12-16
 
+### Student dashboard and course-path carousel
+- Rebuilt the authenticated `/student` page to align with the public homepage's branding, header, navigation, and footer.
+- Added a responsive 16:9 coverflow-style carousel for the three documented secondary-school grade tracks, with previous/next controls, slide indicators, keyboard navigation, and pointer swipe.
+- Added student navigation cards for courses, assessments, homework, subscriptions/payments, achievements, notifications, support, profile, and account security.
+- Kept course records and enrollment status truthful: actual course data is not yet connected to a verified API, so the carousel represents grade tracks and the enrolled-course area explains the limitation.
+- Tracking: [Issue #52](https://github.com/WWW-Alhnani-COM/dr-abdallah-platform/issues/52).
+- Detailed record: [Student dashboard redesign](changes/2026-12-16-student-dashboard-redesign.md).
+- Validation: pending PR CI and review; no merge or production deployment in this change.
+
+
 ### Student accounts no longer require email confirmation
 - Removed email delivery and confirmation-token generation from the standard student registration flow.
 - Newly registered student accounts are marked as active immediately; students can sign in after registration.
