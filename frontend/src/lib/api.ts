@@ -538,7 +538,7 @@ export function getAdminAchievementReport(){return apiRequest<AdminAchievementRe
 export type AdminLeaderboard={category:string;periodStart:string;periodEnd:string;rows:Array<{rank:number;metricValue:number;studentName:string}>};
 export function getAdminAchievementLeaderboard(category:string,period="week"){return apiRequest<AdminLeaderboard>(`/api/v1/admin/achievements/leaderboards?category=${encodeURIComponent(category)}&period=${period}`);}
 
-export type AccountProfile = {fullName:string;phone:string|null;birthDate:string|null;governorate:string|null;gradeId:string;language:"ar"|"en";email:string;emailConfirmed:boolean;hasAvatar:boolean};
+export type AccountProfile = {fullName:string;phone:string|null;birthDate:string|null;governorate:string|null;gradeId:string|null;language:"ar"|"en";email:string;emailConfirmed:boolean;hasAvatar:boolean};
 export type AccountSession = {id:string;deviceLabel:string;createdAt:string;lastActivityAt:string;expiresAt:string;isCurrent:boolean};
 export function getAccountProfile(){return apiRequest<AccountProfile>("/api/v1/account/profile");}
 export function updateAccountProfile(data:{fullName:string;phone:string|null;birthDate:string|null;governorate:string|null}){return apiRequest("/api/v1/account/profile",{method:"PUT",body:JSON.stringify(data)});}
