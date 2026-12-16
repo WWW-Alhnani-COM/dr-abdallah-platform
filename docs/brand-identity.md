@@ -17,7 +17,7 @@ The frontend tokens live in `frontend/src/app/globals.css` under `:root`. Arabic
 - `frontend/public/ae-mark-light.svg`: light background version.
 - `frontend/public/ae-mark-mono.svg`: monochrome version.
 - `frontend/public/favicon.svg`: browser/app icon.
-- React component: `frontend/src/components/auth/ae-logo.tsx` supports `variant="mark" | "horizontal"` and `inverse`.
+- React component: `frontend/src/components/brand/ae-logo.tsx` supports `variant="mark" | "horizontal"` and `inverse`.
 
 ## Hero banner image
 Place the final image without embedded copy or buttons at:
