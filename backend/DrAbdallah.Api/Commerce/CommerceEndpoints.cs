@@ -344,10 +344,6 @@ public static class CommerceEndpoints
     {
         var studentId = GetUserId(principal);
         if (studentId is null) return Results.Unauthorized();
-        var submission = await db.PaymentSubmissions.Include(x => x.Order)
-            .SingleOrDefaultAsync(x => x.Id == submissionId && x.Order.StudentId == studentId.Value, cancellationToken);
-        if (submission is null) return Results.NotFound();
-        if (submission.Status != "awaiting_evidence" || submission.EvidenceFileId is not null) return Results.Conflict(new { message = "طلب الدفع لا ينتظر إثباتاً جديداً." });
         var contentType = request.ContentType?.Split(';')[0].Trim().ToLowerInvariant();
         if (contentType is not ("application/pdf" or "image/jpeg" or "image/png"))
             return Results.BadRequest(new { message = "الملفات المسموحة: PDF أو JPG أو PNG." });
@@ -361,6 +357,11 @@ public static class CommerceEndpoints
             return Results.BadRequest(new { message = "الملف غير صالح أو لم يكتمل رفعه." });
 
         await using var transaction = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, cancellationToken);
+        var submission = await db.PaymentSubmissions.Include(x => x.Order)
+            .SingleOrDefaultAsync(x => x.Id == submissionId && x.Order.StudentId == studentId.Value, cancellationToken);
+        if (submission is null) return Results.NotFound();
+        if (submission.Status != "awaiting_evidence" || submission.EvidenceFileId is not null)
+            return Results.Conflict(new { message = "طلب الدفع لا ينتظر إثباتاً جديداً." });
         var file = new PrivateFile
         {
             Id = Guid.NewGuid(), OwnerUserId = studentId.Value, Purpose = "payment_evidence",
@@ -511,10 +512,10 @@ public static class CommerceEndpoints
         var doctorId = GetUserId(principal);
         if (doctorId is null) return Results.Unauthorized();
         if (string.IsNullOrWhiteSpace(request.Note)) return Results.BadRequest(new { message = "سبب الرفض مطلوب." });
+        await using var transaction = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, cancellationToken);
         var submission = await db.PaymentSubmissions.Include(x => x.Order)
             .SingleOrDefaultAsync(x => x.Id == submissionId, cancellationToken);
         if (submission is null) return Results.NotFound();
-        await using var transaction = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, cancellationToken);
         if (submission.Status != "pending_review" || submission.Order.Status != "pending_review") return Results.Conflict(new { message = "تمت مراجعة هذا الإثبات مسبقاً." });
         submission.Status = "rejected";
         submission.DoctorNote = request.Note.Trim();
