@@ -210,7 +210,7 @@ public sealed record SeededOwnershipData(
 
 public sealed class HeaderTestAuthHandler : AuthenticationHandler<AuthenticationSchemeOptions>
 {
-    public const string Scheme = "IntegrationTest";
+    public new const string Scheme = "IntegrationTest";
 
     public HeaderTestAuthHandler(
         IOptionsMonitor<AuthenticationSchemeOptions> options,
