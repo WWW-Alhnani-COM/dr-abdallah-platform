@@ -214,7 +214,7 @@ public static class QuizEndpoints
         }
         db.AuditEvents.Add(NewAudit(principal, "quiz.answer.manually_graded", "quiz_attempt", attempt.Id));
         await db.SaveChangesAsync(ct);
-        return Results.Ok(new { attempt.Id, answer.Id, answer.AwardedScore, answer.ManualFeedback, attempt.Status, attempt.Score, attempt.IsPassed });
+        return Results.Ok(new { AttemptId = attempt.Id, AnswerId = answer.Id, answer.AwardedScore, answer.ManualFeedback, attempt.Status, attempt.Score, attempt.IsPassed });
     }
 
     private static async Task<IResult> GetStudentQuizzesAsync(
@@ -290,7 +290,7 @@ public static class QuizEndpoints
                 OptionsSnapshotJson = JsonSerializer.Serialize(snapshot, JsonOptions),
                 CorrectOptionId = correctOptionId, CorrectAnswerText = question.CorrectAnswerText,
                 ExplanationAr = question.ExplanationAr, ExplanationEn = question.ExplanationEn,
-                Score = question.Score, SortOrder = index
+                Score = question.Score, SortOrder = index, IsRequired = question.IsRequired
             });
         }
         await db.SaveChangesAsync(ct);
@@ -326,7 +326,7 @@ public static class QuizEndpoints
                 var options = JsonSerializer.Deserialize<List<OptionSnapshot>>(question.OptionsSnapshotJson, JsonOptions) ?? [];
                 return new
                 {
-                    question.Id, question.QuestionType, question.TextAr, question.TextEn, question.Score, question.SortOrder,
+                    question.Id, question.QuestionType, question.TextAr, question.TextEn, question.Score, question.SortOrder, question.IsRequired,
                     Options = options.Select(option => new
                     {
                         option.Id, option.TextAr, option.TextEn,
@@ -403,6 +403,17 @@ public static class QuizEndpoints
         var ids = questions.Select(x => x.Id).ToArray();
         var answers = await db.QuizAnswers.Where(x => ids.Contains(x.AttemptQuestionId)).ToDictionaryAsync(x => x.AttemptQuestionId, ct);
         var hasManual = questions.Any(x => x.QuestionType == "manual");
+        var missingRequired = questions.Any(question =>
+        {
+            if (!question.IsRequired) return false;
+            if (!answers.TryGetValue(question.Id, out var answer)) return true;
+            return question.QuestionType is "multiple_choice" or "true_false"
+                ? answer.SelectedOptionId is null
+                : string.IsNullOrWhiteSpace(answer.AnswerText);
+        });
+        if (missingRequired)
+            return Results.ValidationProblem(new Dictionary<string, string[]> { ["answers"] = ["أكمل جميع الأسئلة الإلزامية قبل تسليم الاختبار."] });
+
         foreach (var question in questions)
         {
             answers.TryGetValue(question.Id, out var answer);
