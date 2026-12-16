@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { FormEvent, useState } from "react";
 import { completeGoogleRegistration } from "@/lib/api";
+import { AeLogo } from "@/components/auth/ae-logo";
 
 export default function CompleteGoogleRegistrationPage() {
   const [gradeCode, setGradeCode] = useState("grade-1");
@@ -30,7 +31,7 @@ export default function CompleteGoogleRegistrationPage() {
   return (
     <main className="auth-page">
       <section className="auth-card" aria-labelledby="google-complete-title">
-        <Link href="/" className="brand-mark"><span className="brand-symbol">DA</span><span>Dr Abdallah</span></Link>
+        <Link href="/" className="brand-mark"><AeLogo className="auth-brand-logo" variant="horizontal" /></Link>
         <p className="eyebrow">خطوة أخيرة</p>
         <h1 id="google-complete-title">حدد صفك الدراسي</h1>
         <p className="auth-description">تم التحقق من حساب Google. اختر صفك لإكمال إنشاء حساب الطالب.</p>
