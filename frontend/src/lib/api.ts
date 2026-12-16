@@ -340,3 +340,132 @@ export function archiveAdminLessonResource(resourceId: string) {
     `/api/v1/admin/resources/${resourceId}/archive`, { method: "POST" },
   );
 }
+
+export type PaymentMethod = {
+  methodCode: string; displayNameAr: string; displayNameEn: string;
+  accountName: string | null; accountIdentifier: string | null;
+  instructionsAr: string | null; instructionsEn: string | null;
+};
+export type PurchasableCourse = {
+  id: string; slug: string; titleAr: string; titleEn: string;
+  descriptionAr: string | null; descriptionEn: string | null;
+  gradeId: string; priceAmount: number; currencyCode: string;
+};
+export type StudentPlan = {
+  id: string; planCode: string; nameAr: string; nameEn: string;
+  durationMonths: number; priceAmount: number; currencyCode: string;
+  courses: Array<{ id: string; titleAr: string; titleEn: string }>;
+};
+export type PurchaseOrderSummary = {
+  id: string; itemType: string; itemId: string; amount: number; currencyCode: string;
+  status: string; createdAt: string; approvedAt: string | null; itemTitle: string | null;
+  latestSubmission: { id: string; methodCode: string; transferReference: string; status: string; doctorNote: string | null; reviewedAt: string | null } | null;
+};
+export type StudentSubscription = {
+  id: string; status: string; startsAt: string; endsAt: string;
+  planNameAr: string | null; planNameEn: string | null;
+};
+export type AdminPaymentMethod = PaymentMethod & {
+  id: string; isEnabled: boolean; updatedAt: string;
+};
+export type PendingPayment = {
+  id: string; orderId: string; methodCode: string; transferReference: string;
+  createdAt: string; studentId: string; amount: number; currencyCode: string;
+  itemType: string; itemId: string; studentName: string | null; itemTitle: string | null;
+};
+export function getStudentPaymentMethods() {
+  return apiRequest<PaymentMethod[]>("/api/v1/student/payment-methods");
+}
+export function getStudentPlans() {
+  return apiRequest<StudentPlan[]>("/api/v1/student/plans");
+}
+export function getStudentPurchasableCourses() {
+  return apiRequest<PurchasableCourse[]>("/api/v1/student/purchasable-courses");
+}
+export function createCoursePurchaseOrder(courseId: string) {
+  return apiRequest<{ id: string; itemType: string; itemId: string; amount: number; currencyCode: string; status: string }>(
+    `/api/v1/student/orders/course/${courseId}`, { method: "POST" },
+  );
+}
+export function createPlanPurchaseOrder(planId: string) {
+  return apiRequest<{ id: string; itemType: string; itemId: string; amount: number; currencyCode: string; status: string }>(
+    `/api/v1/student/orders/plan/${planId}`, { method: "POST" },
+  );
+}
+export function getStudentPurchaseOrders() {
+  return apiRequest<PurchaseOrderSummary[]>("/api/v1/student/orders");
+}
+export function getStudentSubscriptions() {
+  return apiRequest<StudentSubscription[]>("/api/v1/student/subscriptions");
+}
+export function createPaymentSubmission(orderId: string, methodCode: string, transferReference: string) {
+  return apiRequest<{ id: string; status: string }>(
+    `/api/v1/student/orders/${orderId}/payment-submissions`,
+    { method: "POST", body: JSON.stringify({ methodCode, transferReference }) },
+  );
+}
+export async function uploadPaymentEvidence(submissionId: string, file: File) {
+  const csrf = await getCsrfToken();
+  const response = await fetch(`${API_BASE_URL}/api/v1/student/payment-submissions/${submissionId}/evidence`, {
+    method: "PUT", credentials: "include", body: file,
+    headers: { "Content-Type": file.type, "X-CSRF-TOKEN": csrf },
+  });
+  const payload = await response.json().catch(() => null);
+  if (!response.ok) throw new Error(payload?.message || "تعذر رفع إثبات الدفع.");
+  return payload as { id: string; status: string; order: { status: string } };
+}
+export function getAdminPaymentMethods() {
+  return apiRequest<AdminPaymentMethod[]>("/api/v1/admin/payment-methods");
+}
+export function configureAdminPaymentMethod(methodCode: string, data: {
+  displayNameAr: string; displayNameEn: string; accountName?: string;
+  accountIdentifier?: string; instructionsAr?: string; instructionsEn?: string; isEnabled: boolean;
+}) {
+  return apiRequest<PaymentMethod & { isEnabled: boolean }>(`/api/v1/admin/payment-methods/${methodCode}`, {
+    method: "PUT", body: JSON.stringify(data),
+  });
+}
+export function getPendingPayments() {
+  return apiRequest<PendingPayment[]>("/api/v1/admin/payments/pending");
+}
+export function getPaymentEvidenceUrl(submissionId: string) {
+  return getApiAssetUrl(`/api/v1/admin/payments/submissions/${submissionId}/evidence`);
+}
+export function approvePaymentSubmission(submissionId: string, note?: string) {
+  return apiRequest<{ id: string; status: string; orderId: string; message: string }>(
+    `/api/v1/admin/payments/submissions/${submissionId}/approve`,
+    { method: "POST", body: JSON.stringify({ note: note || null }) },
+  );
+}
+export function rejectPaymentSubmission(submissionId: string, note: string) {
+  return apiRequest<{ id: string; status: string; doctorNote: string }>(
+    `/api/v1/admin/payments/submissions/${submissionId}/reject`,
+    { method: "POST", body: JSON.stringify({ note }) },
+  );
+}
+export function setCoursePricing(courseId: string, data: { isPurchasable: boolean; priceAmount: number | null; currencyCode: string | null }) {
+  return apiRequest<{ id: string; isPurchasable: boolean; priceAmount: number | null; currencyCode: string | null }>(
+    `/api/v1/admin/courses/${courseId}/pricing`, { method: "PUT", body: JSON.stringify(data) },
+  );
+}
+export function getAdminPlans() {
+  return apiRequest<Array<StudentPlan & { isActive: boolean; courseIds: string[] }>>("/api/v1/admin/plans");
+}
+export function createAdminPlan(data: {
+  planCode: string; nameAr: string; nameEn: string; durationMonths: number;
+  priceAmount: number; currencyCode: string; courseIds: string[];
+}) {
+  return apiRequest<{ id: string; planCode: string; durationMonths: number; priceAmount: number; currencyCode: string }>(
+    "/api/v1/admin/plans", { method: "POST", body: JSON.stringify(data) },
+  );
+}
+export function setAdminPlanCourses(planId: string, courseIds: string[]) {
+  return apiRequest<{ planId: string; courseIds: string[] }>(
+    `/api/v1/admin/plans/${planId}/courses`, { method: "PUT", body: JSON.stringify({ courseIds }) },
+  );
+}
+export function setAdminPlanPricing(planId: string, data: { isActive: boolean; priceAmount: number | null; currencyCode: string | null }) {
+  return apiRequest<{ id: string; isActive: boolean; priceAmount: number | null; currencyCode: string | null }>(
+    `/api/v1/admin/plans/${planId}/pricing`, { method: "PUT", body: JSON.stringify(data) },
+  );
+}
