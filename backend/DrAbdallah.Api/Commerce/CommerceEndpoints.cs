@@ -4,6 +4,7 @@ using System.Text.Json;
 using DrAbdallah.Domain.Academic;
 using DrAbdallah.Domain.Auditing;
 using DrAbdallah.Domain.Commerce;
+using DrAbdallah.Infrastructure.Notifications;
 using DrAbdallah.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
@@ -597,7 +598,7 @@ public static class CommerceEndpoints
 
     private static async Task<IResult> ApprovePaymentAsync(
         Guid submissionId, PaymentReviewRequest request, ClaimsPrincipal principal,
-        AppDbContext db, CancellationToken cancellationToken)
+        AppDbContext db, NotificationService notifications, CancellationToken cancellationToken)
     {
         var doctorId = GetUserId(principal);
         if (doctorId is null) return Results.Unauthorized();
@@ -681,6 +682,7 @@ public static class CommerceEndpoints
         });
         await db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
+        await notifications.CreateAsync(submission.Order.StudentId, $"payment-approved:{submission.Id:N}", "payment", "تم اعتماد الدفع", "Payment approved", "تم اعتماد إثبات الدفع وتفعيل صلاحيات الوصول إلى المحتوى.", "Your payment was approved and course access is now active.", "/student/subscriptions", doctorId, cancellationToken);
         return Results.Ok(new { submission.Id, submission.Status, orderId = submission.OrderId, message = "تم اعتماد الدفع وتفعيل الصلاحيات." });
         }
         catch (Exception exception) when (IsPostgresConcurrencyConflict(exception))
@@ -721,6 +723,7 @@ public static class CommerceEndpoints
             });
             await db.SaveChangesAsync(cancellationToken);
             await transaction.CommitAsync(cancellationToken);
+            await notifications.CreateAsync(submission.Order.StudentId, $"payment-rejected:{submission.Id:N}", "payment", "تم رفض إثبات الدفع", "Payment evidence rejected", $"تم رفض إثبات الدفع. السبب: {submission.DoctorNote}", $"Your payment evidence was rejected. Reason: {submission.DoctorNote}", "/student/subscriptions", doctorId, cancellationToken);
             return Results.Ok(new { submission.Id, submission.Status, submission.DoctorNote });
         }
         catch (Exception exception) when (IsPostgresConcurrencyConflict(exception))
