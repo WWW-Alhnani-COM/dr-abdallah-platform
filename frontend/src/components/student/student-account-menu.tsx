@@ -4,18 +4,19 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { CurrentUser, getCurrentUser, logoutStudent, getApiAssetUrl } from "@/lib/api";
+import { useLanguage } from "@/components/i18n/language-provider";
 
 const links = [
-  { href: "/student", label: "لوحة الطالب", icon: "⌂" },
-  { href: "/student/courses", label: "كورساتي", icon: "▤" },
-  { href: "/student/assessments", label: "الاختبارات والنتائج", icon: "✓" },
-  { href: "/student/homework", label: "الواجبات", icon: "✎" },
-  { href: "/student/subscriptions", label: "الاشتراكات والمدفوعات", icon: "◈" },
-  { href: "/student/achievements", label: "إنجازاتي", icon: "✦" },
-  { href: "/student/notifications", label: "الإشعارات", icon: "♧" },
-  { href: "/student/support", label: "الدعم الفني", icon: "?" },
-  { href: "/student/account", label: "الملف الشخصي", icon: "◎" },
-  { href: "/student/security", label: "الأمان والجلسات", icon: "⌑" },
+  { href: "/student", label: en ? "Dashboard" : "لوحة الطالب", icon: "⌂" },
+  { href: "/student/courses", label: en ? "My courses" : "كورساتي", icon: "▤" },
+  { href: "/student/assessments", label: en ? "Assessments & results" : "الاختبارات والنتائج", icon: "✓" },
+  { href: "/student/homework", label: en ? "Homework" : "الواجبات", icon: "✎" },
+  { href: "/student/subscriptions", label: en ? "Subscriptions & payments" : "الاشتراكات والمدفوعات", icon: "◈" },
+  { href: "/student/achievements", label: en ? "Achievements" : "إنجازاتي", icon: "✦" },
+  { href: "/student/notifications", label: en ? "Notifications" : "الإشعارات", icon: "♧" },
+  { href: "/student/support", label: en ? "Support" : "الدعم الفني", icon: "?" },
+  { href: "/student/account", label: en ? "Profile" : "الملف الشخصي", icon: "◎" },
+  { href: "/student/security", label: en ? "Security & sessions" : "الأمان والجلسات", icon: "⌑" },
 ];
 
 function initials(name: string | null | undefined) {
@@ -25,6 +26,8 @@ function initials(name: string | null | undefined) {
 }
 
 export function StudentAccountMenu() {
+  const { language } = useLanguage();
+  const en = language === "en";
   const [user, setUser] = useState<CurrentUser | null>(null);
   const [checked, setChecked] = useState(false);
   const [open, setOpen] = useState(false);
@@ -70,13 +73,13 @@ export function StudentAccountMenu() {
   }
 
   if (!checked) return <span className="student-account-loading" aria-hidden="true" />;
-  if (!user) return <Link href="/auth/register" className="small-cta">ابدأ التعلم <span aria-hidden="true">←</span></Link>;
+  if (!user) return <Link href="/auth/register" className="small-cta">{en ? "Start learning" : "ابدأ التعلم"} <span aria-hidden="true">{en ? "→" : "←"}</span></Link>;
 
   return (
     <div className="student-account" ref={rootRef}>
       <button type="button" className="student-account-trigger" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((value) => !value)}>
         <span className="student-account-avatar" aria-hidden="true"><img src={getApiAssetUrl("/api/v1/account/avatar")} alt="" onError={(event) => { event.currentTarget.style.display = "none"; }} />{initials(user.fullName)}</span>
-        <span className="student-account-name">{user.fullName || "حساب الطالب"}</span>
+        <span className="student-account-name">{user.fullName || (en ? "Student account" : "حساب الطالب")}</span>
         <span className="student-account-chevron" aria-hidden="true">⌄</span>
       </button>
       {open && (
@@ -86,7 +89,7 @@ export function StudentAccountMenu() {
             <span><strong>{user.fullName || "حساب الطالب"}</strong><small>{user.email}</small></span>
           </div>
           {links.map((item) => <Link role="menuitem" href={item.href} key={item.href} onClick={() => setOpen(false)}><span aria-hidden="true">{item.icon}</span>{item.label}</Link>)}
-          <button type="button" role="menuitem" className="student-signout" disabled={busy} onClick={signOut}>{busy ? "جارٍ تسجيل الخروج..." : "تسجيل الخروج"}</button>
+          <button type="button" role="menuitem" className="student-signout" disabled={busy} onClick={signOut}>{busy ? (en ? "Signing out..." : "جارٍ تسجيل الخروج...") : (en ? "Sign out" : "تسجيل الخروج")}</button>
         </div>
       )}
     </div>
