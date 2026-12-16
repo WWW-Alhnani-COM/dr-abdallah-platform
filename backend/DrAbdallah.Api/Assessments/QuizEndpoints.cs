@@ -349,12 +349,12 @@ public static class QuizEndpoints
     {
         var studentId = GetUserId(principal);
         if (studentId is null) return Results.Unauthorized();
-        var attempt = await db.QuizAttempts.SingleOrDefaultAsync(
+        var attempt = await db.QuizAttempts.Include(x => x.Quiz).SingleOrDefaultAsync(
             x => x.Id == attemptId && x.StudentId == studentId.Value, ct);
         if (attempt is null) return Results.NotFound();
         if (attempt.Status != "in_progress" || DateTimeOffset.UtcNow >= attempt.ExpiresAt)
             return Results.Conflict(new { message = "انتهى وقت المحاولة أو تم تسليمها." });
-        if (!await HasCourseAccessAsync(db, studentId.Value, attempt.QuizId, ct, true))
+        if (!await HasCourseAccessAsync(db, studentId.Value, attempt.Quiz.CourseId, ct))
             return Results.Forbid();
         var question = await db.QuizAttemptQuestions.SingleOrDefaultAsync(
             x => x.Id == attemptQuestionId && x.AttemptId == attemptId, ct);
@@ -430,16 +430,10 @@ public static class QuizEndpoints
 
     private static string Normalize(string? value) => (value ?? string.Empty).Trim().ToUpperInvariant();
 
-    private static Task<bool> HasCourseAccessAsync(
-        AppDbContext db, Guid studentId, Guid courseId, CancellationToken ct, bool courseIdIsDirect = false)
-    {
-        var idQuery = courseIdIsDirect
-            ? db.Courses.Where(x => x.Id == courseId).Select(x => (Guid?)x.Id)
-            : db.Quizzes.Where(x => x.Id == courseId).Select(x => (Guid?)x.CourseId);
-        return idQuery.AnyAsync(id => id != null && db.CourseEntitlements.Any(e =>
-            e.StudentId == studentId && e.CourseId == id.Value && e.Status == "active" &&
-            e.StartsAt <= DateTimeOffset.UtcNow && (e.EndsAt == null || e.EndsAt > DateTimeOffset.UtcNow)), ct);
-    }
+    private static Task<bool> HasCourseAccessAsync(AppDbContext db, Guid studentId, Guid courseId, CancellationToken ct) =>
+        db.CourseEntitlements.AnyAsync(e => e.StudentId == studentId && e.CourseId == courseId &&
+            e.Status == "active" && e.StartsAt <= DateTimeOffset.UtcNow &&
+            (e.EndsAt == null || e.EndsAt > DateTimeOffset.UtcNow), ct);
 
     private static Guid? GetUserId(ClaimsPrincipal principal) =>
         Guid.TryParse(principal.FindFirstValue(ClaimTypes.NameIdentifier), out var id) ? id : null;
