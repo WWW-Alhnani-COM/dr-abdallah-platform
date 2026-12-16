@@ -50,6 +50,9 @@ export default function HomePage() {
   {number:"03",title:"Practice and apply",detail:"Make regular practice part of your English learning journey."},
   {number:"04",title:"A connected learning journey",detail:"Move through each learning stage with clear steps and goals."}
  ] : features;
+ const localizedSectionLinks = en ? [
+  {href:"#about",label:"About the teacher and platform"},{href:"#courses",label:"Courses"},{href:"#features",label:"Platform features"},{href:"#learning-path",label:"Learning path"},{href:"#honor-roll",label:"Honor roll"}
+ ] : sectionLinks;
  const localizedSteps = en ? [
   {number:"01",title:"Choose your grade",detail:"Start with the learning path for your school year."},
   {number:"02",title:"Explore the course",detail:"Review the learning content and your study plan."},
@@ -85,7 +88,7 @@ export default function HomePage() {
     </nav>
     {menuOpen && (
      <nav className="mobile-navigation" id="mobile-navigation" aria-label="قائمة الهاتف">
-      {sectionLinks.map((item) => (
+      {localizedSectionLinks.map((item) => (
        <Link href={item.href} key={item.href} onClick={closeMenu}>{item.label}</Link>
       ))}
       <StudentAccountMenu />
@@ -115,31 +118,31 @@ export default function HomePage() {
 
    <section className="teacher-section" id="teacher" aria-labelledby="teacher-title">
     <div className="teacher-section-inner">
-     <div className="teacher-visual" aria-label="الهوية البصرية لمنصة الدكتور عبدالله">
+     <div className="teacher-visual" aria-label={en ? "Dr. Abdallah platform visual identity" : "الهوية البصرية لمنصة الدكتور عبدالله"}>
       <div className="teacher-visual-orbit teacher-visual-orbit-one" aria-hidden="true" />
       <div className="teacher-visual-orbit teacher-visual-orbit-two" aria-hidden="true" />
       <div className="teacher-visual-topline"><span>MEET YOUR TEACHER</span><span className="teacher-live-dot" /></div>
-      <div className="teacher-portrait-frame"><Image src="/images/teacher-portrait.jpg" alt="الدكتور عبدالله" width={520} height={650} sizes="(max-width: 640px) 150px, (max-width: 1024px) 200px, 260px" className="teacher-portrait-image" /></div>
+      <div className="teacher-portrait-frame"><Image src="/images/teacher-portrait.jpg" alt={en ? "Dr. Abdallah" : "الدكتور عبدالله"} width={520} height={650} sizes="(max-width: 640px) 150px, (max-width: 1024px) 200px, 260px" className="teacher-portrait-image" /></div>
       <div className="teacher-visual-caption">
        <span className="teacher-caption-label">ENGLISH EDUCATION</span>
-       <strong>د. عبدالله</strong>
-       <span>منصة تعليم اللغة الإنجليزية</span>
+       <strong>{en ? "Dr. Abdallah" : "د. عبدالله"}</strong>
+       <span>{en ? "English learning platform" : "منصة تعليم اللغة الإنجليزية"}</span>
       </div>
       <span className="teacher-visual-index" aria-hidden="true">01 / 03</span>
      </div>
 
      <div className="teacher-content">
       <span className="eyebrow teacher-eyebrow" dir="ltr">MEET YOUR TEACHER</span>
-      <h2 id="teacher-title">تعلّم الإنجليزية مع <span>الدكتور عبدالله</span></h2>
-      <p className="teacher-lead">رحلتك في تعلّم اللغة الإنجليزية تحتاج إلى شرح واضح وخطوات منظمة. هنا تجد مساحة تعليمية تجمع الدروس والمسارات المخصصة لطلاب المرحلة الثانوية في تجربة واحدة.</p>
-      <div className="teacher-principles" aria-label="مرتكزات التجربة التعليمية">
-       <div className="teacher-principle"><span className="teacher-principle-number">01</span><div><strong>تعلم يناسب مرحلتك</strong><p>مسارات تعليمية للصفوف الأول والثاني والثالث الثانوي.</p></div></div>
-       <div className="teacher-principle"><span className="teacher-principle-number">02</span><div><strong>افهم ثم مارس</strong><p>اجمع بين متابعة الدروس وتخصيص وقت للتطبيق والممارسة.</p></div></div>
-       <div className="teacher-principle"><span className="teacher-principle-number">03</span><div><strong>تقدم بخطوات واضحة</strong><p>ابدأ من صفك الدراسي وتابع رحلتك التعليمية مرحلة بعد أخرى.</p></div></div>
+      <h2 id="teacher-title">{en ? "Learn English with " : "تعلّم الإنجليزية مع "}<span>{en ? "Dr. Abdallah" : "الدكتور عبدالله"}</span></h2>
+      <p className="teacher-lead">{en ? "Your English learning journey needs clear explanations and organized steps. This learning space brings together lessons and paths designed for secondary school students." : "رحلتك في تعلّم اللغة الإنجليزية تحتاج إلى شرح واضح وخطوات منظمة. هنا تجد مساحة تعليمية تجمع الدروس والمسارات المخصصة لطلاب المرحلة الثانوية في تجربة واحدة."}</p>
+      <div className="teacher-principles" aria-label={en ? "Learning experience principles" : "مرتكزات التجربة التعليمية"}>
+       <div className="teacher-principle"><span className="teacher-principle-number">01</span><div><strong>{en ? "Learning for your grade" : "تعلم يناسب مرحلتك"}</strong><p>{en ? "Dedicated paths for the first, second and third secondary grades." : "مسارات تعليمية للصفوف الأول والثاني والثالث الثانوي."}</p></div></div>
+       <div className="teacher-principle"><span className="teacher-principle-number">02</span><div><strong>{en ? "Understand, then practice" : "افهم ثم مارس"}</strong><p>{en ? "Combine lesson viewing with time for practice and application." : "اجمع بين متابعة الدروس وتخصيص وقت للتطبيق والممارسة."}</p></div></div>
+       <div className="teacher-principle"><span className="teacher-principle-number">03</span><div><strong>{en ? "Progress with clear steps" : "تقدم بخطوات واضحة"}</strong><p>{en ? "Start with your grade and follow your learning journey one stage at a time." : "ابدأ من صفك الدراسي وتابع رحلتك التعليمية مرحلة بعد أخرى."}</p></div></div>
       </div>
       <div className="teacher-footer">
-       <div className="teacher-signature"><span>رحلتك تبدأ بخطوة</span><strong dir="ltr">LEARN · PRACTICE · ACHIEVE</strong></div>
-       <Link href="#courses" className="teacher-courses-link">اكتشف الكورسات <span aria-hidden="true">←</span></Link>
+       <div className="teacher-signature"><span>{en ? "Your journey starts with one step" : "رحلتك تبدأ بخطوة"}</span><strong dir="ltr">LEARN · PRACTICE · ACHIEVE</strong></div>
+       <Link href="#courses" className="teacher-courses-link">{en ? "Explore courses" : "اكتشف الكورسات"} <span aria-hidden="true">{en ? "→" : "←"}</span></Link>
       </div>
      </div>
     </div>
@@ -203,23 +206,23 @@ export default function HomePage() {
     </div>
    </section>
 
-   <section className="bottom-cta" id="next-step" aria-label="الخطوة التالية في رحلتك التعليمية">
+   <section className="bottom-cta" id="next-step" aria-label={en ? "The next step in your learning journey" : "الخطوة التالية في رحلتك التعليمية"}>
     <div className="cta-orbit" aria-hidden="true" />
     <div className="cta-copy">
      <span className="eyebrow">YOUR NEXT STEP STARTS HERE</span>
-     <h2>بطاقتك الحالية، خطوتك التالية تبدأ من هنا.</h2>
-     <p>تابع رحلتك التعليمية، واختر الخطوة القادمة نحو إتقان اللغة الإنجليزية.</p>
+     <h2>{en ? "Your next step starts here." : "بطاقتك الحالية، خطوتك التالية تبدأ من هنا."}</h2>
+     <p>{en ? "Continue your learning journey and choose your next step towards English proficiency." : "تابع رحلتك التعليمية، واختر الخطوة القادمة نحو إتقان اللغة الإنجليزية."}</p>
     </div>
-    <Link href="/auth/register" className="cta-button">تابع رحلتك الآن <span aria-hidden="true">←</span></Link>
+    <Link href="/auth/register" className="cta-button">{en ? "Continue learning" : "تابع رحلتك الآن"} <span aria-hidden="true">{en ? "→" : "←"}</span></Link>
     <AeBrandMark variant="dark" className="cta-watermark" decorative />
    </section>
 
    <footer className="site-footer">
-    <div className="footer-brand"><AeBrandMark variant="mono" className="footer-mark" decorative /><strong>منصة الدكتور عبدالله</strong><span>لتعليم اللغة الإنجليزية</span></div>
-    <nav className="footer-links" aria-label="روابط الفوتر">
-     <Link href="#about">عن المنصة</Link><Link href="#courses">الكورسات</Link><Link href="#features">المميزات</Link><Link href="/auth/login">تسجيل الدخول</Link>
+    <div className="footer-brand"><AeBrandMark variant="mono" className="footer-mark" decorative /><strong>{en ? "Dr. Abdallah Platform" : "منصة الدكتور عبدالله"}</strong><span>{en ? "English learning" : "لتعليم اللغة الإنجليزية"}</span></div>
+    <nav className="footer-links" aria-label={en ? "Footer links" : "روابط الفوتر"}>
+     <Link href="#about">{en ? "About" : "عن المنصة"}</Link><Link href="#courses">{en ? "Courses" : "الكورسات"}</Link><Link href="#features">{en ? "Features" : "المميزات"}</Link><Link href="/auth/login">{en ? "Sign in" : "تسجيل الدخول"}</Link>
     </nav>
-    <div className="footer-bottom"><span>© {new Date().getFullYear()} Dr. Abdallah</span><span>جميع الحقوق محفوظة</span><span dir="ltr">AR / EN</span></div>
+    <div className="footer-bottom"><span>© {new Date().getFullYear()} Dr. Abdallah</span><span>{en ? "All rights reserved" : "جميع الحقوق محفوظة"}</span><span dir="ltr">AR / EN</span></div>
    </footer>
   </main>
  );
