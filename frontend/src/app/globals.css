@@ -777,3 +777,7 @@ html[dir=ltr] .student-account-menu,html[dir=ltr] .student-dashboard,html[dir=lt
 @media(max-width:760px){.account-grid{grid-template-columns:1fr}.account-session{align-items:flex-start;flex-wrap:wrap}.account-session .account-danger{margin-inline-start:auto}.account-section-title{align-items:flex-start;flex-direction:column}.account-avatar-row{align-items:flex-start;flex-direction:column}}
 
 .student-account-avatar{position:relative;overflow:hidden}.student-account-avatar img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:inherit;background:var(--brand-ice)}
+
+html[dir="ltr"] [dir="rtl"]{direction:ltr!important;unicode-bidi:plaintext}
+html[dir="ltr"] .student-area,html[dir="ltr"] .student-dashboard,html[dir="ltr"] .doctor-admin,html[dir="ltr"] .auth-page{direction:ltr}
+html[dir="ltr"] .student-area-top,html[dir="ltr"] .student-section-heading,html[dir="ltr"] .student-welcome-inner{direction:ltr}
