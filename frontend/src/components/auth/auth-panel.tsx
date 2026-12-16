@@ -68,9 +68,9 @@ export function AuthPanel({ mode }: { mode: AuthMode }) {
             <input id="fullName" autoComplete="name" value={fullName} onChange={(event) => setFullName(event.target.value)} required minLength={3} />
             <label htmlFor="grade">{en?"School grade":"الصف الدراسي"}</label>
             <select id="grade" value={gradeId} onChange={(event) => setGradeId(event.target.value)} required>
-              <option value="grade-1">First Secondary</option>
-              <option value="grade-2">Second Secondary</option>
-              <option value="grade-3">Third Secondary</option>
+              <option value="grade-1">{en?"First Secondary":"الصف الأول الثانوي"}</option>
+              <option value="grade-2">{en?"Second Secondary":"الصف الثاني الثانوي"}</option>
+              <option value="grade-3">{en?"Third Secondary":"الصف الثالث الثانوي"}</option>
             </select>
           </>
         )}
@@ -78,8 +78,8 @@ export function AuthPanel({ mode }: { mode: AuthMode }) {
         <input id="email" type="email" autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} required />
         <label htmlFor="password">{en?"Password":"كلمة المرور"}</label>
         <input id="password" type="password" autoComplete={isRegister ? "new-password" : "current-password"} value={password} onChange={(event) => setPassword(event.target.value)} required minLength={10} />
-        {isRegister && <p className="field-hint">Password must contain at least 10 characters.</p>}
-        {!isRegister && <Link className="text-link forgot-link" href="/auth/forgot-password">Forgot password?</Link>}
+        {isRegister && <p className="field-hint">{en?"Password must contain at least 10 characters.":"يجب أن تتكون كلمة المرور من 10 أحرف على الأقل."}</p>}
+        {!isRegister && <Link className="text-link forgot-link" href="/auth/forgot-password">{en?"Forgot password?":"نسيت كلمة المرور؟"}</Link>}
         <button className="primary-button" type="submit" disabled={busy}>
           {busy ? (isRegister ? (en?"Creating account...":"جارٍ إنشاء الحساب...") : (en?"Signing in...":"جارٍ تسجيل الدخول...")) : isRegister ? (en?"Create account":"إنشاء الحساب") : (en?"Sign in":"تسجيل الدخول")}
         </button>
@@ -87,7 +87,7 @@ export function AuthPanel({ mode }: { mode: AuthMode }) {
       <div className="auth-divider"><span>{en?"OR":"أو"}</span></div>
       <button className="secondary-button google-button" type="button" onClick={beginGoogleSignIn}>
         <span className="google-mark" aria-hidden="true">G</span>
-        Continue with Google
+        {en?"Continue with Google":"المتابعة باستخدام Google"}
       </button>
 
       {error && <p className="form-alert error" role="alert">{error}</p>}
@@ -99,7 +99,7 @@ export function AuthPanel({ mode }: { mode: AuthMode }) {
           {isRegister ? (en?"Sign in":"تسجيل الدخول") : (en?"Create account":"إنشاء حساب")}
         </Link>
       </p>
-      <p className="terms-note">By continuing to use the platform, you agree to the Terms of Use and Privacy Policy.</p>
+      <p className="terms-note">{en?"By continuing to use the platform, you agree to the Terms of Use and Privacy Policy.":"بمتابعة استخدام المنصة، فإنك توافق على شروط الاستخدام وسياسة الخصوصية."}</p>
     </section>
   );
 }
