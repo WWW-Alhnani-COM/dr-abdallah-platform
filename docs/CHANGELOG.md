@@ -101,3 +101,5 @@ This file records user-visible and operationally significant repository changes.
 - Added FFmpeg to the runtime Docker image.
 - Previous published media versions remain stored when a new version is published.
 - Production migration, capacity benchmark, large-file load test, real FFmpeg end-to-end test, and Render deployment remain pending.
+
+- Added server-calculated lesson watch progress using authenticated playback heartbeats, entitlement checks, bounded playback advancement, configurable completion threshold, and a migration for last progress timestamp. Manual completion is rejected for lessons with an active video.
