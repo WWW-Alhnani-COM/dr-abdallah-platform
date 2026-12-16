@@ -13,3 +13,13 @@ This file records user-visible and operationally significant repository changes.
 - Detailed record: [Hero signature layout update](changes/2026-12-16-hero-signature-layout.md).
 - Pull request: [#31](https://github.com/WWW-Alhnani-COM/dr-abdallah-platform/pull/31) (open; awaiting CI and final review).
 - Validation status: source diff inspected; automated CI and browser/device verification remain pending.
+
+\n### Site-wide AE mark system and expanded Hero spacing
+- Introduced a shared `AeBrandMark` component backed by the four approved public SVG assets.
+- Applied the light mark on the dark Hero, dark mark as a low-opacity watermark on the dark CTA, monochrome mark in the light footer, and the default light-surface mark on authentication pages.
+- Updated the browser favicon to the approved default AE mark.
+- Retained the horizontal wordmark in the site header because that location needs the full brand name, not an isolated symbol.
+- Doubled the desktop Hero signature top margin and separator padding; added a proportionate mobile override.
+- Tracking: [Issue #34](https://github.com/WWW-Alhnani-COM/dr-abdallah-platform/issues/34).
+- Detailed record: [Site-wide AE mark system](changes/2026-12-16-site-wide-ae-mark-system.md).
+- Pull request: to be added after review.
