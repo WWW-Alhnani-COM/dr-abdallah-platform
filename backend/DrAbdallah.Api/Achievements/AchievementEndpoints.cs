@@ -86,14 +86,15 @@ public static class AchievementEndpoints
         var now = DateTimeOffset.UtcNow;
         var previous = await db.PublicProfileConsents.Where(x => x.StudentId == id.Value && x.WithdrawnAt == null).ToListAsync(ct);
         foreach (var record in previous) { record.WithdrawnAt = now; record.WithdrawalReason = "superseded_by_new_consent"; }
+        var consentId = Guid.NewGuid();
         db.PublicProfileConsents.Add(new PublicProfileConsent
         {
-            Id = Guid.NewGuid(), StudentId = id.Value, PolicyVersion = version,
+            Id = consentId, StudentId = id.Value, PolicyVersion = version,
             DisplayNameAllowed = request.DisplayNameAllowed, AvatarAllowed = false,
             GuardianApprovalVerified = false, GrantedAt = now
         });
         db.AuditEvents.Add(new AuditEvent { Id = Guid.NewGuid(), ActorUserId = id, Action = "achievement.public_consent.granted",
-            EntityType = "public_profile_consent", EntityId = Guid.NewGuid(), DetailsJson = JsonSerializer.Serialize(new { version, displayNameAllowed = true, avatarAllowed = false }) });
+            EntityType = "public_profile_consent", EntityId = consentId, DetailsJson = JsonSerializer.Serialize(new { version, displayNameAllowed = true, avatarAllowed = false }) });
         await db.SaveChangesAsync(ct);
         return Results.Ok(new { granted = true, publicPublishingEnabled = false, message = "تم حفظ سجل الموافقة، لكن النشر العام ما زال معطلاً حتى اعتماد إجراءات حماية القاصرين." });
     }
