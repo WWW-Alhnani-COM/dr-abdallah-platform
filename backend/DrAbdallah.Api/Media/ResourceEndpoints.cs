@@ -205,7 +205,7 @@ public static class ResourceEndpoints
     }
 
     private static async Task<IResult> GetStudentResourceContentAsync(
-        Guid resourceId, ClaimsPrincipal principal, AppDbContext db, CancellationToken cancellationToken)
+        Guid resourceId, ClaimsPrincipal principal, AppDbContext db, HttpResponse response, CancellationToken cancellationToken)
     {
         var studentId = GetUserId(principal);
         if (studentId is null) return Results.Unauthorized();
@@ -224,8 +224,15 @@ public static class ResourceEndpoints
         var chunks = db.MediaChunks.AsNoTracking().Where(x => x.AssetId == asset.Id)
             .OrderBy(x => x.ChunkIndex).AsAsyncEnumerable();
         await foreach (var chunk in chunks.WithCancellation(cancellationToken))
+        {
+            var chunkHash = Convert.ToHexString(SHA256.HashData(chunk.Data)).ToLowerInvariant();
+            if (!string.Equals(chunkHash, chunk.Sha256, StringComparison.Ordinal))
+                return Results.Problem("فشل التحقق من سلامة ملف المورد.", statusCode: 500);
             await output.WriteAsync(chunk.Data, cancellationToken);
+        }
         if (output.Length != asset.ByteLength) return Results.Problem("ملف المورد غير مكتمل.", statusCode: 500);
+        response.Headers.CacheControl = "private, no-store";
+        response.Headers["X-Content-Type-Options"] = "nosniff";
         return Results.File(output.ToArray(), "application/pdf", enableRangeProcessing: true);
     }
 
