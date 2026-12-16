@@ -93,14 +93,36 @@ export default function HomePage() {
     <div className="hero-brand-stamp"><AeBrandMark variant="light" className="hero-mark" decorative /><span dir="ltr">ENGLISH<br />LEARNING PLATFORM</span></div>
    </section>
 
-   <section className="doctor-intro-section" aria-labelledby="doctor-title">
-    <div className="doctor-intro-mark"><AeBrandMark variant="default" decorative /></div>
-    <div className="doctor-intro-copy">
-     <span className="eyebrow">MEET YOUR TEACHER</span>
-     <h2 id="doctor-title">الدكتور عبدالله والمنصة التعليمية</h2>
-     <p>مساحة تعليمية تجمع شرح اللغة الإنجليزية وتنظيم رحلة الطالب في مكان واحد، مع تجربة مصممة لطلاب المرحلة الثانوية وصفوفها الثلاثة.</p>
+   <section className="teacher-section" id="teacher" aria-labelledby="teacher-title">
+    <div className="teacher-section-inner">
+     <div className="teacher-visual" aria-label="الهوية البصرية لمنصة الدكتور عبدالله">
+      <div className="teacher-visual-orbit teacher-visual-orbit-one" aria-hidden="true" />
+      <div className="teacher-visual-orbit teacher-visual-orbit-two" aria-hidden="true" />
+      <div className="teacher-visual-topline"><span>MEET YOUR TEACHER</span><span className="teacher-live-dot" /></div>
+      <div className="teacher-monogram"><AeBrandMark variant="light" decorative /></div>
+      <div className="teacher-visual-caption">
+       <span className="teacher-caption-label">ENGLISH EDUCATION</span>
+       <strong>د. عبدالله</strong>
+       <span>منصة تعليم اللغة الإنجليزية</span>
+      </div>
+      <span className="teacher-visual-index" aria-hidden="true">01 / 03</span>
+     </div>
+
+     <div className="teacher-content">
+      <span className="eyebrow teacher-eyebrow" dir="ltr">MEET YOUR TEACHER</span>
+      <h2 id="teacher-title">تعلّم الإنجليزية مع <span>الدكتور عبدالله</span></h2>
+      <p className="teacher-lead">رحلتك في تعلّم اللغة الإنجليزية تحتاج إلى شرح واضح وخطوات منظمة. هنا تجد مساحة تعليمية تجمع الدروس والمسارات المخصصة لطلاب المرحلة الثانوية في تجربة واحدة.</p>
+      <div className="teacher-principles" aria-label="مرتكزات التجربة التعليمية">
+       <div className="teacher-principle"><span className="teacher-principle-number">01</span><div><strong>تعلم يناسب مرحلتك</strong><p>مسارات تعليمية للصفوف الأول والثاني والثالث الثانوي.</p></div></div>
+       <div className="teacher-principle"><span className="teacher-principle-number">02</span><div><strong>افهم ثم مارس</strong><p>اجمع بين متابعة الدروس وتخصيص وقت للتطبيق والممارسة.</p></div></div>
+       <div className="teacher-principle"><span className="teacher-principle-number">03</span><div><strong>تقدم بخطوات واضحة</strong><p>ابدأ من صفك الدراسي وتابع رحلتك التعليمية مرحلة بعد أخرى.</p></div></div>
+      </div>
+      <div className="teacher-footer">
+       <div className="teacher-signature"><span>رحلتك تبدأ بخطوة</span><strong dir="ltr">LEARN · PRACTICE · ACHIEVE</strong></div>
+       <Link href="#courses" className="teacher-courses-link">اكتشف الكورسات <span aria-hidden="true">←</span></Link>
+      </div>
+     </div>
     </div>
-    <div className="doctor-intro-note"><span>هدفنا</span><strong>فهم أفضل، ممارسة مستمرة، وتقدم خطوة بخطوة.</strong></div>
    </section>
 
    <section className="courses-section" id="courses" aria-labelledby="courses-title">
