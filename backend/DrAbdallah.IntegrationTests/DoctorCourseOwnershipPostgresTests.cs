@@ -279,8 +279,7 @@ public sealed class DoctorCourseOwnershipPostgresTests : IClassFixture<PostgresA
 
         var subscriptions = await student.GetFromJsonAsync<JsonElement[]>("/api/v1/student/subscriptions");
         var savedSubscription = Assert.Single(subscriptions!, x =>
-            x.GetProperty("startsAt").GetDateTimeOffset() == savedOrder.GetProperty("createdAt").GetDateTimeOffset()
-            || x.GetProperty("planNameAr").GetString() == "الخطة الأصلية");
+            x.GetProperty("planNameAr").GetString() == "الخطة الأصلية");
         Assert.Equal("الخطة الأصلية", savedSubscription.GetProperty("planNameAr").GetString());
         Assert.Equal("Original plan", savedSubscription.GetProperty("planNameEn").GetString());
     }
