@@ -67,7 +67,7 @@
 ## Current validation boundary
 
 - PR #53 CI run `49893812588`: frontend lint/build succeeded; backend restore/build and Docker image build succeeded.
-- This branch's new code has not yet been validated by CI at the time this document was authored.
+- Implementation code head `8827b20d905e0ed4af7ca643db4971f476dff46e` passed CI run `49895897681`: frontend install/lint/build succeeded; backend restore/build and production Docker image build succeeded. The later `c0beb69` commit changed documentation only.
 - No browser/device smoke test, production database migration, media processing, or production deployment is claimed.
 
 ## Conclusion
