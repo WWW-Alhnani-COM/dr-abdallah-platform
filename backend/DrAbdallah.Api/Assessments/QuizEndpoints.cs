@@ -5,6 +5,7 @@ using DrAbdallah.Domain.Academic;
 using DrAbdallah.Domain.Assessments;
 using DrAbdallah.Domain.Auditing;
 using DrAbdallah.Infrastructure.Persistence;
+using DrAbdallah.Infrastructure.Notifications;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 
@@ -162,13 +163,18 @@ public static class QuizEndpoints
     }
 
     private static async Task<IResult> ReleaseResultsAsync(
-        Guid quizId, ClaimsPrincipal principal, AppDbContext db, CancellationToken ct)
+        Guid quizId, ClaimsPrincipal principal, AppDbContext db, NotificationService notifications, CancellationToken ct)
     {
         var quiz = await db.Quizzes.SingleOrDefaultAsync(x => x.Id == quizId, ct);
         if (quiz is null) return Results.NotFound();
         quiz.ResultsReleasedAt = DateTimeOffset.UtcNow;
         db.AuditEvents.Add(NewAudit(principal, "quiz.results.released", "quiz", quiz.Id));
         await db.SaveChangesAsync(ct);
+        var students = await db.QuizAttempts.Where(x => x.QuizId == quizId).Select(x => x.StudentId).Distinct().ToListAsync(ct);
+        foreach (var studentId in students)
+            await notifications.CreateAsync(studentId, $"quiz-results:{quiz.Id:N}:{quiz.ResultsReleasedAt.Value.ToUnixTimeSeconds()}", "assessment",
+                "نتائج الاختبار متاحة", "Quiz results are available", $"أصبحت نتائج اختبار {quiz.TitleAr} متاحة الآن.",
+                $"Results for {quiz.TitleEn} are now available.", "/student/assessments", GetUserId(principal), ct);
         return Results.Ok(new { quiz.Id, quiz.ResultsReleasedAt });
     }
 
