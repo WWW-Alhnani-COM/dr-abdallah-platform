@@ -339,5 +339,6 @@ public static class AcademicEndpoints
 
 public sealed record CourseWriteRequest(
     Guid GradeId, string Slug, string TitleAr, string TitleEn, string? DescriptionAr, string? DescriptionEn);
-public sealed record PlaybackProgressRequest(int PositionSeconds, int DurationSeconds);\npublic sealed record LessonWriteRequest(
+public sealed record PlaybackProgressRequest(int PositionSeconds, int DurationSeconds);
+public sealed record LessonWriteRequest(
     string TitleAr, string TitleEn, string? DescriptionAr, string? DescriptionEn, int SortOrder);
