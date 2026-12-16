@@ -8,6 +8,7 @@
     <ProjectReference Include="..\DrAbdallah.Infrastructure\DrAbdallah.Infrastructure.csproj" />
   </ItemGroup>
   <ItemGroup>
+    <PackageReference Include="WebPush" Version="1.0.12" />
     <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.16" />
     <PackageReference Include="Microsoft.AspNetCore.Authentication.Google" Version="10.0.16" />
   </ItemGroup>
