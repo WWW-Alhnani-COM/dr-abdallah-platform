@@ -136,6 +136,23 @@ public sealed class AchievementService(AppDbContext db)
         await db.SaveChangesAsync(ct);
     }
 
+    private async Task<int> CountCompletedCoursesAsync(Guid studentId, DateTimeOffset from, DateTimeOffset until, CancellationToken ct)
+    {
+        var now = DateTimeOffset.UtcNow;
+        var courseIds = await db.CourseEntitlements.Where(x => x.StudentId == studentId && x.Status == "active" &&
+            x.StartsAt <= now && (x.EndsAt == null || x.EndsAt > now)).Select(x => x.CourseId).Distinct().ToListAsync(ct);
+        var count = 0;
+        foreach (var courseId in courseIds)
+        {
+            var lessonIds = await db.CourseLessons.Where(x => x.CourseId == courseId && x.IsPublished).Select(x => x.Id).ToListAsync(ct);
+            if (lessonIds.Count == 0) continue;
+            var completedAt = await db.StudentLessonProgress.Where(x => x.StudentId == studentId &&
+                lessonIds.Contains(x.LessonId) && x.IsCompleted).Select(x => x.CompletedAt).ToListAsync(ct);
+            if (completedAt.Count == lessonIds.Count && completedAt.Max() >= from && completedAt.Max() < until) count++;
+        }
+        return count;
+    }
+
     private async Task<int> CountStreakDaysAsync(Guid studentId, DateOnly start, DateOnly end, CancellationToken ct)
     {
         var dates = await db.StudentLessonProgress.Where(x => x.StudentId == studentId && x.LastViewedAt >=
