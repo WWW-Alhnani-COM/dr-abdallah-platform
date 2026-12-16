@@ -15,4 +15,5 @@ public sealed class QuizAttemptQuestion
     public string? ExplanationEn { get; set; }
     public decimal Score { get; set; }
     public int SortOrder { get; set; }
+    public bool IsRequired { get; set; } = true;
 }
