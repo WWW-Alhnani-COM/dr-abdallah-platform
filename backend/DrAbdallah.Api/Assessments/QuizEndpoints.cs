@@ -138,7 +138,7 @@ public static class QuizEndpoints
     }
 
     private static async Task<IResult> PublishQuizAsync(
-        Guid quizId, ClaimsPrincipal principal, AppDbContext db, CancellationToken ct)
+        Guid quizId, ClaimsPrincipal principal, AppDbContext db, NotificationService notifications, CancellationToken ct)
     {
         var quiz = await db.Quizzes.SingleOrDefaultAsync(x => x.Id == quizId, ct);
         if (quiz is null) return Results.NotFound();
@@ -159,6 +159,13 @@ public static class QuizEndpoints
         quiz.UpdatedAt = DateTimeOffset.UtcNow;
         db.AuditEvents.Add(NewAudit(principal, "quiz.published", "quiz", quiz.Id));
         await db.SaveChangesAsync(ct);
+        var studentIds = await db.CourseEntitlements.Where(x => x.CourseId == quiz.CourseId && x.Status == "active" &&
+            x.StartsAt <= DateTimeOffset.UtcNow && (x.EndsAt == null || x.EndsAt > DateTimeOffset.UtcNow))
+            .Select(x => x.StudentId).Distinct().ToListAsync(ct);
+        foreach (var studentId in studentIds)
+            await notifications.CreateAsync(studentId, $"quiz-published:{quiz.Id:N}:{studentId:N}", "assessment",
+                "اختبار جديد متاح", "New quiz available", $"تم نشر اختبار جديد: {quiz.TitleAr}.",
+                $"A new quiz is available: {quiz.TitleEn}.", "/student/assessments", GetUserId(principal), ct);
         return Results.Ok(new { quiz.Id, quiz.IsPublished });
     }
 
