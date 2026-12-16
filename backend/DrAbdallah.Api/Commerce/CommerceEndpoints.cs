@@ -53,8 +53,11 @@ public static class CommerceEndpoints
         if (request.IsPurchasable && (!ValidPrice(request.PriceAmount, request.CurrencyCode)))
             return Results.ValidationProblem(new Dictionary<string, string[]> { ["price"] = ["حدد سعراً موجباً ورمز عملة من ثلاثة أحرف كبيرة قبل تفعيل الشراء."] });
         course.IsPurchasable = request.IsPurchasable;
-        course.PriceAmount = request.IsPurchasable ? request.PriceAmount : null;
-        course.CurrencyCode = request.IsPurchasable ? request.CurrencyCode!.ToUpperInvariant() : null;
+        if (ValidPrice(request.PriceAmount, request.CurrencyCode))
+        {
+            course.PriceAmount = request.PriceAmount;
+            course.CurrencyCode = request.CurrencyCode!.ToUpperInvariant();
+        }
         course.UpdatedAt = DateTimeOffset.UtcNow;
         db.AuditEvents.Add(NewAudit(principal, "course.pricing.updated", "course", course.Id));
         await db.SaveChangesAsync(cancellationToken);
@@ -69,8 +72,11 @@ public static class CommerceEndpoints
         if (request.IsActive && !ValidPrice(request.PriceAmount, request.CurrencyCode))
             return Results.ValidationProblem(new Dictionary<string, string[]> { ["price"] = ["حدد سعراً موجباً ورمز عملة من ثلاثة أحرف كبيرة."] });
         plan.IsActive = request.IsActive;
-        plan.PriceAmount = request.IsActive ? request.PriceAmount : null;
-        plan.CurrencyCode = request.IsActive ? request.CurrencyCode!.ToUpperInvariant() : null;
+        if (ValidPrice(request.PriceAmount, request.CurrencyCode))
+        {
+            plan.PriceAmount = request.PriceAmount;
+            plan.CurrencyCode = request.CurrencyCode!.ToUpperInvariant();
+        }
         db.AuditEvents.Add(NewAudit(principal, "plan.pricing.updated", "course_plan", plan.Id));
         await db.SaveChangesAsync(cancellationToken);
         return Results.Ok(new { plan.Id, plan.IsActive, plan.PriceAmount, plan.CurrencyCode });
@@ -299,7 +305,7 @@ public static class CommerceEndpoints
         if (studentId is null) return Results.Unauthorized();
         var order = await db.PurchaseOrders.SingleOrDefaultAsync(x => x.Id == orderId && x.StudentId == studentId.Value, cancellationToken);
         if (order is null) return Results.NotFound();
-        if (order.Status is not ("pending_payment" or "rejected"))
+        if (order.Status is not ("pending_payment" or "rejected" or "awaiting_evidence"))
             return Results.Conflict(new { message = "لا يمكن إرسال إثبات دفع لهذا الطلب في حالته الحالية." });
         if (string.IsNullOrWhiteSpace(request.MethodCode)) return Results.BadRequest(new { message = "طريقة الدفع مطلوبة." });
         var method = request.MethodCode.ToLowerInvariant();
@@ -308,13 +314,24 @@ public static class CommerceEndpoints
         if (string.IsNullOrWhiteSpace(request.TransferReference))
             return Results.ValidationProblem(new Dictionary<string, string[]> { ["transferReference"] = ["رقم أو مرجع التحويل مطلوب."] });
 
-        var submission = new PaymentSubmission
+        var submission = await db.PaymentSubmissions
+            .Where(x => x.OrderId == orderId && x.Status == "awaiting_evidence" && x.EvidenceFileId == null)
+            .OrderByDescending(x => x.CreatedAt).FirstOrDefaultAsync(cancellationToken);
+        if (submission is null)
         {
-            Id = Guid.NewGuid(), OrderId = orderId, MethodCode = method,
-            TransferReference = request.TransferReference.Trim(), Status = "awaiting_evidence"
-        };
-        db.PaymentSubmissions.Add(submission);
-        db.AuditEvents.Add(NewAudit(principal, "payment_submission.created", "payment_submission", submission.Id));
+            submission = new PaymentSubmission
+            {
+                Id = Guid.NewGuid(), OrderId = orderId, MethodCode = method,
+                TransferReference = request.TransferReference.Trim(), Status = "awaiting_evidence"
+            };
+            db.PaymentSubmissions.Add(submission);
+            db.AuditEvents.Add(NewAudit(principal, "payment_submission.created", "payment_submission", submission.Id));
+        }
+        else
+        {
+            submission.MethodCode = method;
+            submission.TransferReference = request.TransferReference.Trim();
+        }
         order.Status = "awaiting_evidence";
         order.UpdatedAt = DateTimeOffset.UtcNow;
         await db.SaveChangesAsync(cancellationToken);
