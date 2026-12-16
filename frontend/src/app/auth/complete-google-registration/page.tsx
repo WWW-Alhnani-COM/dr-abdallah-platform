@@ -6,7 +6,8 @@ import { completeGoogleRegistration } from "@/lib/api";
 import { AeLogo } from "@/components/brand/ae-logo";
 import {useLanguage} from "@/components/i18n/language-provider";
 
-export default function CompleteGoogleRegistrationPage() {\n  const {language}=useLanguage();const en=language==="en";
+export default function CompleteGoogleRegistrationPage() {
+  const {language}=useLanguage();const en=language==="en";
   const [gradeCode, setGradeCode] = useState("grade-1");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
