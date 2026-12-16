@@ -3,6 +3,7 @@
 import { FormEvent, useEffect, useState } from "react";
 import Link from "next/link";
 import { AdminCourseLessons } from "@/components/admin/admin-course-lessons";
+import { AdminCoursePricing } from "@/components/admin/admin-course-pricing";
 import {
   AdminCourse, Grade, createAdminCourse, getAdminCourses, getGrades, publishAdminCourse,
 } from "@/lib/api";
@@ -73,7 +74,7 @@ export default function DoctorAdminPage() {
       <header className="doctor-admin-header">
         <Link href="/" className="doctor-admin-brand"><img src="/ae-horizontal.svg" alt="منصة الدكتور عبدالله" /></Link>
         <div><span dir="ltr">DOCTOR CONTROL CENTER</span><h1>إدارة المحتوى التعليمي</h1><p>إنشاء الكورسات وإدارة حالة النشر.</p></div>
-        <Link href="/student" className="secondary-button">منطقة الطالب</Link>
+        <nav className="doctor-admin-header-links"><Link href="/admin/payments" className="secondary-button">مراجعة المدفوعات</Link><Link href="/admin/plans" className="secondary-button">خطط الاشتراك</Link><Link href="/student" className="secondary-button">منطقة الطالب</Link></nav>
       </header>
       <div className="doctor-admin-content">
         {loading ? <p>جارٍ تحميل بيانات الإدارة...</p> : null}
@@ -99,6 +100,7 @@ export default function DoctorAdminPage() {
                 <div><h3>{course.titleAr}</h3><p dir="ltr">{course.slug} · {course.lessonCount ?? 0} دروس</p></div>
                 <span className={course.status === "published" ? "is-published" : "is-draft"}>{course.status === "published" ? "منشور" : course.status === "archived" ? "مؤرشف" : "مسودة"}</span>
                 {course.status === "draft" ? <button type="button" onClick={() => publish(course.id)}>نشر</button> : null}
+                <AdminCoursePricing courseId={course.id} isPurchasable={course.isPurchasable} priceAmount={course.priceAmount} currencyCode={course.currencyCode} onSaved={() => void load()} />
                 <AdminCourseLessons courseId={course.id} />
               </article>
             ))}
