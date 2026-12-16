@@ -35,6 +35,7 @@ public static class CommerceEndpoints
             .RequireAuthorization(policy => policy.RequireRole("Student"));
         student.MapGet("/payment-methods", GetEnabledPaymentMethodsAsync);
         student.MapGet("/plans", GetStudentPlansAsync);
+        student.MapGet("/purchasable-courses", GetPurchasableCoursesAsync);
         student.MapPost("/orders/course/{courseId:guid}", CreateCourseOrderAsync);
         student.MapPost("/orders/plan/{planId:guid}", CreatePlanOrderAsync);
         student.MapGet("/orders", GetStudentOrdersAsync);
@@ -45,7 +46,7 @@ public static class CommerceEndpoints
     }
 
     private static async Task<IResult> SetCoursePricingAsync(
-        Guid courseId, CoursePricingRequest request, AppDbContext db, CancellationToken cancellationToken)
+        Guid courseId, CoursePricingRequest request, ClaimsPrincipal principal, AppDbContext db, CancellationToken cancellationToken)
     {
         var course = await db.Courses.SingleOrDefaultAsync(x => x.Id == courseId, cancellationToken);
         if (course is null) return Results.NotFound();
@@ -55,12 +56,13 @@ public static class CommerceEndpoints
         course.PriceAmount = request.IsPurchasable ? request.PriceAmount : null;
         course.CurrencyCode = request.IsPurchasable ? request.CurrencyCode!.ToUpperInvariant() : null;
         course.UpdatedAt = DateTimeOffset.UtcNow;
+        db.AuditEvents.Add(NewAudit(principal, "course.pricing.updated", "course", course.Id));
         await db.SaveChangesAsync(cancellationToken);
         return Results.Ok(new { course.Id, course.IsPurchasable, course.PriceAmount, course.CurrencyCode });
     }
 
     private static async Task<IResult> SetPlanPricingAsync(
-        Guid planId, PlanPricingRequest request, AppDbContext db, CancellationToken cancellationToken)
+        Guid planId, PlanPricingRequest request, ClaimsPrincipal principal, AppDbContext db, CancellationToken cancellationToken)
     {
         var plan = await db.CoursePlans.SingleOrDefaultAsync(x => x.Id == planId, cancellationToken);
         if (plan is null) return Results.NotFound();
@@ -69,6 +71,7 @@ public static class CommerceEndpoints
         plan.IsActive = request.IsActive;
         plan.PriceAmount = request.IsActive ? request.PriceAmount : null;
         plan.CurrencyCode = request.IsActive ? request.CurrencyCode!.ToUpperInvariant() : null;
+        db.AuditEvents.Add(NewAudit(principal, "plan.pricing.updated", "course_plan", plan.Id));
         await db.SaveChangesAsync(cancellationToken);
         return Results.Ok(new { plan.Id, plan.IsActive, plan.PriceAmount, plan.CurrencyCode });
     }
@@ -86,7 +89,7 @@ public static class CommerceEndpoints
     }
 
     private static async Task<IResult> CreatePlanAsync(
-        PlanWriteRequest request, AppDbContext db, CancellationToken cancellationToken)
+        PlanWriteRequest request, ClaimsPrincipal principal, AppDbContext db, CancellationToken cancellationToken)
     {
         if (string.IsNullOrWhiteSpace(request.PlanCode) || string.IsNullOrWhiteSpace(request.NameAr) ||
             string.IsNullOrWhiteSpace(request.NameEn) || request.DurationMonths is not (1 or 12) ||
@@ -108,12 +111,13 @@ public static class CommerceEndpoints
         };
         db.CoursePlans.Add(plan);
         db.CoursePlanCourses.AddRange(courseIds.Select(courseId => new CoursePlanCourse { CoursePlanId = plan.Id, CourseId = courseId }));
+        db.AuditEvents.Add(NewAudit(principal, "plan.created", "course_plan", plan.Id));
         await db.SaveChangesAsync(cancellationToken);
         return Results.Created($"/api/v1/admin/plans/{plan.Id}", new { plan.Id, plan.PlanCode, plan.DurationMonths, plan.PriceAmount, plan.CurrencyCode });
     }
 
     private static async Task<IResult> SetPlanCoursesAsync(
-        Guid planId, PlanCoursesRequest request, AppDbContext db, CancellationToken cancellationToken)
+        Guid planId, PlanCoursesRequest request, ClaimsPrincipal principal, AppDbContext db, CancellationToken cancellationToken)
     {
         var plan = await db.CoursePlans.SingleOrDefaultAsync(x => x.Id == planId, cancellationToken);
         if (plan is null) return Results.NotFound();
@@ -124,12 +128,13 @@ public static class CommerceEndpoints
         var existing = db.CoursePlanCourses.Where(x => x.CoursePlanId == planId);
         await existing.ExecuteDeleteAsync(cancellationToken);
         db.CoursePlanCourses.AddRange(ids.Select(id => new CoursePlanCourse { CoursePlanId = planId, CourseId = id }));
+        db.AuditEvents.Add(NewAudit(principal, "plan.courses.updated", "course_plan", planId));
         await db.SaveChangesAsync(cancellationToken);
         return Results.Ok(new { planId, courseIds = ids });
     }
 
     private static async Task<IResult> ConfigurePaymentMethodAsync(
-        string methodCode, PaymentMethodSettingRequest request, AppDbContext db, CancellationToken cancellationToken)
+        string methodCode, PaymentMethodSettingRequest request, ClaimsPrincipal principal, AppDbContext db, CancellationToken cancellationToken)
     {
         methodCode = methodCode.ToLowerInvariant();
         if (methodCode is not ("instapay" or "vodafone_cash")) return Results.NotFound();
@@ -151,6 +156,7 @@ public static class CommerceEndpoints
         setting.InstructionsEn = request.InstructionsEn;
         setting.IsEnabled = request.IsEnabled;
         setting.UpdatedAt = DateTimeOffset.UtcNow;
+        db.AuditEvents.Add(NewAudit(principal, "payment_method.configured", "payment_method", setting.Id));
         await db.SaveChangesAsync(cancellationToken);
         return Results.Ok(new { setting.MethodCode, setting.DisplayNameAr, setting.DisplayNameEn, setting.IsEnabled });
     }
@@ -171,6 +177,16 @@ public static class CommerceEndpoints
                 x.AccountIdentifier, x.InstructionsAr, x.InstructionsEn
             }).ToListAsync(cancellationToken);
         return Results.Ok(methods);
+    }
+
+    private static async Task<IResult> GetPurchasableCoursesAsync(AppDbContext db, CancellationToken cancellationToken)
+    {
+        var courses = await db.Courses.AsNoTracking()
+            .Where(x => x.Status == "published" && x.IsPurchasable && x.PriceAmount != null && x.CurrencyCode != null)
+            .OrderBy(x => x.TitleAr)
+            .Select(x => new { x.Id, x.Slug, x.TitleAr, x.TitleEn, x.DescriptionAr, x.DescriptionEn, x.GradeId, x.PriceAmount, x.CurrencyCode })
+            .ToListAsync(cancellationToken);
+        return Results.Ok(courses);
     }
 
     private static async Task<IResult> GetStudentPlansAsync(AppDbContext db, CancellationToken cancellationToken)
@@ -211,6 +227,7 @@ public static class CommerceEndpoints
             Amount = course.PriceAmount!.Value, CurrencyCode = course.CurrencyCode!, Status = "pending_payment"
         };
         db.PurchaseOrders.Add(order);
+        db.AuditEvents.Add(NewAudit(principal, "purchase_order.created", "purchase_order", order.Id));
         await db.SaveChangesAsync(cancellationToken);
         return Results.Created($"/api/v1/student/orders/{order.Id}", new { order.Id, order.ItemType, order.ItemId, order.Amount, order.CurrencyCode, order.Status });
     }
@@ -297,6 +314,7 @@ public static class CommerceEndpoints
             TransferReference = request.TransferReference.Trim(), Status = "awaiting_evidence"
         };
         db.PaymentSubmissions.Add(submission);
+        db.AuditEvents.Add(NewAudit(principal, "payment_submission.created", "payment_submission", submission.Id));
         order.Status = "awaiting_evidence";
         order.UpdatedAt = DateTimeOffset.UtcNow;
         await db.SaveChangesAsync(cancellationToken);
@@ -346,6 +364,7 @@ public static class CommerceEndpoints
             });
         }
         submission.EvidenceFileId = file.Id;
+        db.AuditEvents.Add(NewAudit(principal, "payment_evidence.uploaded", "payment_submission", submission.Id));
         submission.Status = "pending_review";
         submission.Order.Status = "pending_review";
         submission.Order.UpdatedAt = DateTimeOffset.UtcNow;
@@ -491,6 +510,13 @@ public static class CommerceEndpoints
         await db.SaveChangesAsync(cancellationToken);
         return Results.Ok(new { submission.Id, submission.Status, submission.DoctorNote });
     }
+
+    private static AuditEvent NewAudit(ClaimsPrincipal principal, string action, string entityType, Guid entityId) =>
+        new()
+        {
+            Id = Guid.NewGuid(), ActorUserId = GetUserId(principal),
+            Action = action, EntityType = entityType, EntityId = entityId
+        };
 
     private static bool ValidPrice(decimal? amount, string? currency) =>
         amount is > 0 && currency is { Length: 3 } && currency.All(c => c is >= 'A' and <= 'Z');
