@@ -87,7 +87,7 @@ export function VideoUploadPanel({ lessonId, activeVideoAssetId, videoStatus, vi
     <div className="doctor-video-upload">
       <div className="doctor-video-upload-heading">
         <strong>فيديو الدرس</strong>
-        <span>{activeVideoAssetId ? `الإصدار المنشور ${videoVersion ?? ""}` : "لا يوجد فيديو منشور"}</span>
+        <span>{activeVideoAssetId ? `الإصدار المنشور ${videoVersion ?? ""}` : videoStatus ? `حالة الفيديو: ${videoStatus}` : "لا يوجد فيديو منشور"}</span>
       </div>
       <label className="doctor-video-file">
         <span>اختر ملف فيديو جديداً</span>
