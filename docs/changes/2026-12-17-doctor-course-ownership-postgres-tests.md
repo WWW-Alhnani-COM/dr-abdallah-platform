@@ -21,12 +21,12 @@ The new `DrAbdallah.IntegrationTests` project runs against a real PostgreSQL 17 
 - Owner can list and publish homework for an owned course.
 - A different Doctor cannot access another Doctor's course, assignments, or student submissions.
 - Unassigned courses fail closed.
-- Migration 008 can be rolled back to migration 007 and applied again.
-- The migration's single-Doctor legacy-course backfill behavior.
+- Migration 008 is applied by the API startup against PostgreSQL; the test verifies the applied migration and persisted owner IDs for owned, foreign-owned, and unassigned courses.
 
 CI now includes a separate `PostgreSQL integration tests` job in addition to frontend lint/build and backend build/container validation.
 
 ## Validation and release boundary
 
 - The integration test run must pass on the latest PR head before approval.
+- Migration rollback testing and an end-to-end fixture for the single-Doctor legacy backfill remain additional coverage; the current PostgreSQL test validates migration application and the resulting schema/data.
 - No production migration, merge, or deployment is performed by this change.
