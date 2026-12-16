@@ -8,7 +8,8 @@ import { createSupportTicket, getMySupportTicket, getMySupportTickets, getSuppor
 const statusLabel: Record<string,string> = { new:"جديدة", under_review:"قيد المراجعة", awaiting_student:"بانتظار ردك", replied:"تم الرد", closed:"مغلقة" };
 const categories = [{value:"general",label:"استفسار عام"},{value:"technical",label:"مشكلة تقنية"},{value:"payment",label:"المدفوعات"},{value:"course",label:"الكورسات والدروس"},{value:"account",label:"الحساب"}];
 
-export default function StudentSupportPage() {\n const {language}=useLanguage();const en=language==="en";
+export default function StudentSupportPage() {
+ const {language}=useLanguage();const en=language==="en";
  const [data,setData]=useState<SupportTicketPage|null>(null),[selected,setSelected]=useState<SupportTicket|null>(null);
  const [subject,setSubject]=useState(""),[category,setCategory]=useState("general"),[body,setBody]=useState(""),[reply,setReply]=useState("");
  const [file,setFile]=useState<File|null>(null),[busy,setBusy]=useState(false),[error,setError]=useState(""),[showCreate,setShowCreate]=useState(false);
