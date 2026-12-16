@@ -183,12 +183,20 @@ public sealed class DoctorCourseOwnershipPostgresTests : IClassFixture<PostgresA
         purchasedCourse.Status = "published";
         var replacementCourse = await db.Courses.SingleAsync(x => x.Id == data.UnassignedCourseId);
         replacementCourse.Status = "published";
-        db.PaymentMethodSettings.Add(new PaymentMethodSetting
+        var paymentMethod = await db.PaymentMethodSettings.SingleOrDefaultAsync(x => x.MethodCode == "instapay");
+        if (paymentMethod is null)
         {
-            Id = Guid.NewGuid(), MethodCode = "instapay",
-            DisplayNameAr = "إنستاباي", DisplayNameEn = "InstaPay",
-            AccountIdentifier = "integration-test-account", IsEnabled = true
-        });
+            db.PaymentMethodSettings.Add(new PaymentMethodSetting
+            {
+                Id = Guid.NewGuid(), MethodCode = "instapay",
+                DisplayNameAr = "إنستاباي", DisplayNameEn = "InstaPay",
+                AccountIdentifier = "integration-test-account", IsEnabled = true
+            });
+        }
+        else
+        {
+            paymentMethod.IsEnabled = true;
+        }
         await db.SaveChangesAsync();
 
         using var doctor = _factory.CreateClient();
