@@ -67,7 +67,7 @@ export default function StudentSectionPage() {
           lesson.id === lessonId ? { ...lesson, isCompleted: true } : lesson),
       })));
     } catch (cause) {
-      setError((cause as { message?: string }).message || "{en?"Unable to update lesson progress.":"تعذر تحديث تقدم الدرس."}");
+      setError((cause as { message?: string }).message || (en ? "Unable to update lesson progress." : "تعذر تحديث تقدم الدرس."));
     } finally {
       setActionId(null);
     }
