@@ -44,6 +44,7 @@ public sealed class NotificationPushWorker(IServiceScopeFactory scopes, IConfigu
                 .ExecuteUpdateAsync(s => s.SetProperty(x => x.PushStatus, "processing")
                     .SetProperty(x => x.PushNextAttemptAt, now.AddMinutes(5)), ct);
             if (claimed == 0) continue;
+            db.Entry(notification).Property(x => x.PushStatus).OriginalValue = "processing";
             var subscriptions = await db.PushSubscriptions.Where(x => x.UserId == notification.UserId && x.RevokedAt == null).ToListAsync(ct);
             if (subscriptions.Count == 0)
             {
