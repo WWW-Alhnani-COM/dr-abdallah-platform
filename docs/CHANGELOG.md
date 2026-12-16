@@ -120,3 +120,11 @@ This file records user-visible and operationally significant repository changes.
 - Added 1-month/12-month plan lifecycle and entitlement end dates.
 - Added private file BYTEA storage for payment evidence, reusable for future homework/support/avatar attachments.
 - Refunds, cancellations, auto-renewal, grace periods, payment notifications, and object-storage migration remain outstanding.
+
+## 2026-12-16 — Manual course payments and subscription entitlements
+- Added configurable course and plan prices with explicit ISO-style three-letter currency codes; no prices/currency are seeded.
+- Added doctor-configured InstaPay and Vodafone Cash methods, student purchase orders, transfer references and private payment proof uploads.
+- Added doctor payment review queue with evidence viewer, approve/reject notes and audit events.
+- Approval atomically creates course entitlements or a subscription and per-course entitlements; no access is granted before approval.
+- Added 1-month and 12-month plan authoring and student order/subscription history.
+- Private payment evidence uses chunked PostgreSQL BYTEA storage; object storage, malware scanning, retention and restore validation remain open.
