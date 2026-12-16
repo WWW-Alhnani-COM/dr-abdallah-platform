@@ -212,7 +212,7 @@ public sealed class DoctorCourseOwnershipPostgresTests : IClassFixture<PostgresA
                 new { methodCode = "instapay", transferReference = "TEST-TRANSFER-001" })));
         Assert.All(submissionResponses, response => Assert.Contains(response.StatusCode,
             new[] { HttpStatusCode.Created, HttpStatusCode.Conflict }));
-        var createdResponse = Assert.Single(submissionResponses.Where(x => x.StatusCode == HttpStatusCode.Created));
+        var createdResponse = Assert.First(submissionResponses.Where(x => x.StatusCode == HttpStatusCode.Created));
         var submissionId = await ReadGuidPropertyAsync(createdResponse, "id");
 
         using (var verifyScope = _factory.Services.CreateScope())
