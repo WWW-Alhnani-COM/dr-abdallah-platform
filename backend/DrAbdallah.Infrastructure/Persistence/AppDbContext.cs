@@ -160,6 +160,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
             entity.Property(x => x.EndsAt).HasColumnName("ends_at");
             entity.Property(x => x.CreatedAt).HasColumnName("created_at");
             entity.HasIndex(x => new { x.StudentId, x.CourseId, x.Status });
+            entity.HasIndex(x => new { x.StudentId, x.CourseId, x.SourceType, x.SourceReferenceId }).IsUnique().HasFilter("\"source_reference_id\" IS NOT NULL");
             entity.HasOne<ApplicationUser>().WithMany().HasForeignKey(x => x.StudentId).OnDelete(DeleteBehavior.Cascade);
             entity.HasOne<Course>().WithMany().HasForeignKey(x => x.CourseId).OnDelete(DeleteBehavior.Cascade);
         });
