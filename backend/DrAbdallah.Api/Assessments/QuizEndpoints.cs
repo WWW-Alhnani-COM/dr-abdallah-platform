@@ -37,23 +37,28 @@ public static class QuizEndpoints
         return endpoints;
     }
 
-    private static async Task<IResult> GetDoctorQuizzesAsync(Guid courseId, AppDbContext db, CancellationToken ct)
+    private static async Task<IResult> GetDoctorQuizzesAsync(
+        Guid courseId, AppDbContext db, CancellationToken ct, int page = 1, int pageSize = 20)
     {
-        var quizzes = await db.Quizzes.AsNoTracking().Where(x => x.CourseId == courseId)
-            .OrderByDescending(x => x.CreatedAt)
+        page = Math.Max(1, page);
+        pageSize = Math.Clamp(pageSize, 1, 100);
+        var query = db.Quizzes.AsNoTracking().Where(x => x.CourseId == courseId);
+        var totalCount = await query.CountAsync(ct);
+        var quizzes = await query.OrderByDescending(x => x.CreatedAt).ThenBy(x => x.Id)
+            .Skip((page - 1) * pageSize).Take(pageSize)
             .Select(x => new
             {
                 x.Id, x.TitleAr, x.TitleEn, x.IsPublished, x.StartsAt, x.EndsAt,
                 x.TimeLimitMinutes, x.AttemptLimit, x.PassingScorePercent,
                 x.RandomizeQuestions, x.RevealAnswersAfterSubmission, x.ShowResultsImmediately,
                 x.ResultsReleasedAt,
-                QuestionCount = db.QuizQuestions.Count(q => q.QuizId == x.Id),
-                AttemptCount = db.QuizAttempts.Count(a => a.QuizId == x.Id)
+                QuestionCount = db.QuizQuestions.Count(question => question.QuizId == x.Id),
+                AttemptCount = db.QuizAttempts.Count(attempt => attempt.QuizId == x.Id)
             }).ToListAsync(ct);
-        return Results.Ok(quizzes);
+        return Results.Ok(Page(quizzes, totalCount, page, pageSize));
     }
 
-    private static async Task<IResult> CreateQuizAsync(
+        private static async Task<IResult> CreateQuizAsync(
         Guid courseId, QuizWriteRequest request, ClaimsPrincipal principal,
         AppDbContext db, CancellationToken ct)
     {
@@ -167,20 +172,26 @@ public static class QuizEndpoints
         return Results.Ok(new { quiz.Id, quiz.ResultsReleasedAt });
     }
 
-    private static async Task<IResult> GetQuizAttemptsAsync(Guid quizId, AppDbContext db, CancellationToken ct)
+    private static async Task<IResult> GetQuizAttemptsAsync(
+        Guid quizId, AppDbContext db, CancellationToken ct, int page = 1, int pageSize = 20)
     {
-        var attempts = await db.QuizAttempts.AsNoTracking().Where(x => x.QuizId == quizId)
-            .OrderByDescending(x => x.SubmittedAt)
+        page = Math.Max(1, page);
+        pageSize = Math.Clamp(pageSize, 1, 100);
+        var query = db.QuizAttempts.AsNoTracking().Where(x => x.QuizId == quizId);
+        var totalCount = await query.CountAsync(ct);
+        var attempts = await query.OrderByDescending(x => x.SubmittedAt).ThenByDescending(x => x.Id)
+            .Skip((page - 1) * pageSize).Take(pageSize)
             .Select(x => new
             {
                 x.Id, x.StudentId, x.AttemptNumber, x.Status, x.StartedAt, x.SubmittedAt,
                 x.Score, x.MaxScore, x.IsPassed,
-                StudentName = db.StudentProfiles.Where(p => p.UserId == x.StudentId).Select(p => p.FullName).FirstOrDefault()
+                StudentName = db.StudentProfiles.Where(profile => profile.UserId == x.StudentId)
+                    .Select(profile => profile.FullName).FirstOrDefault()
             }).ToListAsync(ct);
-        return Results.Ok(attempts);
+        return Results.Ok(Page(attempts, totalCount, page, pageSize));
     }
 
-    private static async Task<IResult> GradeManualAnswerAsync(
+        private static async Task<IResult> GradeManualAnswerAsync(
         Guid attemptId, Guid attemptQuestionId, ManualAnswerGradeRequest request,
         ClaimsPrincipal principal, AppDbContext db, CancellationToken ct)
     {
@@ -230,29 +241,38 @@ public static class QuizEndpoints
     }
 
     private static async Task<IResult> GetStudentQuizzesAsync(
-        Guid courseId, ClaimsPrincipal principal, AppDbContext db, CancellationToken ct)
+        Guid courseId, ClaimsPrincipal principal, AppDbContext db, CancellationToken ct,
+        int page = 1, int pageSize = 20)
     {
         var studentId = GetUserId(principal);
         if (studentId is null) return Results.Unauthorized();
         if (!await HasCourseAccessAsync(db, studentId.Value, courseId, ct)) return Results.Forbid();
+        page = Math.Max(1, page);
+        pageSize = Math.Clamp(pageSize, 1, 100);
         var now = DateTimeOffset.UtcNow;
-        var quizzes = await db.Quizzes.AsNoTracking()
+        var query = db.Quizzes.AsNoTracking()
             .Where(x => x.CourseId == courseId && x.IsPublished &&
-                (x.StartsAt == null || x.StartsAt <= now) && (x.EndsAt == null || x.EndsAt > now))
-            .OrderBy(x => x.CreatedAt)
+                (x.StartsAt == null || x.StartsAt <= now) && (x.EndsAt == null || x.EndsAt > now));
+        var totalCount = await query.CountAsync(ct);
+        var quizzes = await query.OrderBy(x => x.CreatedAt).ThenBy(x => x.Id)
+            .Skip((page - 1) * pageSize).Take(pageSize)
             .Select(x => new
             {
                 x.Id, x.TitleAr, x.TitleEn, x.DescriptionAr, x.DescriptionEn,
                 x.TimeLimitMinutes, x.AttemptLimit, x.PassingScorePercent,
-                QuestionCount = db.QuizQuestions.Count(q => q.QuizId == x.Id),
-                AttemptsUsed = db.QuizAttempts.Count(a => a.QuizId == x.Id && a.StudentId == studentId.Value),
-                LatestAttempt = db.QuizAttempts.Where(a => a.QuizId == x.Id && a.StudentId == studentId.Value)
-                    .OrderByDescending(a => a.AttemptNumber).Select(a => new { a.Id, a.Status, a.Score, a.IsPassed }).FirstOrDefault()
+                QuestionCount = db.QuizQuestions.Count(question => question.QuizId == x.Id),
+                AttemptsUsed = db.QuizAttempts.Count(attempt =>
+                    attempt.QuizId == x.Id && attempt.StudentId == studentId.Value),
+                LatestAttempt = db.QuizAttempts
+                    .Where(attempt => attempt.QuizId == x.Id && attempt.StudentId == studentId.Value)
+                    .OrderByDescending(attempt => attempt.AttemptNumber)
+                    .Select(attempt => new { attempt.Id, attempt.Status, attempt.Score, attempt.IsPassed })
+                    .FirstOrDefault()
             }).ToListAsync(ct);
-        return Results.Ok(quizzes);
+        return Results.Ok(Page(quizzes, totalCount, page, pageSize));
     }
 
-    private static async Task<IResult> StartAttemptAsync(
+        private static async Task<IResult> StartAttemptAsync(
         Guid quizId, ClaimsPrincipal principal, AppDbContext db, CancellationToken ct)
     {
         var studentId = GetUserId(principal);
@@ -331,6 +351,16 @@ public static class QuizEndpoints
             });
         }
     }
+
+    private static object Page<T>(IReadOnlyCollection<T> items, int totalCount, int page, int pageSize) =>
+        new
+        {
+            items,
+            totalCount,
+            page,
+            pageSize,
+            totalPages = (int)Math.Ceiling(totalCount / (double)pageSize)
+        };
 
     private static bool IsDatabaseConcurrencyConflict(Exception exception)
     {
