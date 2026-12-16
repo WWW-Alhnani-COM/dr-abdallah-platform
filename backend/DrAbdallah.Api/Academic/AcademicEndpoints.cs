@@ -1,5 +1,4 @@
 using System.Security.Claims;
-using System.Text.Json;
 using DrAbdallah.Domain.Academic;
 using DrAbdallah.Domain.Auditing;
 using DrAbdallah.Domain.Students;
@@ -50,7 +49,7 @@ public static class AcademicEndpoints
             return course is null ? Results.NotFound() : Results.Ok(course);
         });
 
-        var student = endpoints.MapGroup("/api/v1/student").WithTags("Student learning").RequireAuthorization();
+        var student = endpoints.MapGroup("/api/v1/student").WithTags("Student learning").RequireAuthorization(policy => policy.RequireRole("Student"));
         student.MapGet("/dashboard", async (ClaimsPrincipal principal, AppDbContext db) =>
         {
             var studentId = GetUserId(principal);
