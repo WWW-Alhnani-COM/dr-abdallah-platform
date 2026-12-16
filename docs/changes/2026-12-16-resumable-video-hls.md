@@ -13,6 +13,7 @@
 - Student playback endpoints require Student role and verify the active course entitlement before returning master playlists, rendition playlists, or segments.
 - Doctor interface supports selecting a file, uploading/resuming chunks, checking processing state, and publishing the ready version.
 - Student interface uses Hls.js for adaptive playback and exposes manual quality selection.
+- Playback heartbeat endpoint records server-timed position advancement, requires current course entitlement, caps implausible progress jumps, and marks completion after the configurable `Learning:VideoCompletionThresholdPercent` (default 80%). The explicit manual-completion route refuses to complete lessons that have an active video.
 
 ## API
 - `POST /api/v1/admin/lessons/{lessonId}/videos/uploads`
@@ -39,6 +40,7 @@ The source, renditions, and segments are chunked; manifests are stored as text m
 - Each HLS segment is currently loaded into memory during processing and reassembled into memory during playback. Segment size is bounded by HLS segment duration in typical media but requires measurement; a streaming database-backed response should replace this before high concurrency.
 - Four fixed-height outputs are generated; source aspect ratio and source resolution normalization need media fixture tests. A source lower than target height may be upscaled.
 - There is no automated upload-session expiry/abandoned-chunk cleanup yet.
+- Playback heartbeats are an anti-abuse signal, not cryptographic proof of human attention; a determined client can still manipulate browser playback events.
 - A failed job is visible as failed but does not yet have a doctor retry endpoint.
 - No claim is made that screen capture or external recording can be prevented.
 - The PostgreSQL media design increases database storage, backup, restore, and replication requirements. It must pass representative capacity and restore tests before production use.
