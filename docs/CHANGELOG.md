@@ -91,3 +91,13 @@ This file records user-visible and operationally significant repository changes.
 - Connected the student course list and dashboard enrolled-course panel to live API data; added a doctor course creation/publication screen.
 - No course, price, payment, entitlement, or student data was fabricated. No entitlement is granted by this change.
 - Video, PDF/object storage, payment review, quizzes, homework, notifications, support, achievements, leaderboard, and reporting remain outstanding.
+
+## 2026-12-16 — Resumable video and HLS pipeline foundation
+- Added resumable video upload sessions with chunk indexing, per-chunk SHA-256 validation, server-side whole-file digest verification, missing-chunk status, and idempotent repeated chunk upload.
+- Added PostgreSQL BYTEA chunk storage for original video assets, generated HLS segments, rendition metadata, manifests, and durable processing jobs.
+- Added FFmpeg background processing for 360p, 480p, 720p, and 1080p HLS renditions.
+- Added doctor-only upload/status/publish/rollback routes and student-only entitlement-checked master playlist, rendition playlist, and segment routes.
+- Added doctor course/lesson management UI with resumable upload controls and student HLS.js playback with manual quality selection.
+- Added FFmpeg to the runtime Docker image.
+- Previous published media versions remain stored when a new version is published.
+- Production migration, capacity benchmark, large-file load test, real FFmpeg end-to-end test, and Render deployment remain pending.
