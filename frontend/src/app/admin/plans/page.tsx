@@ -2,12 +2,13 @@
 
 import { FormEvent, useEffect, useState } from "react";
 import Link from "next/link";
+import {useLanguage} from "@/components/i18n/language-provider";
 import {
   AdminCourse, AdminPlan, createAdminPlan, getAdminCourses, getAdminPlans,
   updateAdminPlan, setAdminPlanPricing,
 } from "@/lib/api";
 
-export default function AdminPlansPage() {
+export default function AdminPlansPage() {\n  const {language}=useLanguage();const en=language==="en";
   const [courses, setCourses] = useState<AdminCourse[]>([]);
   const [plans, setPlans] = useState<AdminPlan[]>([]);
   const [planCode, setPlanCode] = useState("");
@@ -105,11 +106,11 @@ export default function AdminPlansPage() {
 
 
   return (
-    <main className="doctor-admin" dir="rtl">
+    <main className="doctor-admin" dir={en?"ltr":"rtl"}>
       <header className="doctor-admin-header">
         <Link href="/" className="doctor-admin-brand"><img src="/ae-horizontal.svg" alt="منصة الدكتور عبدالله" /></Link>
-        <div><span dir="ltr">SUBSCRIPTION PLANS</span><h1>خطط الاشتراك</h1><p>إعداد الخطط الشهرية والسنوية وأسعارها والكورسات المشمولة.</p></div>
-        <Link href="/admin" className="secondary-button">لوحة الدكتور</Link>
+        <div><span dir="ltr">SUBSCRIPTION PLANS</span><h1>{en?"Subscription plans":"خطط الاشتراك"}</h1><p>إعداد الخطط الشهرية والسنوية وأسعارها والكورسات المشمولة.</p></div>
+        <Link href="/admin" className="secondary-button">{en?"Doctor dashboard":"لوحة الدكتور"}</Link>
       </header>
       <div className="doctor-admin-content">
         {error ? <p className="doctor-admin-alert" role="alert">{error}</p> : null}
@@ -120,7 +121,7 @@ export default function AdminPlansPage() {
             <label>رمز الخطة<input required value={planCode} onChange={(event) => setPlanCode(event.target.value)} dir="ltr" /></label>
             <label>اسم الخطة بالعربية<input required value={nameAr} onChange={(event) => setNameAr(event.target.value)} /></label>
             <label>Plan name<input required value={nameEn} onChange={(event) => setNameEn(event.target.value)} dir="ltr" /></label>
-            <label>المدة<select value={durationMonths} onChange={(event) => setDurationMonths(event.target.value)}><option value="1">شهر واحد</option><option value="12">12 شهراً</option></select></label>
+            <label>{en?"Duration":"المدة"}<select value={durationMonths} onChange={(event) => setDurationMonths(event.target.value)}><option value="1">{en?"One month":"شهر واحد"}</option><option value="12">{en?"12 months":"12 شهراً"}</option></select></label>
             <label>السعر<input required type="number" min="0.01" step="0.01" value={amount} onChange={(event) => setAmount(event.target.value)} /></label>
             <label>رمز العملة (3 أحرف)<input required minLength={3} maxLength={3} dir="ltr" value={currency} onChange={(event) => setCurrency(event.target.value.toUpperCase())} /></label>
             <label className="doctor-plan-course-picker">الكورسات المشمولة<select multiple required value={courseIds} onChange={(event) => setCourseIds(Array.from(event.target.selectedOptions, (option) => option.value))}>{courses.filter((course) => course.status === "published").map((course) => <option key={course.id} value={course.id}>{course.titleAr}</option>)}</select></label>
@@ -128,7 +129,7 @@ export default function AdminPlansPage() {
           </form>
         </section>
         <section className="doctor-admin-panel">
-          <div><span dir="ltr">CURRENT PLANS</span><h2>الخطط الحالية</h2></div>
+          <div><span dir="ltr">CURRENT PLANS</span><h2>{en?"Current plans":"الخطط الحالية"}</h2></div>
           <div className="doctor-plan-list">
             {plans.map((plan) => (
               <article key={plan.id}>
@@ -151,7 +152,7 @@ export default function AdminPlansPage() {
                     <label className="doctor-plan-active-toggle"><input type="checkbox" checked={editIsActive} onChange={(event) => setEditIsActive(event.target.checked)} /> الخطة متاحة للشراء</label>
                     <div className="doctor-plan-actions">
                       <button type="submit" disabled={busy || editCourseIds.length === 0}>{busy ? "جارٍ الحفظ..." : "حفظ التعديلات"}</button>
-                      <button type="button" className="secondary-button" disabled={busy} onClick={cancelEdit}>إلغاء</button>
+                      <button type="button" className="secondary-button" disabled={busy} onClick={cancelEdit}>{en?"Cancel":"إلغاء"}</button>
                     </div>
                   </form>
                 ) : null}
