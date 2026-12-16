@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { FormEvent, useState } from "react";
 import { beginGoogleSignIn, loginStudent, registerStudent } from "@/lib/api";
-import { AeLogo } from "@/components/brand/ae-logo";
+import { AeBrandMark } from "@/components/brand/ae-brand-mark";
 
 type AuthMode = "login" | "register";
 
@@ -45,7 +45,7 @@ export function AuthPanel({ mode }: { mode: AuthMode }) {
   return (
     <section className="auth-card" aria-labelledby="auth-title">
       <Link href="/" className="brand-mark" aria-label="Dr Abdallah - الرئيسية">
-        <AeLogo className="auth-brand-logo" variant="horizontal" />
+        <AeBrandMark variant="default" className="auth-brand-mark" />
       </Link>
       <p className="eyebrow">منصة تعليم اللغة الإنجليزية</p>
       <h1 id="auth-title">{isRegister ? "أنشئ حسابك الدراسي" : "مرحباً بعودتك"}</h1>
