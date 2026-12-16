@@ -230,13 +230,15 @@ public static class AccountEndpoints
         }
     }
 
-    private static async Task<IResult> GetAvatarAsync(ClaimsPrincipal principal, AppDbContext db,
+    private static async Task<IResult> GetAvatarAsync(ClaimsPrincipal principal, HttpContext http, AppDbContext db,
         UserManager<ApplicationUser> users, CancellationToken ct)
     {
         var user = await users.GetUserAsync(principal);
         if (user is null) return Results.Unauthorized();
         var avatar = await db.ProfileAvatars.AsNoTracking().SingleOrDefaultAsync(x => x.UserId == user.Id, ct);
         if (avatar is null) return Results.NotFound();
+        http.Response.Headers.CacheControl = "private, no-store";
+        http.Response.Headers.XContentTypeOptions = "nosniff";
         return Results.Bytes(avatar.Content, avatar.ContentType, enableRangeProcessing: false,
             lastModified: avatar.UpdatedAt, entityTag: new Microsoft.Net.Http.Headers.EntityTagHeaderValue("\"" +
             Convert.ToHexString(SHA256.HashData(avatar.Content)) + "\""));
