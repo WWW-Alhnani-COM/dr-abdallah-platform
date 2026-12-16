@@ -141,6 +141,7 @@ export type StudentCourse = CatalogCourse & {
     id: string; titleAr: string; titleEn: string;
     descriptionAr: string | null; descriptionEn: string | null;
     sortOrder: number; isCompleted: boolean; activeVideoAssetId: string | null;
+    resources: Array<{ id: string; titleAr: string; titleEn: string; descriptionAr: string | null; descriptionEn: string | null }>;
   }>;
 };
 export type StudentDashboardSummary = {
@@ -300,4 +301,42 @@ export function recordLessonPlaybackProgress(lessonId: string, positionSeconds: 
     method: "POST",
     body: JSON.stringify({ positionSeconds: Math.floor(positionSeconds), durationSeconds: Math.floor(durationSeconds) }),
   });
+}
+
+export type AdminLearningResource = {
+  id: string; titleAr: string; titleEn: string; descriptionAr: string | null;
+  descriptionEn: string | null; sortOrder: number; isPublished: boolean;
+  assetId: string | null; assetStatus: string | null; version: number | null;
+};
+export function getAdminLessonResources(lessonId: string) {
+  return apiRequest<AdminLearningResource[]>(`/api/v1/admin/lessons/${lessonId}/resources`);
+}
+export function createAdminLessonResource(lessonId: string, data: {
+  titleAr: string; titleEn: string; descriptionAr?: string; descriptionEn?: string; sortOrder: number;
+}) {
+  return apiRequest<{ id: string; titleAr: string; titleEn: string; isPublished: boolean; assetId: string | null }>(
+    `/api/v1/admin/lessons/${lessonId}/resources`, { method: "POST", body: JSON.stringify(data) },
+  );
+}
+export async function uploadLearningResourcePdf(resourceId: string, file: File) {
+  const csrf = await getCsrfToken();
+  const response = await fetch(`${API_BASE_URL}/api/v1/admin/resources/${resourceId}/content`, {
+    method: "PUT", credentials: "include", body: file,
+    headers: { "Content-Type": "application/pdf", "X-CSRF-TOKEN": csrf },
+  });
+  if (!response.ok) {
+    const payload = await response.json().catch(() => null);
+    throw new Error(payload?.message || "تعذر رفع ملف PDF.");
+  }
+  return response.json();
+}
+export function publishAdminLessonResource(resourceId: string) {
+  return apiRequest<{ id: string; isPublished: boolean }>(
+    `/api/v1/admin/resources/${resourceId}/publish`, { method: "POST" },
+  );
+}
+export function archiveAdminLessonResource(resourceId: string) {
+  return apiRequest<{ id: string; isPublished: boolean }>(
+    `/api/v1/admin/resources/${resourceId}/archive`, { method: "POST" },
+  );
 }
