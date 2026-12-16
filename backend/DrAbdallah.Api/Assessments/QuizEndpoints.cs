@@ -391,6 +391,13 @@ public static class QuizEndpoints
         if (attempt is null) return Results.NotFound();
         if (attempt.Status != "in_progress") return Results.Conflict(new { message = "تم تسليم هذه المحاولة مسبقاً." });
         if (!await HasCourseAccessAsync(db, studentId.Value, attempt.Quiz.CourseId, ct)) return Results.Forbid();
+        if (DateTimeOffset.UtcNow >= attempt.ExpiresAt)
+        {
+            attempt.Status = "expired";
+            attempt.SubmittedAt = DateTimeOffset.UtcNow;
+            await db.SaveChangesAsync(ct);
+            return Results.Conflict(new { message = "انتهى وقت الاختبار، ولم يعد بالإمكان تسليم الإجابات." });
+        }
 
         var questions = await db.QuizAttemptQuestions.Where(x => x.AttemptId == attemptId).ToListAsync(ct);
         var ids = questions.Select(x => x.Id).ToArray();
