@@ -260,6 +260,9 @@ public sealed class DoctorCourseOwnershipPostgresTests : IClassFixture<PostgresA
         {
             var verifyDb = verifyScope.ServiceProvider.GetRequiredService<AppDbContext>();
             var subscription = await verifyDb.StudentSubscriptions.SingleAsync(x => x.PurchaseOrderId == orderId);
+            var persistedOrder = await verifyDb.PurchaseOrders.SingleAsync(x => x.Id == orderId);
+            Assert.Equal(150m, persistedOrder.Amount);
+            Assert.Equal("YER", persistedOrder.CurrencyCode);
             Assert.Equal(subscription.StartsAt.AddMonths(1), subscription.EndsAt);
             Assert.Equal(1, await verifyDb.CourseEntitlements.CountAsync(x =>
                 x.StudentId == data.StudentId && x.CourseId == data.OtherCourseId &&
@@ -274,6 +277,12 @@ public sealed class DoctorCourseOwnershipPostgresTests : IClassFixture<PostgresA
         Assert.Equal("الخطة الأصلية", savedOrder.GetProperty("itemTitle").GetString());
         Assert.Equal("الخطة الأصلية", savedOrder.GetProperty("planSnapshot").GetProperty("nameAr").GetString());
 
+        var subscriptions = await student.GetFromJsonAsync<JsonElement[]>("/api/v1/student/subscriptions");
+        var savedSubscription = Assert.Single(subscriptions!, x =>
+            x.GetProperty("startsAt").GetDateTimeOffset() == savedOrder.GetProperty("createdAt").GetDateTimeOffset()
+            || x.GetProperty("planNameAr").GetString() == "الخطة الأصلية");
+        Assert.Equal("الخطة الأصلية", savedSubscription.GetProperty("planNameAr").GetString());
+        Assert.Equal("Original plan", savedSubscription.GetProperty("planNameEn").GetString());
     }
 
     [Fact]
