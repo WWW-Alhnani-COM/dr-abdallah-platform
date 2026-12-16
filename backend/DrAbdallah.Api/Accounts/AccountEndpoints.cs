@@ -87,7 +87,7 @@ public static class AccountEndpoints
         {
             Id = sessionId, UserId = userId,
             SessionKeyHash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(sessionId.ToString("D")))),
-            DeviceLabel = GetDeviceLabel(context.HttpContext.Request.Headers.UserAgent.ToString()),
+            DeviceLabel = GetDeviceLabel(context.HttpContext.Request.Headers["User-Agent"].ToString()),
             UserAgent = Limit(context.HttpContext.Request.Headers.UserAgent.ToString(), 500),
             CreatedAt = now, LastActivityAt = now, ExpiresAt = now.AddDays(30)
         });
