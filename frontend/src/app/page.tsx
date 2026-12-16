@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { AeBrandMark } from "@/components/brand/ae-brand-mark";
+import { StudentAccountMenu } from "@/components/student/student-account-menu";
 
 const courses = [
  { number: "10", title: "الصف الأول الثانوي", english: "GRADE TEN", description: "ابدأ ببناء أساسك في المفردات والقواعد ومهارات اللغة الإنجليزية." },
@@ -60,8 +61,7 @@ export default function HomePage() {
      <Link href="#features" className="nav-link">المميزات</Link>
      <Link href="#learning-path" className="nav-link">المسار التعليمي</Link>
      <Link href="#honor-roll" className="nav-link">لوحة الشرف</Link>
-     <Link href="/auth/login" className="nav-link">تسجيل الدخول</Link>
-     <Link href="/auth/register" className="small-cta">ابدأ التعلم <span aria-hidden="true">←</span></Link>
+     <StudentAccountMenu />
     </nav>
     {menuOpen && (
      <nav className="mobile-navigation" id="mobile-navigation" aria-label="قائمة الهاتف">
