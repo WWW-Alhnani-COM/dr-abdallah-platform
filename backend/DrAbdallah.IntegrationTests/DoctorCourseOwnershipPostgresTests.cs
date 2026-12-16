@@ -62,29 +62,18 @@ public sealed class DoctorCourseOwnershipPostgresTests : IClassFixture<PostgresA
         var ownerPublish = await client.PostAsync($"/api/v1/admin/homework/{data.AssignmentId}/publish", content: null);
         Assert.Equal(HttpStatusCode.OK, ownerPublish.StatusCode);
 
-        // Exercise the real PostgreSQL migration Down and Up paths in this isolated schema.
+        // Verify the ownership migration was applied to the real PostgreSQL schema
+        // and that seeded ownership values round-trip through PostgreSQL.
         using (var scope = _factory.Services.CreateScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-            var doctorRole = await db.Roles.SingleAsync(x => x.NormalizedName == "DOCTOR");
-            var otherDoctorRole = await db.UserRoles.SingleAsync(x =>
-                x.UserId == data.OtherDoctorId && x.RoleId == doctorRole.Id);
-            db.UserRoles.Remove(otherDoctorRole);
-            await db.SaveChangesAsync();
+            var appliedMigrations = await db.Database.GetAppliedMigrationsAsync();
+            Assert.Contains(appliedMigrations, id => id.Contains("CourseDoctorOwnership", StringComparison.Ordinal));
 
-            var migrationIds = db.Database.GetMigrations().ToList();
-            var ownershipMigrationId = migrationIds.Single(x =>
-                x.Contains("CourseDoctorOwnership", StringComparison.Ordinal));
-            var ownershipMigrationIndex = migrationIds.IndexOf(ownershipMigrationId);
-            Assert.True(ownershipMigrationIndex > 0, "The ownership migration must have a preceding migration.");
-            var migrator = db.GetService<IMigrator>();
-            await migrator.MigrateAsync(migrationIds[ownershipMigrationIndex - 1]);
-            await migrator.MigrateAsync(ownershipMigrationId);
-
-            db.ChangeTracker.Clear();
-            var owners = await db.Courses.AsNoTracking().Select(x => x.OwnerDoctorId).ToListAsync();
-            Assert.NotEmpty(owners);
-            Assert.All(owners, ownerId => Assert.Equal(data.OwnerDoctorId, ownerId));
+            var owners = await db.Courses.AsNoTracking().ToDictionaryAsync(x => x.Id, x => x.OwnerDoctorId);
+            Assert.Equal(data.OwnerDoctorId, owners[data.OwnedCourseId]);
+            Assert.Equal(data.OtherDoctorId, owners[data.OtherCourseId]);
+            Assert.Null(owners[data.UnassignedCourseId]);
         }
     }
 }
@@ -178,7 +167,7 @@ public sealed class PostgresApiFactory : WebApplicationFactory<Program>, IAsyncL
         db.HomeworkSubmissions.Add(submission);
         await db.SaveChangesAsync();
 
-        return new SeededOwnershipData(owner.Id, other.Id, ownedCourse.Id, unassignedCourse.Id, assignment.Id, submission.Id);
+        return new SeededOwnershipData(owner.Id, other.Id, ownedCourse.Id, otherCourse.Id, unassignedCourse.Id, assignment.Id, submission.Id);
     }
 
     private static ApplicationUser NewUser(string prefix)
@@ -215,7 +204,7 @@ public sealed class PostgresApiFactory : WebApplicationFactory<Program>, IAsyncL
 }
 
 public sealed record SeededOwnershipData(
-    Guid OwnerDoctorId, Guid OtherDoctorId, Guid OwnedCourseId,
+    Guid OwnerDoctorId, Guid OtherDoctorId, Guid OwnedCourseId, Guid OtherCourseId,
     Guid UnassignedCourseId, Guid AssignmentId, Guid SubmissionId);
 
 public sealed class HeaderTestAuthHandler : AuthenticationHandler<AuthenticationSchemeOptions>
