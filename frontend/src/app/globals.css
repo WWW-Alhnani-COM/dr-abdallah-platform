@@ -16,7 +16,7 @@ button, input, select { font: inherit; }
 button, a { -webkit-tap-highlight-color: transparent; }
 [dir="ltr"], .signature-en, .eyebrow, .grade-number, .grade-label, .hero-index { font-family: var(--font-en), var(--font-ar); }
 .brand-lockup, .brand-mark { display: inline-flex; flex: 0 1 auto; align-items: center; min-width: 0; }
-.brand-logo { display: block; flex: 0 1 auto; width: clamp(158px, 18vw, 238px); height: auto; max-height: 66px; aspect-ratio: 360 / 92; overflow: visible; }
+.brand-logo { display: block; flex: 0 1 auto; width: clamp(158px, 18vw, 238px); height: auto; max-height: 66px; aspect-ratio: 340 / 92; overflow: visible; }
 .brand-logo text { text-rendering: geometricPrecision; }
 .site-header { position: relative; z-index: 5; display: flex; align-items: center; justify-content: space-between; width: min(var(--content-width), calc(100% - 56px)); height: 88px; margin: auto; border-bottom: 1px solid var(--brand-line); }
 .header-actions { display: flex; align-items: center; gap: 28px; font-size: .91rem; font-weight: 600; }
