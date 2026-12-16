@@ -20,7 +20,7 @@
 | 4. Identity and security | Partial | Identity cookies, registration, login, password reset, Google OAuth conditional configuration, CSRF, rate limiting and 30-day persistent sessions exist. Email-change verification and per-device session listing/revocation are missing. **Owner-directed deviation:** registration activates accounts immediately without email verification; this supersedes SRS §4.2's draft verification flow. |
 | 5. Student profile | Partial | Full name and grade are persisted. Phone/date of birth/governorate/avatar upload, editing UI, image validation and safe processing are incomplete. |
 | 6. Academic structure | Partial | Three grades, course entities, doctor course create/edit/publish/archive APIs, lesson creation/publication, public catalog/detail UI and APIs, and entitlement-scoped student course listing exist on the implementation branch. Course pricing/promotions/cover uploads, lesson editing/reordering/archive and complete authoring UI remain incomplete. |
-| 7. Video | Blocked | No upload sessions/chunks, FFmpeg worker, HLS manifests/segments, quality renditions, playback grants or entitlement-checked streaming. Requires a reviewed physical-storage design and capacity/backup proof. |
+| 7. Video | Partial | Added chunked/resumable uploads, chunk and whole-file SHA-256 checks, PostgreSQL BYTEA chunk storage for source and HLS segments, durable processing jobs, FFmpeg 360p/480p/720p/1080p HLS renditions, doctor publishing/version retention, student entitlement checks for manifests/segments, and frontend uploader/player with manual quality selection. Still needs CI on this branch, PostgreSQL migration integration/rollback tests, worker concurrency/lease hardening, real media end-to-end tests, range/streaming optimization, capacity/backup/restore benchmarks, upload expiry/cleanup and production deployment. |
 | 8. PDF/resources | Blocked | No private file-storage adapter or upload/view/replacement flow. Provider and retention decisions remain open. |
 | 9. Quizzes | Not started | No quiz authoring, question bank, version snapshots, attempts, grading or result UI/API. |
 | 10. Homework | Not started | No assignment, submission, attachment, grading or feedback workflow. |
@@ -68,7 +68,7 @@
 
 - PR #53 CI run `49893812588`: frontend lint/build succeeded; backend restore/build and Docker image build succeeded.
 - Implementation code head `8827b20d905e0ed4af7ca643db4971f476dff46e` passed CI run `49895897681`: frontend install/lint/build succeeded; backend restore/build and production Docker image build succeeded. The later `c0beb69` commit changed documentation only.
-- No browser/device smoke test, production database migration, media processing, or production deployment is claimed.
+- New video pipeline CI and PostgreSQL migration tests are pending. No browser/device smoke test, production database migration, real FFmpeg media processing, capacity benchmark, or production deployment is claimed.
 
 ## Conclusion
 
