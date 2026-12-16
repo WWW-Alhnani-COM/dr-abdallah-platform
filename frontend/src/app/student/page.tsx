@@ -72,7 +72,6 @@ export default function StudentDashboardPage() {
   }
   if (!user) return null;
 
-  const active = studyTracks[activeTrack];
 
   return (
     <main className="student-dashboard" dir="rtl">
