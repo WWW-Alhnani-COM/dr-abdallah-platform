@@ -38,9 +38,12 @@ const Context=createContext<ContextValue|null>(null);
 export function LanguageProvider({children}:{children:ReactNode}){
  const [language,setValue]=useState<Language>("ar");
  useEffect(()=>{
-  const saved=localStorage.getItem("dr-language");
-  if(saved==="ar"||saved==="en")setValue(saved);
-  else apiRequest<{language:Language}>("/api/v1/auth/me").then(x=>{if(x.language==="en"||x.language==="ar")setValue(x.language)}).catch(()=>{});
+  apiRequest<{language:Language}>("/api/v1/auth/me").then(x=>{
+   if(x.language==="en"||x.language==="ar"){setValue(x.language);localStorage.setItem("dr-language",x.language)}
+  }).catch(()=>{
+   const saved=localStorage.getItem("dr-language");
+   if(saved==="ar"||saved==="en")setValue(saved);
+  });
  },[]);
  useEffect(()=>{document.documentElement.lang=language;document.documentElement.dir=language==="ar"?"rtl":"ltr";document.body.dataset.language=language;},[language]);
  const setLanguage=useCallback(async(next:Language)=>{
