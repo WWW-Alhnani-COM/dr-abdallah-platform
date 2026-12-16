@@ -4,6 +4,7 @@ public sealed class HomeworkSubmission
 {
     public Guid Id { get; set; }
     public Guid AssignmentId { get; set; }
+    public HomeworkAssignment Assignment { get; set; } = null!;
     public Guid StudentId { get; set; }
     public int AttemptNumber { get; set; }
     public string? TextContent { get; set; }
