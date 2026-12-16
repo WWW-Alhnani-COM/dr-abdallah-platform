@@ -1,65 +1,44 @@
 import Link from "next/link";
+import { AeLogo } from "@/components/brand/ae-logo";
 
 const grades = [
-  { number: "01", title: "الصف الأول الثانوي", description: "تأسيس متين وفهم واضح لقواعد ومهارات اللغة الإنجليزية." },
-  { number: "02", title: "الصف الثاني الثانوي", description: "تطوير مهاراتك والاستعداد بثقة للاختبارات." },
-  { number: "03", title: "الصف الثالث الثانوي", description: "مراجعة مركزة وتدريب يساعدك على تحقيق أفضل نتيجة." },
+ { number: "10", title: "الصف الأول الثانوي", english: "GRADE TEN", description: "ابنِ أساساً قوياً في المفردات والقواعد ومهارات اللغة الإنجليزية." },
+ { number: "11", title: "الصف الثاني الثانوي", english: "GRADE ELEVEN", description: "طوّر مهاراتك اللغوية وعمّق فهمك واستعد بثقة للمرحلة التالية." },
+ { number: "12", title: "الصف الثالث الثانوي", english: "GRADE TWELVE", description: "مراجعة مركزة وتدريب منظم لتحقيق أفضل استعداد للاختبارات." },
+];
+const benefits = [
+ { number: "01", title: "شرح واضح ومنظم", detail: "محتوى مبسط بخطوات مدروسة" },
+ { number: "02", title: "تعلم من أي مكان", detail: "محاضراتك متاحة عبر المنصة" },
+ { number: "03", title: "اختبر تقدمك", detail: "تدريبات وأسئلة لقياس مستواك" },
+ { number: "04", title: "تابع إنجازك", detail: "مسار تعلم مرتب حسب صفك" },
 ];
 
 export default function HomePage() {
-  return (
-    <main className="landing-page">
-      <header className="site-header">
-        <Link href="/" className="brand-mark"><span className="brand-symbol">DA</span><span>Dr Abdallah</span></Link>
-        <nav className="header-actions" aria-label="التنقل الرئيسي">
-          <Link href="#grades" className="nav-link">الصفوف الدراسية</Link>
-          <Link href="/auth/login" className="nav-link">تسجيل الدخول</Link>
-          <Link href="/auth/register" className="small-cta">ابدأ الآن</Link>
-        </nav>
-      </header>
-      <section className="landing-hero">
-        <div className="hero-copy">
-          <span className="hero-kicker"><span className="kicker-dot" /> تعلم الإنجليزية بخطوات واضحة</span>
-          <h1>طوّر مستواك في الإنجليزية، <span>واصنع فرصتك القادمة.</span></h1>
-          <p>منصة تعليمية متكاملة لطلاب الثانوية العامة، تجمع المحاضرات والاختبارات والواجبات ومتابعة التقدم في مكان واحد.</p>
-          <div className="hero-actions">
-            <Link href="/auth/register" className="primary-button link-button">أنشئ حسابك الآن</Link>
-            <Link href="#grades" className="secondary-button">اكتشف الصفوف</Link>
-          </div>
-          <div className="hero-proof"><span>01 — 03</span><span>الصفوف الثانوية</span><i /> <span>AR / EN</span><span>منصة ثنائية اللغة</span></div>
-        </div>
-        <div className="hero-visual" aria-label="بطاقة تعليمية توضيحية">
-          <div className="visual-orbit orbit-one" /><div className="visual-orbit orbit-two" />
-          <div className="learning-card">
-            <span className="card-label">YOUR LEARNING JOURNEY</span>
-            <div className="card-letter">A<span>.</span></div>
-            <div className="card-line" /><div className="card-line short" />
-            <div className="card-bottom"><span>ENGLISH</span><span>01 / 03</span></div>
-          </div>
-          <span className="floating-chip chip-top">Learn · Practice · Achieve</span>
-          <span className="floating-chip chip-bottom">خطوة كل يوم تصنع فرقاً</span>
-        </div>
-      </section>
-      <section className="grades-section" id="grades">
-        <div className="section-heading"><div><span className="eyebrow">مسارك الدراسي</span><h2>اختر صفك وابدأ التقدم</h2></div><p>محتوى منظم يساعدك على التعلم والمتابعة وفق مرحلتك الدراسية.</p></div>
-        <div className="grade-grid">
-          {grades.map((grade) => (
-            <article className="grade-card" key={grade.number}>
-              <span className="grade-number">{grade.number}</span>
-              <div className="grade-icon">EN</div>
-              <h3>{grade.title}</h3>
-              <p>{grade.description}</p>
-              <Link href="/auth/register" className="grade-link">ابدأ التعلم <span aria-hidden="true">←</span></Link>
-            </article>
-          ))}
-        </div>
-      </section>
-      <section className="features-strip">
-        <div><strong>محاضرات</strong><span>تعلم في أي وقت</span></div>
-        <div><strong>اختبارات</strong><span>قِس مستواك باستمرار</span></div>
-        <div><strong>متابعة التقدم</strong><span>اعرف إنجازك الدراسي</span></div>
-      </section>
-      <footer className="site-footer"><span>© {new Date().getFullYear()} Dr Abdallah</span><span>منصة تعليم اللغة الإنجليزية</span></footer>
-    </main>
-  );
+ return <main className="landing-page">
+  <header className="site-header">
+   <Link href="/" className="brand-lockup" aria-label="د. عبدالله - الصفحة الرئيسية"><AeLogo className="brand-logo" variant="horizontal" /></Link>
+   <nav className="header-actions" aria-label="التنقل الرئيسي">
+    <Link href="#grades" className="nav-link">الصفوف الدراسية</Link><Link href="#features" className="nav-link">مميزات المنصة</Link><Link href="/auth/login" className="nav-link">تسجيل الدخول</Link><Link href="/auth/register" className="small-cta">ابدأ التعلم <span aria-hidden="true">←</span></Link>
+   </nav>
+  </header>
+  <section className="landing-hero" aria-labelledby="hero-title">
+   <div className="hero-image" aria-hidden="true" /><div className="hero-shade" aria-hidden="true" />
+   <div className="hero-copy">
+    <span className="hero-kicker"><span className="kicker-dot" /> منصة د. عبدالله لتعليم الإنجليزية</span>
+    <h1 id="hero-title">لغتك الإنجليزية، <span>بوابتك لمستقبل أكبر.</span></h1>
+    <p>رحلة تعليمية مصممة لطلاب المرحلة الثانوية؛ شرح منظم، وتدريب مستمر، ومتابعة تساعدك على التقدم بثقة في كل درس.</p>
+    <div className="hero-actions"><Link href="/auth/register" className="primary-button link-button">ابدأ رحلتك التعليمية <span aria-hidden="true">←</span></Link><Link href="#grades" className="secondary-button">اكتشف صفك الدراسي</Link></div>
+    <div className="hero-signature"><span className="signature-line" /><span>معك خطوة بخطوة نحو التميز</span><span className="signature-en" dir="ltr">LEARN · PRACTICE · ACHIEVE</span></div>
+   </div>
+   <div className="hero-brand-stamp" aria-hidden="true"><AeLogo className="hero-mark" /><span dir="ltr">ENGLISH<br/>LEARNING PLATFORM</span></div>
+   <span className="hero-index" dir="ltr">01 / 03 — SECONDARY GRADES</span>
+  </section>
+  <section className="benefits-section" id="features" aria-label="مميزات المنصة"><div className="benefits-grid">{benefits.map(item => <article className="benefit-item" key={item.number}><span className="benefit-number" dir="ltr">{item.number}</span><div><h2>{item.title}</h2><p>{item.detail}</p></div></article>)}</div></section>
+  <section className="grades-section" id="grades">
+   <div className="section-heading"><div><span className="eyebrow" dir="ltr">YOUR LEARNING PATH</span><h2>اختر صفك وابدأ التقدم</h2></div><p>محتوى تعليمي مخصص لكل مرحلة من مراحل الثانوية، يساعدك على بناء مهاراتك وتحقيق أهدافك.</p></div>
+   <div className="grade-grid">{grades.map(grade => <article className="grade-card" key={grade.number}><div className="grade-card-top"><span className="grade-number" dir="ltr">{grade.number}</span><span className="grade-label" dir="ltr">{grade.english}</span></div><div className="grade-icon" aria-hidden="true"><span dir="ltr">A</span><i /></div><h3>{grade.title}</h3><p>{grade.description}</p><Link href="/auth/register" className="grade-link">ابدأ التعلم <span aria-hidden="true">←</span></Link></article>)}</div>
+  </section>
+  <section className="bottom-cta" aria-label="ابدأ رحلتك التعليمية"><div className="cta-orbit" aria-hidden="true" /><div className="cta-copy"><span className="eyebrow">YOUR NEXT STEP STARTS HERE</span><h2>كل إنجاز يبدأ بخطوة.</h2><p>ابدأ اليوم، واجعل تعلم الإنجليزية عادة تقودك إلى نتائج أفضل.</p></div><Link href="/auth/register" className="cta-button">أنشئ حسابك الآن <span aria-hidden="true">←</span></Link><AeLogo className="cta-watermark" inverse /></section>
+  <footer className="site-footer"><span>© {new Date().getFullYear()} Dr. Abdallah</span><span>منصة تعليم اللغة الإنجليزية لطلاب المرحلة الثانوية</span><span dir="ltr">AR / EN</span></footer>
+ </main>;
 }
