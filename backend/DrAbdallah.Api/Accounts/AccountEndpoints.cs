@@ -203,8 +203,12 @@ public static class AccountEndpoints
         {
             await using var input = file.OpenReadStream();
             using var image = await Image.LoadAsync<Rgba32>(input, ct);
+            var decodedFormat = image.Metadata.DecodedImageFormat?.Name;
+            if (decodedFormat is null || !(decodedFormat.Equals("JPEG", StringComparison.OrdinalIgnoreCase) ||
+                decodedFormat.Equals("PNG", StringComparison.OrdinalIgnoreCase) || decodedFormat.Equals("WEBP", StringComparison.OrdinalIgnoreCase)))
+                return Results.BadRequest(new { message = "الصيغ المدعومة هي JPEG وPNG وWebP فقط." });
             if (image.Width < 32 || image.Height < 32 || image.Width > 8000 || image.Height > 8000 ||
-                (long)image.Width * image.Height > 24_000_000)
+                (long)image.Width * image.Height > 16_000_000)
                 return Results.BadRequest(new { message = "أبعاد الصورة غير مقبولة." });
             image.Mutate(x => x.Resize(new ResizeOptions { Mode = ResizeMode.Max, Size = new Size(512, 512) }));
             await using var output = new MemoryStream();
