@@ -84,7 +84,8 @@ button, a { -webkit-tap-highlight-color: transparent; }
 .site-footer { display: flex; justify-content: space-between; gap: 16px; width: min(var(--content-width), calc(100% - 56px)); margin: auto; padding: 23px 0; border-top: 1px solid var(--brand-line); color: #8093A0; font-size: .78rem; }
 .auth-page { display: grid; min-height: 100vh; place-items: center; padding: 32px 18px; background: radial-gradient(circle at 10% 10%, #E6F6FD, transparent 35%), var(--brand-ice); }
 .auth-card { width: min(100%, 470px); padding: clamp(25px, 5vw, 42px); border: 1px solid rgba(11,34,57,.07); border-radius: 24px; background: white; box-shadow: 0 25px 80px rgba(11,34,57,.09); }
-.auth-brand-mark { display: block; width: 76px; height: 76px; margin-bottom: 25px; }\n.footer-mark { display: block; flex: 0 0 26px; width: 26px; height: 26px; opacity: .72; }
+.auth-brand-mark { display: block; width: 76px; height: 76px; margin-bottom: 25px; }
+.footer-mark { display: block; flex: 0 0 26px; width: 26px; height: 26px; opacity: .72; }
 .auth-card h1 { margin: 9px 0; font-size: 2rem; }
 .auth-description { margin: 0 0 25px; color: var(--brand-muted); line-height: 1.8; }
 .auth-form { display: flex; flex-direction: column; gap: 9px; }
