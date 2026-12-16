@@ -1,6 +1,5 @@
 using System.Diagnostics;
 using System.Security.Cryptography;
-using System.Text;
 using DrAbdallah.Domain.Media;
 using DrAbdallah.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
@@ -19,6 +18,13 @@ public sealed class VideoProcessingWorker(
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
+        await using (var startupScope = scopeFactory.CreateAsyncScope())
+        {
+            var startupDb = startupScope.ServiceProvider.GetRequiredService<AppDbContext>();
+            await startupDb.VideoProcessingJobs.Where(x => x.Status == "processing")
+                .ExecuteUpdateAsync(update => update.SetProperty(x => x.Status, "pending"), stoppingToken);
+        }
+
         while (!stoppingToken.IsCancellationRequested)
         {
             try
@@ -55,6 +61,9 @@ public sealed class VideoProcessingWorker(
 
         var session = await db.VideoUploadSessions.SingleAsync(x => x.Id == job.UploadSessionId, cancellationToken);
         var source = await db.MediaAssets.SingleAsync(x => x.Id == session.SourceAssetId, cancellationToken);
+        session.Status = "processing";
+        source.Status = "processing";
+        await db.SaveChangesAsync(cancellationToken);
         var workDirectory = Path.Combine(Path.GetTempPath(), "dr-abdallah-media", job.Id.ToString("N"));
         Directory.CreateDirectory(workDirectory);
 
