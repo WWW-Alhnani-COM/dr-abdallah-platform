@@ -84,7 +84,7 @@ public static class HomeworkEndpoints
     }
 
     private static async Task<IResult> PublishAssignmentAsync(
-        Guid assignmentId, ClaimsPrincipal principal, AppDbContext db, CancellationToken ct)
+        Guid assignmentId, ClaimsPrincipal principal, AppDbContext db, NotificationService notifications, CancellationToken ct)
     {
         var assignment = await db.HomeworkAssignments.SingleOrDefaultAsync(x => x.Id == assignmentId, ct);
         if (assignment is null) return Results.NotFound();
@@ -92,6 +92,13 @@ public static class HomeworkEndpoints
         assignment.UpdatedAt = DateTimeOffset.UtcNow;
         db.AuditEvents.Add(NewAudit(principal, "homework.published", "homework_assignment", assignment.Id));
         await db.SaveChangesAsync(ct);
+        var studentIds = await db.CourseEntitlements.Where(x => x.CourseId == assignment.CourseId && x.Status == "active" &&
+            x.StartsAt <= DateTimeOffset.UtcNow && (x.EndsAt == null || x.EndsAt > DateTimeOffset.UtcNow))
+            .Select(x => x.StudentId).Distinct().ToListAsync(ct);
+        foreach (var studentId in studentIds)
+            await notifications.CreateAsync(studentId, $"homework-published:{assignment.Id:N}:{studentId:N}", "homework",
+                "واجب جديد متاح", "New homework available", $"تم نشر واجب جديد: {assignment.TitleAr}.",
+                $"New homework is available: {assignment.TitleEn}.", "/student/homework", GetUserId(principal), ct);
         return Results.Ok(new { assignment.Id, assignment.IsPublished });
     }
 
