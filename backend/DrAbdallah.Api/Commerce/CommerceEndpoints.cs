@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using System.Text.Json;
 using System.Security.Cryptography;
 using DrAbdallah.Domain.Academic;
 using DrAbdallah.Domain.Auditing;
@@ -247,22 +248,47 @@ public static class CommerceEndpoints
     {
         var studentId = GetUserId(principal);
         if (studentId is null) return Results.Unauthorized();
-        var plan = await db.CoursePlans.AsNoTracking().SingleOrDefaultAsync(
-            x => x.Id == planId && x.IsActive && x.PriceAmount != null && x.CurrencyCode != null, cancellationToken);
-        if (plan is null) return Results.NotFound(new { message = "خطة الاشتراك غير متاحة حالياً." });
-        if (!await db.CoursePlanCourses.AnyAsync(x => x.CoursePlanId == planId, cancellationToken))
-            return Results.Conflict(new { message = "الخطة لا تحتوي على كورسات." });
-        if (!await db.PaymentMethodSettings.AnyAsync(x => x.IsEnabled, cancellationToken))
-            return Results.Conflict(new { message = "لم يتم إعداد طرق الدفع بعد. يرجى المحاولة لاحقاً." });
-        var order = new PurchaseOrder
+
+        await using var transaction = await db.Database.BeginTransactionAsync(
+            System.Data.IsolationLevel.Serializable, cancellationToken);
+        try
         {
-            Id = Guid.NewGuid(), StudentId = studentId.Value, ItemType = "plan", ItemId = plan.Id,
-            Amount = plan.PriceAmount!.Value, CurrencyCode = plan.CurrencyCode!, Status = "pending_payment"
-        };
-        db.PurchaseOrders.Add(order);
-        db.AuditEvents.Add(NewAudit(principal, "purchase_order.created", "purchase_order", order.Id));
-        await db.SaveChangesAsync(cancellationToken);
-        return Results.Created($"/api/v1/student/orders/{order.Id}", new { order.Id, order.ItemType, order.ItemId, order.Amount, order.CurrencyCode, order.Status });
+            var plan = await db.CoursePlans.AsNoTracking().SingleOrDefaultAsync(
+                x => x.Id == planId && x.IsActive && x.PriceAmount != null && x.CurrencyCode != null, cancellationToken);
+            if (plan is null) return Results.NotFound(new { message = "خطة الاشتراك غير متاحة حالياً." });
+
+            var courseIds = await db.CoursePlanCourses.AsNoTracking()
+                .Where(x => x.CoursePlanId == planId)
+                .Select(x => x.CourseId)
+                .OrderBy(x => x)
+                .ToArrayAsync(cancellationToken);
+            if (courseIds.Length == 0)
+                return Results.Conflict(new { message = "الخطة لا تحتوي على كورسات." });
+            if (!await db.PaymentMethodSettings.AnyAsync(x => x.IsEnabled, cancellationToken))
+                return Results.Conflict(new { message = "لم يتم إعداد طرق الدفع بعد. يرجى المحاولة لاحقاً." });
+
+            var order = new PurchaseOrder
+            {
+                Id = Guid.NewGuid(), StudentId = studentId.Value, ItemType = "plan", ItemId = plan.Id,
+                Amount = plan.PriceAmount!.Value, CurrencyCode = plan.CurrencyCode!, Status = "pending_payment",
+                PlanSnapshotJson = JsonSerializer.Serialize(new CoursePlanOrderSnapshot(
+                    plan.PlanCode, plan.NameAr, plan.NameEn, plan.DurationMonths,
+                    plan.PriceAmount.Value, plan.CurrencyCode, courseIds))
+            };
+            db.PurchaseOrders.Add(order);
+            db.AuditEvents.Add(NewAudit(principal, "purchase_order.created", "purchase_order", order.Id));
+            await db.SaveChangesAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
+            return Results.Created($"/api/v1/student/orders/{order.Id}", new
+            {
+                order.Id, order.ItemType, order.ItemId, order.Amount, order.CurrencyCode, order.Status,
+                planSnapshot = JsonSerializer.Deserialize<CoursePlanOrderSnapshot>(order.PlanSnapshotJson)
+            });
+        }
+        catch (Exception exception) when (IsPostgresConcurrencyConflict(exception))
+        {
+            return Results.Conflict(new { message = "تغيرت الخطة أثناء إنشاء الطلب. حدّث الصفحة وحاول مجدداً." });
+        }
     }
 
     private static async Task<IResult> GetStudentOrdersAsync(
@@ -275,14 +301,25 @@ public static class CommerceEndpoints
             .Select(x => new
             {
                 x.Id, x.ItemType, x.ItemId, x.Amount, x.CurrencyCode, x.Status, x.CreatedAt, x.ApprovedAt,
-                ItemTitle = x.ItemType == "course"
+                CourseTitle = x.ItemType == "course"
                     ? db.Courses.Where(c => c.Id == x.ItemId).Select(c => c.TitleAr).FirstOrDefault()
-                    : db.CoursePlans.Where(p => p.Id == x.ItemId).Select(p => p.NameAr).FirstOrDefault(),
+                    : null,
+                x.PlanSnapshotJson,
                 LatestSubmission = db.PaymentSubmissions.Where(s => s.OrderId == x.Id).OrderByDescending(s => s.CreatedAt)
                     .Select(s => new { s.Id, s.MethodCode, s.TransferReference, s.Status, s.DoctorNote, s.ReviewedAt })
                     .FirstOrDefault()
             }).ToListAsync(cancellationToken);
-        return Results.Ok(orders);
+        return Results.Ok(orders.Select(x =>
+        {
+            var snapshot = ReadPlanSnapshot(x.PlanSnapshotJson);
+            return new
+            {
+                x.Id, x.ItemType, x.ItemId, x.Amount, x.CurrencyCode, x.Status, x.CreatedAt, x.ApprovedAt,
+                ItemTitle = x.ItemType == "course" ? x.CourseTitle : snapshot?.NameAr,
+                PlanSnapshot = snapshot,
+                x.LatestSubmission
+            };
+        }));
     }
 
     private static async Task<IResult> GetStudentSubscriptionsAsync(
@@ -296,10 +333,14 @@ public static class CommerceEndpoints
             .Select(x => new
             {
                 x.Id, Status = x.EndsAt <= DateTimeOffset.UtcNow ? "expired" : x.Status, x.StartsAt, x.EndsAt,
-                PlanNameAr = db.CoursePlans.Where(p => p.Id == x.CoursePlanId).Select(p => p.NameAr).FirstOrDefault(),
-                PlanNameEn = db.CoursePlans.Where(p => p.Id == x.CoursePlanId).Select(p => p.NameEn).FirstOrDefault()
+                PlanSnapshotJson = db.PurchaseOrders.Where(order => order.Id == x.PurchaseOrderId)
+                    .Select(order => order.PlanSnapshotJson).FirstOrDefault()
             }).ToListAsync(cancellationToken);
-        return Results.Ok(subscriptions);
+        return Results.Ok(subscriptions.Select(x =>
+        {
+            var snapshot = ReadPlanSnapshot(x.PlanSnapshotJson);
+            return new { x.Id, x.Status, x.StartsAt, x.EndsAt, PlanNameAr = snapshot?.NameAr, PlanNameEn = snapshot?.NameEn };
+        }));
     }
 
     private static async Task<IResult> CreatePaymentSubmissionAsync(
@@ -357,6 +398,13 @@ public static class CommerceEndpoints
         {
             return Results.Conflict(new { message = "يوجد طلب دفع آخر قيد المعالجة لهذا الطلب. حدّث الصفحة وحاول مجدداً." });
         }
+    }
+
+    private static CoursePlanOrderSnapshot? ReadPlanSnapshot(string? json)
+    {
+        if (string.IsNullOrWhiteSpace(json)) return null;
+        try { return JsonSerializer.Deserialize<CoursePlanOrderSnapshot>(json); }
+        catch (JsonException) { return null; }
     }
 
     private static bool IsPostgresConcurrencyConflict(Exception exception)
@@ -545,18 +593,42 @@ public static class CommerceEndpoints
         }
         else
         {
-            var plan = await db.CoursePlans.SingleOrDefaultAsync(x => x.Id == submission.Order.ItemId && x.IsActive, cancellationToken);
-            if (plan is null) return Results.Conflict(new { message = "خطة الاشتراك غير متاحة." });
-            var courseIds = await db.CoursePlanCourses.Where(x => x.CoursePlanId == plan.Id).Select(x => x.CourseId).ToListAsync(cancellationToken);
-            if (courseIds.Count == 0) return Results.Conflict(new { message = "الخطة لا تحتوي على كورسات." });
-            var endsAt = now.AddMonths(plan.DurationMonths);
+            CoursePlanOrderSnapshot? snapshot;
+            try
+            {
+                snapshot = submission.Order.PlanSnapshotJson is null
+                    ? null
+                    : JsonSerializer.Deserialize<CoursePlanOrderSnapshot>(submission.Order.PlanSnapshotJson);
+            }
+            catch (JsonException)
+            {
+                snapshot = null;
+            }
+
+            if (snapshot is null || string.IsNullOrWhiteSpace(snapshot.PlanCode) ||
+                string.IsNullOrWhiteSpace(snapshot.NameAr) || string.IsNullOrWhiteSpace(snapshot.NameEn) ||
+                snapshot.DurationMonths is not (1 or 12) || snapshot.CourseIds is null ||
+                snapshot.CourseIds.Length == 0 || snapshot.CourseIds.Distinct().Count() != snapshot.CourseIds.Length ||
+                snapshot.Amount != submission.Order.Amount ||
+                !string.Equals(snapshot.CurrencyCode, submission.Order.CurrencyCode, StringComparison.Ordinal))
+                return Results.Conflict(new
+                {
+                    message = "لا يحتوي هذا الطلب القديم على نسخة موثوقة من تفاصيل الخطة. لا يمكن اعتماده تلقائياً؛ يلزم إنشاء طلب جديد."
+                });
+
+            var existingCourseCount = await db.Courses.CountAsync(
+                x => snapshot.CourseIds.Contains(x.Id), cancellationToken);
+            if (existingCourseCount != snapshot.CourseIds.Length)
+                return Results.Conflict(new { message = "أحد الكورسات المحفوظة في طلب الاشتراك لم يعد موجوداً." });
+
+            var endsAt = now.AddMonths(snapshot.DurationMonths);
             var subscription = new StudentSubscription
             {
-                Id = Guid.NewGuid(), StudentId = submission.Order.StudentId, CoursePlanId = plan.Id,
+                Id = Guid.NewGuid(), StudentId = submission.Order.StudentId, CoursePlanId = submission.Order.ItemId,
                 PurchaseOrderId = submission.Order.Id, Status = "active", StartsAt = now, EndsAt = endsAt
             };
             db.StudentSubscriptions.Add(subscription);
-            foreach (var courseId in courseIds)
+            foreach (var courseId in snapshot.CourseIds)
             {
                 db.CourseEntitlements.Add(new CourseEntitlement
                 {
