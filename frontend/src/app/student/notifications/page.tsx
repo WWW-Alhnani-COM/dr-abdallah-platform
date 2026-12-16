@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { getStudentNotifications, markAllStudentNotificationsRead, markStudentNotificationRead, StudentNotification, NotificationPage } from "@/lib/api";
+import { getStudentNotifications, markAllStudentNotificationsRead, markStudentNotificationRead, StudentNotification, NotificationPage, savePushSubscription, revokePushSubscription } from "@/lib/api";
 
 export default function StudentNotificationsPage() {
   const [data, setData] = useState<NotificationPage | null>(null);
@@ -11,6 +11,8 @@ export default function StudentNotificationsPage() {
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [pushState, setPushState] = useState("unknown");
+  const [pushBusy, setPushBusy] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true); setError("");
@@ -21,7 +23,7 @@ export default function StudentNotificationsPage() {
 
   useEffect(() => { void load(); }, [load]);
 
-  const markRead = async (item: StudentNotification) => {
+  useEffect(() => {\n    if (typeof window === "undefined" || !("serviceWorker" in navigator) || !("PushManager" in window)) { setPushState("unsupported"); return; }\n    navigator.serviceWorker.register("/sw.js").then(reg => reg.pushManager.getSubscription()).then(sub => setPushState(sub ? "enabled" : "disabled")).catch(() => setPushState("disabled"));\n  }, []);\n\n  const togglePush = async () => {\n    setPushBusy(true); setError("");\n    try {\n      const registration = await navigator.serviceWorker.register("/sw.js");\n      const existing = await registration.pushManager.getSubscription();\n      if (existing) { await revokePushSubscription(existing.endpoint); await existing.unsubscribe(); setPushState("disabled"); }\n      else {\n        const publicKey = process.env.NEXT_PUBLIC_WEBPUSH_PUBLIC_KEY;\n        if (!publicKey) throw new Error("إعداد مفتاح Web Push العام غير متوفر في الواجهة.");\n        const decode = (value: string) => { const padded = value + "=".repeat((4 - value.length % 4) % 4); const raw = atob(padded.replace(/-/g, "+").replace(/_/g, "/")); return Uint8Array.from(raw, c => c.charCodeAt(0)); };\n        const subscription = await registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: decode(publicKey) });\n        await savePushSubscription(subscription.toJSON()); setPushState("enabled");\n      }\n    } catch (cause) { setError((cause as { message?: string }).message || "تعذر تغيير إعدادات الإشعارات الفورية."); }\n    finally { setPushBusy(false); }\n  };\n\n  const markRead = async (item: StudentNotification) => {
     if (item.readAt) return;
     try { await markStudentNotificationRead(item.id); await load(); }
     catch (cause) { setError((cause as { message?: string }).message || "تعذر تحديث حالة الإشعار."); }
@@ -44,7 +46,7 @@ export default function StudentNotificationsPage() {
       <div className="doctor-admin-content">
         <section className="doctor-admin-panel">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <div><h2>إشعاراتك</h2><p>غير المقروء: {data?.unreadCount ?? "—"}</p></div>
+            <div><h2>إشعاراتك</h2><p>غير المقروء: {data?.unreadCount ?? "—"}</p><p className="text-sm text-slate-500">الإشعارات الفورية: {pushState === "enabled" ? "مفعّلة" : pushState === "unsupported" ? "غير مدعومة في هذا المتصفح" : "غير مفعّلة"}</p><button type="button" disabled={pushBusy || pushState === "unsupported"} onClick={() => void togglePush()}>{pushBusy ? "جارٍ التحديث..." : pushState === "enabled" ? "إلغاء الإشعارات الفورية" : "تفعيل الإشعارات الفورية"}</button></div>
             <div className="flex gap-2">
               <select aria-label="تصفية الإشعارات" value={status} onChange={e => { setStatus(e.target.value); setPage(1); }}>
                 <option value="all">الكل</option><option value="unread">غير المقروء</option><option value="read">المقروء</option>
