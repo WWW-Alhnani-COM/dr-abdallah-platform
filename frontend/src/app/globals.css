@@ -763,3 +763,10 @@ button, a { -webkit-tap-highlight-color: transparent; }
 .student-order-list button{border:0;border-radius:8px;padding:7px 9px;background:#edf5f8;color:#315b70;font-size:10px;cursor:pointer}
 .student-commerce-success{padding:12px;border-radius:10px;background:#eaf7ef;color:#277449;font-size:12px}
 @media(max-width:700px){.doctor-payment-method-grid{grid-template-columns:1fr}.doctor-plan-form{grid-template-columns:1fr}.doctor-plan-course-picker{grid-column:auto}.doctor-plan-list article{grid-template-columns:1fr 1fr}.doctor-plan-list article>small{grid-column:1/-1}.doctor-admin-header-links{width:100%}.doctor-pending-payment-list iframe{height:320px}.student-order-list article{grid-template-columns:1fr 1fr}.student-order-list article>div{grid-column:1/-1}}
+
+.global-language-switch{position:fixed;z-index:80;left:18px;bottom:18px;display:flex;align-items:center;gap:7px;padding:7px 10px;border:1px solid var(--brand-line);border-radius:999px;background:rgba(255,255,255,.94);box-shadow:0 8px 28px rgba(11,34,57,.12);backdrop-filter:blur(12px);font:600 12px var(--font-en)}
+.global-language-switch button{min-width:34px;height:30px;border:0;border-radius:999px;background:transparent;color:var(--brand-muted);cursor:pointer}
+.global-language-switch button[aria-pressed=true]{background:var(--brand-ice);color:var(--brand-ink)}
+html[dir=ltr] body{font-family:var(--font-en),var(--font-ar)}
+html[dir=ltr] .global-language-switch{left:auto;right:18px}
+html[dir=ltr] .student-account-menu,html[dir=ltr] .student-dashboard,html[dir=ltr] .doctor-admin{direction:ltr}
