@@ -202,7 +202,7 @@ public static class AccountEndpoints
         try
         {
             await using var input = file.OpenReadStream();
-            using var image = await Image.LoadAsync<Rgba32>(input, ct);
+            using var image = await Image.LoadAsync<Rgba32>(new DecoderOptions { MaxFrames = 1 }, input, ct);
             var decodedFormat = image.Metadata.DecodedImageFormat?.Name;
             if (decodedFormat is null || !(decodedFormat.Equals("JPEG", StringComparison.OrdinalIgnoreCase) ||
                 decodedFormat.Equals("PNG", StringComparison.OrdinalIgnoreCase) || decodedFormat.Equals("WEBP", StringComparison.OrdinalIgnoreCase)))
