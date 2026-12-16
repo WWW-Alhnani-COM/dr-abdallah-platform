@@ -17,6 +17,7 @@ The initial migration creates the database column as birth_date. The EF Core mod
 - Recover an existing unconfirmed Student account only when the submitted password matches. If the earlier request created the Identity user but failed before creating the profile, the retry creates the missing profile and sends a fresh email confirmation.
 - Keep an account pending if SMTP delivery fails, and explain how to retry. This avoids deleting a valid account after a temporary email-provider failure.
 - Return a clear validation response for missing login fields and a clear 401 response for invalid credentials. Email confirmation and account lockout remain enforced.
+- Redirect the browser to the platform home page after a successful password login; no student dashboard route exists yet.
 
 ## Database impact
 
