@@ -563,3 +563,15 @@ button, a { -webkit-tap-highlight-color: transparent; }
 .doctor-admin-alert,.doctor-admin-success{padding:14px 18px;border-radius:12px;background:#fff0ef;color:#a53a32}
 .doctor-admin-success{background:#e8f8f0;color:#16774d}
 @media(max-width:680px){.doctor-admin-header{align-items:flex-start;flex-wrap:wrap}.doctor-admin-brand{width:100%}.doctor-admin-brand img{width:160px}.doctor-admin-panel form{grid-template-columns:1fr}.doctor-admin-course-list article{flex-wrap:wrap}.doctor-admin-course-list article>div{flex-basis:100%}.student-live-course li{padding:14px}.student-live-course li button{font-size:11px;padding:8px 10px}}
+
+.student-enrolled-live{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:16px;margin-top:22px}
+.student-enrolled-live-card{display:grid;gap:16px;padding:22px;border:1px solid rgba(85,191,239,.25);border-radius:18px;background:#fff;box-shadow:0 12px 34px rgba(14,50,76,.05)}
+.student-enrolled-live-card>div:first-child>span{font-size:10px;letter-spacing:.15em;color:#399bc9;font-weight:800}
+.student-enrolled-live-card h3{margin:8px 0 4px;color:#152e40;font-size:19px}
+.student-enrolled-live-card p{margin:0;color:#83929c;font-size:12px}
+.student-enrolled-progress{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center}
+.student-enrolled-progress>span{color:#657985;font-size:12px}
+.student-enrolled-progress>strong{color:#2188b7;font-size:13px}
+.student-enrolled-progress>div{grid-column:1/-1;height:7px;border-radius:20px;background:#eaf3f8;overflow:hidden}
+.student-enrolled-progress i{display:block;height:100%;border-radius:20px;background:#55bfef}
+.student-enrolled-live-card>a{color:#1888bb;font-size:13px;font-weight:750}
