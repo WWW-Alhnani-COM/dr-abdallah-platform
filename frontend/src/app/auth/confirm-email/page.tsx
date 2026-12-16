@@ -5,7 +5,8 @@ import { useEffect, useState } from "react";
 import { confirmStudentEmail } from "@/lib/api";
 import {useLanguage} from "@/components/i18n/language-provider";
 
-export default function ConfirmEmailPage() {\n  const {language}=useLanguage();const en=language==="en";
+export default function ConfirmEmailPage() {
+  const {language}=useLanguage();const en=language==="en";
   const [status, setStatus] = useState<"loading" | "success" | "error">("loading");
   const [message, setMessage] = useState(en?"Checking verification link...":"جارٍ التحقق من رابط التفعيل...");
 
@@ -15,7 +16,7 @@ export default function ConfirmEmailPage() {\n  const {language}=useLanguage();c
     const token = params.get("token");
     if (!userId || !token) {
       setStatus("error");
-      setMessage(en?"The verification link is incomplete.":"رابط التفعيل غير مكتمل.");
+      setMessage("رابط التفعيل غير مكتمل.");
       return;
     }
 
@@ -29,7 +30,7 @@ export default function ConfirmEmailPage() {\n  const {language}=useLanguage();c
         setMessage(
           typeof error === "object" && error !== null && "message" in error
             ? String(error.message)
-            : (en?"Unable to verify the email. Request a new link.":"تعذر تفعيل البريد الإلكتروني. اطلب رابطاً جديداً."),
+            : "تعذر تفعيل البريد الإلكتروني. اطلب رابطاً جديداً.",
         );
       });
   }, []);
