@@ -149,6 +149,16 @@ public static class AcademicEndpoints
         var admin = endpoints.MapGroup("/api/v1/admin").WithTags("Doctor administration")
             .RequireAuthorization(policy => policy.RequireRole("Doctor"));
 
+        admin.MapGet("/courses", async (AppDbContext db) =>
+            Results.Ok(await db.Courses.AsNoTracking().OrderByDescending(c => c.UpdatedAt)
+                .Select(c => new
+                {
+                    c.Id, c.Slug, c.TitleAr, c.TitleEn, c.DescriptionAr, c.DescriptionEn,
+                    c.GradeId, c.Status, c.CreatedAt, c.UpdatedAt,
+                    LessonCount = db.CourseLessons.Count(l => l.CourseId == c.Id),
+                    PublishedLessonCount = db.CourseLessons.Count(l => l.CourseId == c.Id && l.IsPublished)
+                }).ToListAsync()));
+
         admin.MapPost("/courses", async (CourseWriteRequest request, ClaimsPrincipal principal, AppDbContext db) =>
         {
             if (string.IsNullOrWhiteSpace(request.Slug) || string.IsNullOrWhiteSpace(request.TitleAr) ||
