@@ -1,6 +1,7 @@
 using DrAbdallah.Domain.Notifications;
 using DrAbdallah.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 
 namespace DrAbdallah.Infrastructure.Notifications;
 
@@ -20,7 +21,7 @@ public sealed class NotificationService(AppDbContext db)
             TargetUrl = SafeLocalUrl(targetUrl), ActorUserId = actorUserId
         });
         try { await db.SaveChangesAsync(ct); return true; }
-        catch (DbUpdateException)
+        catch (DbUpdateException exception) when (exception.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
         {
             db.ChangeTracker.Clear();
             return false;
