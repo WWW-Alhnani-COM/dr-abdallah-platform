@@ -5,6 +5,7 @@ using DrAbdallah.Domain.Assessments;
 using DrAbdallah.Domain.Auditing;
 using DrAbdallah.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 
 namespace DrAbdallah.Api.Assessments;
 
@@ -260,50 +261,85 @@ public static class QuizEndpoints
         if ((quiz.StartsAt is DateTimeOffset starts && now < starts) || (quiz.EndsAt is DateTimeOffset ends && now >= ends))
             return Results.Conflict(new { message = "الاختبار خارج فترة الإتاحة." });
         if (!await HasCourseAccessAsync(db, studentId.Value, quiz.CourseId, ct)) return Results.Forbid();
-        var existing = await db.QuizAttempts.SingleOrDefaultAsync(
-            x => x.QuizId == quizId && x.StudentId == studentId.Value && x.Status == "in_progress", ct);
-        if (existing is not null)
-        {
-            if (existing.ExpiresAt > now) return Results.Ok(new { existing.Id, existing.AttemptNumber, existing.ExpiresAt, resumed = true });
-            existing.Status = "expired";
-            existing.SubmittedAt = now;
-            await db.SaveChangesAsync(ct);
-        }
 
-        var used = await db.QuizAttempts.CountAsync(x => x.QuizId == quizId && x.StudentId == studentId.Value, ct);
-        if (used >= quiz.AttemptLimit) return Results.Conflict(new { message = "استنفدت عدد المحاولات المسموح بها." });
-        var sourceQuestions = await db.QuizQuestions.AsNoTracking().Where(x => x.QuizId == quizId)
-            .OrderBy(x => x.SortOrder).ToListAsync(ct);
-        if (sourceQuestions.Count == 0) return Results.Conflict(new { message = "لا توجد أسئلة في هذا الاختبار." });
-        if (quiz.RandomizeQuestions) sourceQuestions = sourceQuestions.OrderBy(_ => Random.Shared.Next()).ToList();
-
-        var attempt = new QuizAttempt
+        // Serialize attempt allocation so concurrent requests cannot both pass the
+        // attempt-limit check and allocate the same next attempt number.
+        try
         {
-            Id = Guid.NewGuid(), QuizId = quizId, StudentId = studentId.Value,
-            AttemptNumber = used + 1, StartedAt = now, ExpiresAt = now.AddMinutes(quiz.TimeLimitMinutes),
-            MaxScore = sourceQuestions.Sum(x => x.Score), Status = "in_progress"
-        };
-        db.QuizAttempts.Add(attempt);
-        for (var index = 0; index < sourceQuestions.Count; index++)
-        {
-            var question = sourceQuestions[index];
-            var options = await db.QuizQuestionOptions.AsNoTracking().Where(x => x.QuestionId == question.Id)
-                .OrderBy(x => x.SortOrder).ToListAsync(ct);
-            if (quiz.RandomizeQuestions) options = options.OrderBy(_ => Random.Shared.Next()).ToList();
-            var correctOptionId = options.SingleOrDefault(x => x.IsCorrect)?.Id;
-            var snapshot = options.Select(x => new OptionSnapshot(x.Id, x.TextAr, x.TextEn)).ToList();
-            db.QuizAttemptQuestions.Add(new QuizAttemptQuestion
+            await using var transaction = await db.Database.BeginTransactionAsync(
+                System.Data.IsolationLevel.Serializable, ct);
+            var existing = await db.QuizAttempts.SingleOrDefaultAsync(
+                x => x.QuizId == quizId && x.StudentId == studentId.Value && x.Status == "in_progress", ct);
+            if (existing is not null)
             {
-                Id = Guid.NewGuid(), AttemptId = attempt.Id, SourceQuestionId = question.Id,
-                QuestionType = question.QuestionType, TextAr = question.TextAr, TextEn = question.TextEn,
-                OptionsSnapshotJson = JsonSerializer.Serialize(snapshot, JsonOptions),
-                CorrectOptionId = correctOptionId, CorrectAnswerText = question.CorrectAnswerText,
-                ExplanationAr = question.ExplanationAr, ExplanationEn = question.ExplanationEn,
-                Score = question.Score, SortOrder = index, IsRequired = question.IsRequired
+                if (existing.ExpiresAt > now)
+                {
+                    await transaction.CommitAsync(ct);
+                    return Results.Ok(new { existing.Id, existing.AttemptNumber, existing.ExpiresAt, resumed = true });
+                }
+                existing.Status = "expired";
+                existing.SubmittedAt = now;
+                await db.SaveChangesAsync(ct);
+            }
+
+            var used = await db.QuizAttempts.CountAsync(
+                x => x.QuizId == quizId && x.StudentId == studentId.Value, ct);
+            if (used >= quiz.AttemptLimit) return Results.Conflict(new { message = "استنفدت عدد المحاولات المسموح بها." });
+
+            var sourceQuestions = await db.QuizQuestions.AsNoTracking().Where(x => x.QuizId == quizId)
+                .OrderBy(x => x.SortOrder).ToListAsync(ct);
+            if (sourceQuestions.Count == 0) return Results.Conflict(new { message = "لا توجد أسئلة في هذا الاختبار." });
+            if (quiz.RandomizeQuestions) sourceQuestions = sourceQuestions.OrderBy(_ => Random.Shared.Next()).ToList();
+
+            var attempt = new QuizAttempt
+            {
+                Id = Guid.NewGuid(), QuizId = quizId, StudentId = studentId.Value,
+                AttemptNumber = used + 1, StartedAt = now, ExpiresAt = now.AddMinutes(quiz.TimeLimitMinutes),
+                MaxScore = sourceQuestions.Sum(x => x.Score), Status = "in_progress"
+            };
+            db.QuizAttempts.Add(attempt);
+            for (var index = 0; index < sourceQuestions.Count; index++)
+            {
+                var question = sourceQuestions[index];
+                var options = await db.QuizQuestionOptions.AsNoTracking().Where(x => x.QuestionId == question.Id)
+                    .OrderBy(x => x.SortOrder).ToListAsync(ct);
+                if (quiz.RandomizeQuestions) options = options.OrderBy(_ => Random.Shared.Next()).ToList();
+                var correctOptionId = options.SingleOrDefault(x => x.IsCorrect)?.Id;
+                var snapshot = options.Select(x => new OptionSnapshot(x.Id, x.TextAr, x.TextEn)).ToList();
+                db.QuizAttemptQuestions.Add(new QuizAttemptQuestion
+                {
+                    Id = Guid.NewGuid(), AttemptId = attempt.Id, SourceQuestionId = question.Id,
+                    QuestionType = question.QuestionType, TextAr = question.TextAr, TextEn = question.TextEn,
+                    OptionsSnapshotJson = JsonSerializer.Serialize(snapshot, JsonOptions),
+                    CorrectOptionId = correctOptionId, CorrectAnswerText = question.CorrectAnswerText,
+                    ExplanationAr = question.ExplanationAr, ExplanationEn = question.ExplanationEn,
+                    Score = question.Score, SortOrder = index, IsRequired = question.IsRequired
+                });
+            }
+            await db.SaveChangesAsync(ct);
+            await transaction.CommitAsync(ct);
+            return Results.Created($"/api/v1/student/quiz-attempts/{attempt.Id}",
+                new { attempt.Id, attempt.AttemptNumber, attempt.ExpiresAt, resumed = false });
+        }
+        catch (Exception exception) when (IsDatabaseConcurrencyConflict(exception))
+        {
+            return Results.Conflict(new
+            {
+                message = "تعذر بدء المحاولة بسبب طلب متزامن. حدّث الصفحة ثم حاول مرة أخرى."
             });
         }
-        await db.SaveChangesAsync(ct);
-        return Results.Created($"/api/v1/student/quiz-attempts/{attempt.Id}", new { attempt.Id, attempt.AttemptNumber, attempt.ExpiresAt, resumed = false });
+    }
+
+    private static bool IsDatabaseConcurrencyConflict(Exception exception)
+    {
+        for (var current = exception; current is not null; current = current.InnerException!)
+        {
+            if (current is Npgsql.PostgresException postgres &&
+                (postgres.SqlState == Npgsql.PostgresErrorCodes.SerializationFailure ||
+                 postgres.SqlState == Npgsql.PostgresErrorCodes.UniqueViolation))
+                return true;
+        }
+        return false;
     }
 
     private static async Task<IResult> GetAttemptAsync(
