@@ -290,3 +290,14 @@ export function getLessonPlayback(lessonId: string) {
 export function getApiAssetUrl(path: string) {
   return `${API_BASE_URL}${path}`;
 }
+
+export function recordLessonPlaybackProgress(lessonId: string, positionSeconds: number, durationSeconds: number) {
+  return apiRequest<{
+    lessonId: string; watchedSeconds: number; durationSeconds: number;
+    progressPercent: number; isCompleted: boolean; completedAt: string | null;
+    completionThresholdPercent: number;
+  }>(`/api/v1/student/lessons/${lessonId}/progress`, {
+    method: "POST",
+    body: JSON.stringify({ positionSeconds: Math.floor(positionSeconds), durationSeconds: Math.floor(durationSeconds) }),
+  });
+}
