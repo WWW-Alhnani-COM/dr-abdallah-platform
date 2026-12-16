@@ -473,7 +473,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
             entity.Property(x => x.SortOrder).HasColumnName("sort_order");
             entity.Property(x => x.IsRequired).HasColumnName("is_required");
             entity.HasIndex(x => new { x.QuizId, x.SortOrder }).IsUnique();
-            entity.HasOne(x => x.Quiz).WithMany().HasForeignKey(x => x.QuizId).OnDelete(DeleteBehavior.Cascade);
+            entity.HasOne<Quiz>().WithMany().HasForeignKey(x => x.QuizId).OnDelete(DeleteBehavior.Cascade);
         });
 
         builder.Entity<QuizQuestionOption>(entity =>
@@ -508,7 +508,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
             entity.Property(x => x.IsPassed).HasColumnName("is_passed");
             entity.HasIndex(x => new { x.QuizId, x.StudentId, x.AttemptNumber }).IsUnique();
             entity.HasIndex(x => new { x.StudentId, x.Status, x.StartedAt });
-            entity.HasOne<Quiz>().WithMany().HasForeignKey(x => x.QuizId).OnDelete(DeleteBehavior.Cascade);
+            entity.HasOne(x => x.Quiz).WithMany().HasForeignKey(x => x.QuizId).OnDelete(DeleteBehavior.Cascade);
             entity.HasOne<ApplicationUser>().WithMany().HasForeignKey(x => x.StudentId).OnDelete(DeleteBehavior.Cascade);
         });
 
