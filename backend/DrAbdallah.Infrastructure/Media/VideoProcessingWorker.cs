@@ -156,7 +156,7 @@ public sealed class VideoProcessingWorker(
                     rewritten.Add($"__SEGMENT:{segment.Id:D}__");
                 }
 
-                rendition.ManifestText = string.Join('\n', rewritten);
+                rendition.ManifestText = string.Join("\n", rewritten);
                 db.MediaAssets.Add(rendition);
                 await db.SaveChangesAsync(cancellationToken);
             }
