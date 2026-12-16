@@ -18,6 +18,17 @@ public static class VideoEndpoints
             .WithTags("Video management")
             .RequireAuthorization(policy => policy.RequireRole("Doctor"));
 
+        doctor.MapGet("/courses/{courseId:guid}/lessons", async (Guid courseId, AppDbContext db, CancellationToken cancellationToken) =>
+        {
+            if (!await db.Courses.AnyAsync(x => x.Id == courseId, cancellationToken)) return Results.NotFound();
+            var lessons = await db.CourseLessons.AsNoTracking().Where(x => x.CourseId == courseId)
+                .OrderBy(x => x.SortOrder)
+                .Select(x => new { x.Id, x.TitleAr, x.TitleEn, x.SortOrder, x.IsPublished, x.ActiveVideoAssetId,
+                    VideoStatus = db.MediaAssets.Where(a => a.Id == x.ActiveVideoAssetId).Select(a => a.Status).FirstOrDefault(),
+                    VideoVersion = db.MediaAssets.Where(a => a.Id == x.ActiveVideoAssetId).Select(a => (int?)a.Version).FirstOrDefault() })
+                .ToListAsync(cancellationToken);
+            return Results.Ok(lessons);
+        });
         doctor.MapPost("/lessons/{lessonId:guid}/videos/uploads", CreateUploadAsync);
         doctor.MapPut("/videos/uploads/{uploadId:guid}/chunks/{chunkIndex:int}", UploadChunkAsync);
         doctor.MapGet("/videos/uploads/{uploadId:guid}", GetUploadStatusAsync);
