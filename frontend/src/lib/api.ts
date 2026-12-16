@@ -419,8 +419,8 @@ export function getAdminPaymentMethods() {
   return apiRequest<AdminPaymentMethod[]>("/api/v1/admin/payment-methods");
 }
 export function configureAdminPaymentMethod(methodCode: string, data: {
-  displayNameAr: string; displayNameEn: string; accountName?: string;
-  accountIdentifier?: string; instructionsAr?: string; instructionsEn?: string; isEnabled: boolean;
+  displayNameAr: string; displayNameEn: string; accountName?: string | null;
+  accountIdentifier?: string | null; instructionsAr?: string | null; instructionsEn?: string | null; isEnabled: boolean;
 }) {
   return apiRequest<PaymentMethod & { isEnabled: boolean }>(`/api/v1/admin/payment-methods/${methodCode}`, {
     method: "PUT", body: JSON.stringify(data),
