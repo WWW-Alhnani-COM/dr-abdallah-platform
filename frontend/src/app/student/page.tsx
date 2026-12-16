@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { CurrentUser, getCurrentUser } from "@/lib/api";
 import { StudentAccountMenu } from "@/components/student/student-account-menu";
+import { StudentEnrolledCourses } from "@/components/student/student-enrolled-courses";
 
 const studyTracks = [
   {
@@ -169,12 +170,7 @@ export default function StudentDashboardPage() {
           </div>
         </div>
 
-        <div className="student-enrolled-empty">
-          <span className="student-empty-icon" aria-hidden="true">▤</span>
-          <div><strong>كورساتك المسجلة</strong><p>ستظهر هنا الكورسات التي تم تفعيل وصولك إليها بعد إتمام التسجيل أو الاشتراك.</p></div>
-          <Link href="/student/courses">عرض كورساتي <span aria-hidden="true">←</span></Link>
-        </div>
-        <p className="student-data-note">عرض الكورسات الفعلية وحالة اشتراكك يحتاج إلى ربط قائمة الكورسات وصلاحيات الوصول ببيانات الخادم.</p>
+        <StudentEnrolledCourses />
       </section>
 
       <section className="student-sections-section" id="student-sections" aria-labelledby="student-sections-title">
