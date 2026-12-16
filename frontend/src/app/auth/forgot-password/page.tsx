@@ -1,6 +1,7 @@
 "use client";
 
-import Link from "next/link";\nimport { AeBrandMark } from "@/components/brand/ae-brand-mark";
+import Link from "next/link";
+import { AeBrandMark } from "@/components/brand/ae-brand-mark";
 import { FormEvent, useState } from "react";
 import { requestPasswordReset } from "@/lib/api";
 
