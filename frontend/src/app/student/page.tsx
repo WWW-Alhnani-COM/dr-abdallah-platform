@@ -12,43 +12,43 @@ const studyTracks = [
   {
     grade: "10",
     label: "GRADE TEN",
-    title: "الصف الأول الثانوي",
-    description: "ابدأ رحلتك في المرحلة الثانوية، واستكشف الكورسات التعليمية المناسبة لصفك.",
+    title: "الصف الأول الثانوي", titleEn: "First Secondary",
+    description: "ابدأ رحلتك في المرحلة الثانوية، واستكشف الكورسات التعليمية المناسبة لصفك.", descriptionEn: "Start your secondary school journey and explore courses designed for your grade.",
     tone: "student-track-sky",
   },
   {
     grade: "11",
     label: "GRADE ELEVEN",
-    title: "الصف الثاني الثانوي",
-    description: "واصل بناء مهاراتك اللغوية وتابع المحتوى المخصص للصف الثاني الثانوي.",
+    title: "الصف الثاني الثانوي", titleEn: "Second Secondary",
+    description: "واصل بناء مهاراتك اللغوية وتابع المحتوى المخصص للصف الثاني الثانوي.", descriptionEn: "Build your language skills with learning content designed for the second secondary grade.",
     tone: "student-track-blue",
   },
   {
     grade: "12",
     label: "GRADE TWELVE",
-    title: "الصف الثالث الثانوي",
-    description: "نظّم استعدادك للمرحلة النهائية واستكشف مسارات الصف الثالث الثانوي.",
+    title: "الصف الثالث الثانوي", titleEn: "Third Secondary",
+    description: "نظّم استعدادك للمرحلة النهائية واستكشف مسارات الصف الثالث الثانوي.", descriptionEn: "Organize your final-year preparation and explore the third secondary learning path.",
     tone: "student-track-navy",
   },
 ];
 
 const studentSections = [
-  { href: "/student/courses", title: "كورساتي", detail: "الكورسات والدروس والموارد التعليمية", icon: "▤", tag: "LEARNING" },
-  { href: "/student/assessments", title: "الاختبارات والنتائج", detail: "محاولاتك ودرجاتك ومراجعة الإجابات", icon: "✓", tag: "ASSESSMENTS" },
-  { href: "/student/homework", title: "الواجبات", detail: "التسليمات وملاحظات التصحيح", icon: "✎", tag: "HOMEWORK" },
-  { href: "/student/subscriptions", title: "الاشتراكات والمدفوعات", detail: "المشتريات وطلبات الدفع وحالة الاشتراك", icon: "◈", tag: "PAYMENTS" },
-  { href: "/student/achievements", title: "إنجازاتي", detail: "الشارات والإنجازات التعليمية", icon: "✦", tag: "ACHIEVEMENTS" },
-  { href: "/leaderboard", title: "لوحة الشرف", detail: "سياسة الخصوصية والنشر العام", icon: "☆", tag: "LEADERBOARD" },
-  { href: "/student/notifications", title: "الإشعارات", detail: "التنبيهات والإعلانات وتحديثات المنصة", icon: "♧", tag: "UPDATES" },
-  { href: "/student/support", title: "الدعم الفني", detail: "طلبات المساعدة ومتابعة الردود", icon: "?", tag: "SUPPORT" },
-  { href: "/student/account", title: "الملف الشخصي", detail: "بياناتك الشخصية وإعدادات الحساب", icon: "◎", tag: "PROFILE" },
-  { href: "/student/security", title: "الأمان والجلسات", detail: "إعدادات أمان الحساب والأجهزة", icon: "⌑", tag: "SECURITY" },
+  { href: "/student/courses", title: "كورساتي", titleEn: "My courses", detail: "الكورسات والدروس والموارد التعليمية", detailEn: "Courses, lessons and learning resources", icon: "▤", tag: "LEARNING" },
+  { href: "/student/assessments", title: "الاختبارات والنتائج", titleEn: "Assessments & results", detail: "محاولاتك ودرجاتك ومراجعة الإجابات", detailEn: "Attempts, grades and answer reviews", icon: "✓", tag: "ASSESSMENTS" },
+  { href: "/student/homework", title: "الواجبات", titleEn: "Homework", detail: "التسليمات وملاحظات التصحيح", detailEn: "Submissions and review feedback", icon: "✎", tag: "HOMEWORK" },
+  { href: "/student/subscriptions", title: "الاشتراكات والمدفوعات", titleEn: "Subscriptions & payments", detail: "المشتريات وطلبات الدفع وحالة الاشتراك", detailEn: "Purchases, payment requests and subscription status", icon: "◈", tag: "PAYMENTS" },
+  { href: "/student/achievements", title: "إنجازاتي", titleEn: "Achievements", detail: "الشارات والإنجازات التعليمية", detailEn: "Badges and learning milestones", icon: "✦", tag: "ACHIEVEMENTS" },
+  { href: "/leaderboard", title: "لوحة الشرف", titleEn: "Honor roll", detail: "سياسة الخصوصية والنشر العام", detailEn: "Privacy and public publishing settings", icon: "☆", tag: "LEADERBOARD" },
+  { href: "/student/notifications", title: "الإشعارات", titleEn: "Notifications", detail: "التنبيهات والإعلانات وتحديثات المنصة", detailEn: "Alerts, announcements and platform updates", icon: "♧", tag: "UPDATES" },
+  { href: "/student/support", title: "الدعم الفني", titleEn: "Support", detail: "طلبات المساعدة ومتابعة الردود", detailEn: "Help requests and replies", icon: "?", tag: "SUPPORT" },
+  { href: "/student/account", title: "الملف الشخصي", titleEn: "Profile", detail: "بياناتك الشخصية وإعدادات الحساب", detailEn: "Personal details and account settings", icon: "◎", tag: "PROFILE" },
+  { href: "/student/security", title: "الأمان والجلسات", titleEn: "Security & sessions", detail: "إعدادات أمان الحساب والأجهزة", detailEn: "Account security and signed-in devices", icon: "⌑", tag: "SECURITY" },
 ];
 
 const learningSteps = [
-  { number: "01", title: "اختر كورسك", detail: "استكشف المحتوى المتاح لصفك الدراسي." },
-  { number: "02", title: "تابع الدروس", detail: "شاهد الدروس والمواد التعليمية داخل المنصة." },
-  { number: "03", title: "اختبر تقدمك", detail: "تابع الاختبارات والواجبات والنتائج." },
+  { number: "01", title: "اختر كورسك", titleEn: "Choose your course", detail: "استكشف المحتوى المتاح لصفك الدراسي.", detailEn: "Explore the content available for your grade." },
+  { number: "02", title: "تابع الدروس", titleEn: "Follow your lessons", detail: "شاهد الدروس والمواد التعليمية داخل المنصة.", detailEn: "Watch lessons and learning materials on the platform." },
+  { number: "03", title: "اختبر تقدمك", titleEn: "Measure your progress", detail: "تابع الاختبارات والواجبات والنتائج.", detailEn: "Track assessments, homework and results." },
 ];
 
 export default function StudentDashboardPage() {
@@ -155,7 +155,7 @@ export default function StudentDashboardPage() {
                     <div className="student-track-cover-bottom"><span dir="ltr">LEARN · PRACTICE · ACHIEVE</span><span className="student-track-cover-seal">EN</span></div>
                   </div>
                   <div className="student-track-caption">
-                    <div><span className="student-track-caption-label">{en ? "STUDY PATH" : "المسار الدراسي"}</span><h3>{track.title}</h3><p>{track.description}</p></div>
+                    <div><span className="student-track-caption-label">{en ? "STUDY PATH" : "المسار الدراسي"}</span><h3>{en ? track.titleEn : track.title}</h3><p>{en ? track.descriptionEn : track.description}</p></div>
                     <Link href="/student/courses" aria-label={en ? `Explore ${track.title} courses` : `استكشف كورسات ${track.title}`} tabIndex={distance === 0 ? 0 : -1}>{en ? "Explore courses" : "استكشف الكورسات"} <span aria-hidden="true">{en ? "→" : "←"}</span></Link>
                   </div>
                 </article>
@@ -186,7 +186,7 @@ export default function StudentDashboardPage() {
           {studentSections.map((section) => (
             <Link href={section.href} className="student-section-card" key={section.href}>
               <div className="student-section-card-top"><span className="student-section-icon" aria-hidden="true">{section.icon}</span><span dir="ltr">{section.tag}</span></div>
-              <div><h3>{section.title}</h3><p>{section.detail}</p></div>
+              <div><h3>{en ? section.titleEn : section.title}</h3><p>{en ? section.detailEn : section.detail}</p></div>
               <span className="student-section-arrow" aria-hidden="true">↙</span>
             </Link>
           ))}
@@ -199,7 +199,7 @@ export default function StudentDashboardPage() {
           <p>{en ? "Start with the right path, then follow lessons and practice step by step." : "ابدأ من المسار المناسب، ثم تابع الدروس والتطبيق خطوة بخطوة."}</p>
         </div>
         <div className="student-journey-grid">
-          {learningSteps.map((step) => <article className="student-journey-step" key={step.number}><span dir="ltr">{step.number}</span><div><h3>{step.title}</h3><p>{step.detail}</p></div></article>)}
+          {learningSteps.map((step) => <article className="student-journey-step" key={step.number}><span dir="ltr">{step.number}</span><div><h3>{en ? step.titleEn : step.title}</h3><p>{en ? step.detailEn : step.detail}</p></div></article>)}
         </div>
       </section>
 
