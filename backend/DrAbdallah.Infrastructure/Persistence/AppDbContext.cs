@@ -64,6 +64,9 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
     {
         base.OnModelCreating(builder);
         builder.Entity<ApplicationUser>().Property(x => x.LanguageCode).HasColumnName("language_code").HasMaxLength(5).HasDefaultValue("ar").IsRequired();
+        builder.Entity<ApplicationUser>().Property(x => x.FullName).HasColumnName("full_name").HasMaxLength(180);
+        builder.Entity<ApplicationUser>().Property(x => x.BirthDate).HasColumnName("birth_date");
+        builder.Entity<ApplicationUser>().Property(x => x.Governorate).HasColumnName("governorate").HasMaxLength(120);
 
         builder.Entity<StudentProfile>(entity =>
         {
