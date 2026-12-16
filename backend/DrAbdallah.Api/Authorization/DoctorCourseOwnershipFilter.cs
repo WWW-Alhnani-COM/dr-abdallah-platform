@@ -34,12 +34,24 @@ public sealed class DoctorCourseOwnershipFilter(AppDbContext db) : IEndpointFilt
         else if (TryRouteGuid(route, "lessonId", out var lessonId))
             courseId = await db.CourseLessons.AsNoTracking().Where(x => x.Id == lessonId)
                 .Select(x => (Guid?)x.CourseId).SingleOrDefaultAsync(context.HttpContext.RequestAborted);
+        else if (TryRouteGuid(route, "resourceId", out var resourceId))
+            courseId = await db.LearningResources.AsNoTracking().Where(x => x.Id == resourceId)
+                .Select(x => (Guid?)db.CourseLessons.Where(l => l.Id == x.LessonId)
+                    .Select(l => l.CourseId).SingleOrDefault()).SingleOrDefaultAsync(context.HttpContext.RequestAborted);
+        else if (TryRouteGuid(route, "assetId", out var assetId))
+            courseId = await db.MediaAssets.AsNoTracking().Where(x => x.Id == assetId)
+                .Select(x => (Guid?)db.CourseLessons.Where(l => l.Id == x.LessonId)
+                    .Select(l => l.CourseId).SingleOrDefault()).SingleOrDefaultAsync(context.HttpContext.RequestAborted);
+        else if (TryRouteGuid(route, "uploadId", out var uploadId))
+            courseId = await db.VideoUploadSessions.AsNoTracking().Where(x => x.Id == uploadId)
+                .Select(x => (Guid?)db.CourseLessons.Where(l => l.Id == x.LessonId)
+                    .Select(l => l.CourseId).SingleOrDefault()).SingleOrDefaultAsync(context.HttpContext.RequestAborted);
 
         // Collection/create routes without a parent identifier apply their own owner-scoped query
         // or assign the current doctor as owner when creating a new course.
         if (courseId is null)
         {
-            var hasResourceRoute = new[] { "courseId", "quizId", "assignmentId", "submissionId", "attemptId", "lessonId" }
+            var hasResourceRoute = new[] { "courseId", "quizId", "assignmentId", "submissionId", "attemptId", "lessonId", "resourceId", "assetId", "uploadId" }
                 .Any(key => route.ContainsKey(key));
             return hasResourceRoute ? Results.NotFound() : await next(context);
         }
