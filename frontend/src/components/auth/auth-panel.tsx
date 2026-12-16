@@ -28,7 +28,7 @@ export function AuthPanel({ mode }: { mode: AuthMode }) {
     try {
       if (isRegister) {
         const result = await registerStudent({ fullName, email, password, gradeId });
-        setMessage(result.message || "تم إرسال طلب التسجيل. تحقق من بريدك الإلكتروني لتفعيل الحساب.");
+        setMessage(result.message || "تم إنشاء الحساب وتفعيله بنجاح. يمكنك تسجيل الدخول الآن.");
       } else {
         const result = await loginStudent({ email, password });
         setMessage(result.message || "تم تسجيل الدخول بنجاح.");
@@ -79,7 +79,7 @@ export function AuthPanel({ mode }: { mode: AuthMode }) {
         {isRegister && <p className="field-hint">يجب أن تتكون كلمة المرور من 10 أحرف على الأقل.</p>}
         {!isRegister && <Link className="text-link forgot-link" href="/auth/forgot-password">نسيت كلمة المرور؟</Link>}
         <button className="primary-button" type="submit" disabled={busy}>
-          {busy ? "جارٍ الإرسال..." : isRegister ? "إنشاء الحساب" : "تسجيل الدخول"}
+          {busy ? (isRegister ? "جارٍ إنشاء الحساب..." : "جارٍ تسجيل الدخول...") : isRegister ? "إنشاء الحساب" : "تسجيل الدخول"}
         </button>
       </form>
       <div className="auth-divider"><span>أو</span></div>
