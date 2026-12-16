@@ -26,14 +26,15 @@ Set these in the Render API service's Environment page. Never commit their value
 | `Cors__AllowedOrigins__0` | `https://dr-abdallah-platform.onrender.com` |
 | `Email__Smtp__Host` | SMTP host |
 | `Email__Smtp__Port` | SMTP port |
-| `Email__Smtp__Username` | SMTP username |
+| `Email__Smtp__UserName` | SMTP username |
 | `Email__Smtp__Password` | SMTP password |
-| `Email__Smtp__FromEmail` | Verified sender address |
+| `Email__Smtp__FromAddress` | Verified sender address |
 | `Email__Smtp__FromName` | Sender display name |
+| `Email__Smtp__EnableSsl` | Whether SMTP uses SSL/TLS (default: `true`) |
 | `Authentication__Google__ClientId` | Google OAuth client ID |
 | `Authentication__Google__ClientSecret` | Google OAuth client secret |
 
-Only add SMTP variables required by the current `EmailOptions` implementation; verify its property names before configuring the service.
+These names match the current `EmailOptions` properties in `DrAbdallah.Infrastructure/Identity/EmailOptions.cs`.
 
 ## Google OAuth callback
 
