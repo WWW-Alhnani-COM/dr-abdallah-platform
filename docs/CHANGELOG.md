@@ -10,7 +10,7 @@ This file records user-visible and operationally significant repository changes.
 - Wrapped new Identity user, Student role, and student-profile persistence in one database transaction.
 - Added a safe retry path for unconfirmed Student accounts left pending by interrupted registration; the original password is required and confirmation is re-sent to the account email.
 - Kept pending accounts if SMTP delivery fails so the student can retry rather than becoming locked out by a duplicate-email error.
-- Improved login validation and the invalid-credentials response while preserving email-confirmation and lockout rules.
+- Improved login validation and the invalid-credentials response while preserving email-confirmation and lockout rules; successful password login now returns the student to the platform home page.
 - Tracking: [Issue #46](https://github.com/WWW-Alhnani-COM/dr-abdallah-platform/issues/46).
 - Detailed record: [Student registration and login persistence](changes/2026-12-16-student-registration-login.md).
 - Validation: pending PR CI and live end-to-end verification.
