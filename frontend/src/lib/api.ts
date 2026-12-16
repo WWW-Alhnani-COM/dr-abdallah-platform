@@ -140,7 +140,7 @@ export type StudentCourse = CatalogCourse & {
   lessons: Array<{
     id: string; titleAr: string; titleEn: string;
     descriptionAr: string | null; descriptionEn: string | null;
-    sortOrder: number; isCompleted: boolean;
+    sortOrder: number; isCompleted: boolean; activeVideoAssetId: string | null;
   }>;
 };
 export type StudentDashboardSummary = {
@@ -280,4 +280,13 @@ export function publishVideoAsset(assetId: string) {
   return apiRequest<{ id: string; version: number; isPublished: boolean }>(
     `/api/v1/admin/videos/assets/${assetId}/publish`, { method: "POST" },
   );
+}
+
+export function getLessonPlayback(lessonId: string) {
+  return apiRequest<{ id: string; masterPlaylistUrl: string }>(
+    `/api/v1/student/lessons/${lessonId}/playback`,
+  );
+}
+export function getApiAssetUrl(path: string) {
+  return `${API_BASE_URL}${path}`;
 }
