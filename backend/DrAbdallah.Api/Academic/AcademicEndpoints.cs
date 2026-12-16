@@ -111,6 +111,8 @@ public static class AcademicEndpoints
             return Results.Ok(courses);
         });
 
+        student.MapPost("/lessons/{lessonId:guid}/progress", RecordPlaybackProgressAsync);
+
         student.MapPost("/lessons/{lessonId:guid}/complete", async (
             Guid lessonId, ClaimsPrincipal principal, AppDbContext db, CancellationToken cancellationToken) =>
         {
@@ -119,9 +121,10 @@ public static class AcademicEndpoints
             var now = DateTimeOffset.UtcNow;
             var lesson = await db.CourseLessons.AsNoTracking()
                 .Where(l => l.Id == lessonId && l.IsPublished && l.Course.Status == "published")
-                .Select(l => new { l.Id, l.CourseId })
+                .Select(l => new { l.Id, l.CourseId, l.ActiveVideoAssetId })
                 .SingleOrDefaultAsync(cancellationToken);
             if (lesson is null) return Results.NotFound();
+            if (lesson.ActiveVideoAssetId is not null) return Results.Conflict(new { message = "يُحتسب إكمال هذا الدرس من مشاهدة الفيديو." });
             var entitled = await db.CourseEntitlements.AnyAsync(e =>
                 e.StudentId == studentId.Value && e.CourseId == lesson.CourseId &&
                 e.Status == "active" && e.StartsAt <= now && (e.EndsAt == null || e.EndsAt > now),
@@ -254,6 +257,69 @@ public static class AcademicEndpoints
         return endpoints;
     }
 
+
+    private static async Task<IResult> RecordPlaybackProgressAsync(
+        Guid lessonId, PlaybackProgressRequest request, ClaimsPrincipal principal,
+        AppDbContext db, IConfiguration configuration, CancellationToken cancellationToken)
+    {
+        var studentId = GetUserId(principal);
+        if (studentId is null) return Results.Unauthorized();
+        if (request.PositionSeconds < 0 || request.DurationSeconds <= 0 || request.DurationSeconds > 86400)
+            return Results.ValidationProblem(new Dictionary<string, string[]> { ["playback"] = ["بيانات تقدم المشاهدة غير صالحة."] });
+
+        var lesson = await db.CourseLessons.AsNoTracking()
+            .Where(l => l.Id == lessonId && l.IsPublished && l.Course.Status == "published" && l.ActiveVideoAssetId != null)
+            .Select(l => new { l.Id, l.CourseId, VideoId = l.ActiveVideoAssetId!.Value })
+            .SingleOrDefaultAsync(cancellationToken);
+        if (lesson is null) return Results.NotFound();
+        var now = DateTimeOffset.UtcNow;
+        var hasAccess = await db.CourseEntitlements.AnyAsync(e => e.StudentId == studentId.Value &&
+            e.CourseId == lesson.CourseId && e.Status == "active" && e.StartsAt <= now &&
+            (e.EndsAt == null || e.EndsAt > now), cancellationToken);
+        if (!hasAccess) return Results.Forbid();
+        var playable = await db.MediaAssets.AnyAsync(a => a.Id == lesson.VideoId && a.Kind == "source" &&
+            a.Status == "ready" && a.IsPublished, cancellationToken);
+        if (!playable) return Results.NotFound();
+
+        var progress = await db.StudentLessonProgress.SingleOrDefaultAsync(
+            p => p.StudentId == studentId.Value && p.LessonId == lessonId, cancellationToken);
+        if (progress is null)
+        {
+            progress = new StudentLessonProgress
+            {
+                Id = Guid.NewGuid(), StudentId = studentId.Value, LessonId = lessonId
+            };
+            db.StudentLessonProgress.Add(progress);
+        }
+
+        if (progress.LastProgressAt is DateTimeOffset previousAt)
+        {
+            var elapsed = Math.Clamp((int)(now - previousAt).TotalSeconds, 0, 30);
+            var advanced = request.PositionSeconds - progress.LastPositionSeconds;
+            if (elapsed > 0 && advanced > 0 && advanced <= elapsed + 3)
+                progress.WatchedSeconds = Math.Min(request.DurationSeconds,
+                    progress.WatchedSeconds + Math.Min(advanced, elapsed + 3));
+        }
+
+        progress.LastPositionSeconds = Math.Min(request.PositionSeconds, request.DurationSeconds);
+        progress.LastProgressAt = now;
+        progress.LastViewedAt = now;
+        var threshold = Math.Clamp(configuration.GetValue("Learning:VideoCompletionThresholdPercent", 80), 50, 100);
+        var percentage = Math.Min(100, (int)Math.Floor(progress.WatchedSeconds * 100d / request.DurationSeconds));
+        if (!progress.IsCompleted && percentage >= threshold)
+        {
+            progress.IsCompleted = true;
+            progress.CompletedAt = now;
+        }
+        await db.SaveChangesAsync(cancellationToken);
+        return Results.Ok(new
+        {
+            lessonId, progress.WatchedSeconds, request.DurationSeconds,
+            ProgressPercent = percentage, progress.IsCompleted, progress.CompletedAt,
+            CompletionThresholdPercent = threshold
+        });
+    }
+
     private static Guid? GetUserId(ClaimsPrincipal principal)
     {
         var value = principal.FindFirstValue(ClaimTypes.NameIdentifier);
@@ -273,5 +339,5 @@ public static class AcademicEndpoints
 
 public sealed record CourseWriteRequest(
     Guid GradeId, string Slug, string TitleAr, string TitleEn, string? DescriptionAr, string? DescriptionEn);
-public sealed record LessonWriteRequest(
+public sealed record PlaybackProgressRequest(int PositionSeconds, int DurationSeconds);\npublic sealed record LessonWriteRequest(
     string TitleAr, string TitleEn, string? DescriptionAr, string? DescriptionEn, int SortOrder);
