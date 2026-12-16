@@ -189,6 +189,7 @@ public static class QuizEndpoints
         if (question is null) return Results.NotFound();
         if (request.AwardedScore < 0 || request.AwardedScore > question.Score)
             return Results.BadRequest(new { message = "الدرجة يجب أن تكون بين صفر ودرجة السؤال." });
+        await using var transaction = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, ct);
         var answer = await db.QuizAnswers.SingleOrDefaultAsync(x => x.AttemptQuestionId == question.Id, ct);
         if (answer is null)
         {
@@ -200,13 +201,20 @@ public static class QuizEndpoints
         answer.IsManuallyGraded = true;
         answer.UpdatedAt = DateTimeOffset.UtcNow;
 
-        var manualQuestions = await db.QuizAttemptQuestions.Where(x => x.AttemptId == attemptId && x.QuestionType == "manual")
+        // Persist the current grade before counting graded manual answers. A LINQ query
+        // against the database does not include unsaved Added/Modified tracked values.
+        await db.SaveChangesAsync(ct);
+        var manualQuestions = await db.QuizAttemptQuestions
+            .Where(x => x.AttemptId == attemptId && x.QuestionType == "manual")
             .Select(x => x.Id).ToListAsync(ct);
-        var gradedManualCount = await db.QuizAnswers.CountAsync(x => manualQuestions.Contains(x.AttemptQuestionId) && x.IsManuallyGraded, ct);
-        var allQuestions = await db.QuizAttemptQuestions.Where(x => x.AttemptId == attemptId).Select(x => x.Id).ToListAsync(ct);
-        var answerRows = await db.QuizAnswers.Where(x => allQuestions.Contains(x.AttemptQuestionId)).ToListAsync(ct);
+        var gradedManualCount = await db.QuizAnswers.CountAsync(
+            x => manualQuestions.Contains(x.AttemptQuestionId) && x.IsManuallyGraded, ct);
         if (gradedManualCount == manualQuestions.Count)
         {
+            var allQuestionIds = await db.QuizAttemptQuestions
+                .Where(x => x.AttemptId == attemptId).Select(x => x.Id).ToListAsync(ct);
+            var answerRows = await db.QuizAnswers
+                .Where(x => allQuestionIds.Contains(x.AttemptQuestionId)).ToListAsync(ct);
             attempt.Score = answerRows.Sum(x => x.AwardedScore ?? 0);
             attempt.Status = "graded";
             attempt.GradedAt = DateTimeOffset.UtcNow;
@@ -214,6 +222,7 @@ public static class QuizEndpoints
         }
         db.AuditEvents.Add(NewAudit(principal, "quiz.answer.manually_graded", "quiz_attempt", attempt.Id));
         await db.SaveChangesAsync(ct);
+        await transaction.CommitAsync(ct);
         return Results.Ok(new { AttemptId = attempt.Id, AnswerId = answer.Id, answer.AwardedScore, answer.ManualFeedback, attempt.Status, attempt.Score, attempt.IsPassed });
     }
 
