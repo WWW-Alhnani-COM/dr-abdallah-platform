@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using DrAbdallah.Api.Authorization;
 using System.Security.Cryptography;
 using DrAbdallah.Domain.Assessments;
 using DrAbdallah.Domain.Auditing;
@@ -16,7 +17,8 @@ public static class HomeworkEndpoints
     public static IEndpointRouteBuilder MapHomeworkEndpoints(this IEndpointRouteBuilder endpoints)
     {
         var doctor = endpoints.MapGroup("/api/v1/admin").WithTags("Homework management")
-            .RequireAuthorization(policy => policy.RequireRole("Doctor"));
+            .RequireAuthorization(policy => policy.RequireRole("Doctor"))
+            .AddEndpointFilter<DoctorCourseOwnershipFilter>();
         doctor.MapGet("/courses/{courseId:guid}/homework", GetDoctorAssignmentsAsync);
         doctor.MapPost("/courses/{courseId:guid}/homework", CreateAssignmentAsync);
         doctor.MapPost("/homework/{assignmentId:guid}/publish", PublishAssignmentAsync);
