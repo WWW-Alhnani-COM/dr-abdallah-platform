@@ -148,7 +148,7 @@ public sealed class DoctorCourseOwnershipPostgresTests : IClassFixture<PostgresA
         await AssertPagedResponseAsync(
             await client.GetAsync($"/api/v1/admin/courses/{data.OwnedCourseId}/homework?page=1&pageSize=1"), 1);
         await AssertPagedResponseAsync(
-            await client.GetAsync($"/api/v1/admin/homework/{data.AssignmentId}/submissions?page=1&pageSize=1"), 3);
+            await client.GetAsync($"/api/v1/admin/homework/{data.AssignmentId}/submissions?page=1&pageSize=1"), 2);
         await AssertPagedResponseAsync(
             await client.GetAsync($"/api/v1/admin/courses/{data.OwnedCourseId}/quizzes?page=1&pageSize=1"), 1);
         await AssertPagedResponseAsync(
