@@ -95,6 +95,7 @@ public sealed class PostgresApiFactory : WebApplicationFactory<Program>, IAsyncL
 
     public async Task InitializeAsync()
     {
+        if (!string.IsNullOrWhiteSpace(TestConnectionString)) return;
         var adminBuilder = new NpgsqlConnectionStringBuilder(_adminConnectionString);
         await using var connection = new NpgsqlConnection(adminBuilder.ConnectionString);
         await connection.OpenAsync();
@@ -107,6 +108,8 @@ public sealed class PostgresApiFactory : WebApplicationFactory<Program>, IAsyncL
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
+        builder.UseSetting("ConnectionStrings:DefaultConnection", TestConnectionString);
+        builder.UseSetting("Database:ApplyMigrationsOnStartup", "true");
         builder.ConfigureAppConfiguration((_, configuration) =>
             configuration.AddInMemoryCollection(new Dictionary<string, string?>
             {
@@ -129,6 +132,8 @@ public sealed class PostgresApiFactory : WebApplicationFactory<Program>, IAsyncL
 
     public async Task<SeededOwnershipData> SeedAsync()
     {
+        if (string.IsNullOrWhiteSpace(TestConnectionString))
+            await InitializeAsync();
         using var client = CreateClient(); // Starts the API and applies all migrations to this test schema.
         using var scope = Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
