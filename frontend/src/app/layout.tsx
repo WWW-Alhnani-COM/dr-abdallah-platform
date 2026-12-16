@@ -5,7 +5,7 @@ export const metadata: Metadata = {
  title: "د. عبدالله | منصة تعليم اللغة الإنجليزية",
  description: "منصة تعليمية متخصصة في اللغة الإنجليزية لطلاب الصفوف الأول والثاني والثالث الثانوي.",
  applicationName: "Dr. Abdallah English Platform",
- icons: { icon: "/favicon.svg" },
+ icons: { icon: "/ae-mark.svg" },
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
