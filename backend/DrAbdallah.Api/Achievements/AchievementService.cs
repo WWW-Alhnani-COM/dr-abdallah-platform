@@ -50,13 +50,13 @@ public sealed class AchievementService(AppDbContext db)
             x.Score != null && x.MaxScore > 0 && x.Score.Value / x.MaxScore * 100 >= 90, ct);
         var reviewedHomework = await db.HomeworkSubmissions.CountAsync(x => x.StudentId == studentId && x.Status == "graded", ct);
         var activityDates = await db.StudentLessonProgress.Where(x => x.StudentId == studentId)
-            .Select(x => (DateTime?)x.LastViewedAt.UtcDateTime.Date).ToListAsync(ct);
+            .Select(x => x.LastViewedAt).ToListAsync(ct);
         var quizDates = await db.QuizAttempts.Where(x => x.StudentId == studentId && x.SubmittedAt != null)
-            .Select(x => (DateTime?)x.SubmittedAt!.Value.UtcDateTime.Date).ToListAsync(ct);
+            .Select(x => x.SubmittedAt!.Value).ToListAsync(ct);
         var homeworkDates = await db.HomeworkSubmissions.Where(x => x.StudentId == studentId)
-            .Select(x => (DateTime?)x.SubmittedAt.UtcDateTime.Date).ToListAsync(ct);
-        var dates = activityDates.Concat(quizDates).Concat(homeworkDates).Where(x => x.HasValue)
-            .Select(x => DateOnly.FromDateTime(x!.Value)).Distinct().OrderByDescending(x => x).ToArray();
+            .Select(x => x.SubmittedAt).ToListAsync(ct);
+        var dates = activityDates.Concat(quizDates).Concat(homeworkDates)
+            .Select(x => DateOnly.FromDateTime(x.UtcDateTime)).Distinct().OrderByDescending(x => x).ToArray();
         var streak = 0;
         var cursor = DateOnly.FromDateTime(now.UtcDateTime);
         if (dates.Length > 0 && dates[0] < cursor) cursor = dates[0];
@@ -106,8 +106,7 @@ public sealed class AchievementService(AppDbContext db)
             if (!entitled) continue;
             decimal metric = category switch
             {
-                "course_completion" => await db.StudentLessonProgress.CountAsync(x => x.StudentId == studentId && x.IsCompleted &&
-                    x.CompletedAt >= from && x.CompletedAt < until, ct),
+                "course_completion" => await CountCompletedCoursesAsync(studentId, from, until, ct),
                 "quiz_excellence" => await db.QuizAttempts.CountAsync(x => x.StudentId == studentId && x.Status == "graded" &&
                     x.GradedAt >= from && x.GradedAt < until && x.Score != null && x.MaxScore > 0 &&
                     x.Score.Value / x.MaxScore * 100 >= 90, ct),
