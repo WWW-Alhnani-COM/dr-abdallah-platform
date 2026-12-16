@@ -12,7 +12,7 @@ RUN dotnet publish "DrAbdallah.Api.csproj" --configuration Release --output /app
 
 FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS final
 WORKDIR /app
-ENV ASPNETCORE_HTTP_PORTS=8080
-EXPOSE 8080
+ENV ASPNETCORE_HTTP_PORTS=10000
+EXPOSE 10000
 COPY --from=build /app/publish .
 ENTRYPOINT ["dotnet", "DrAbdallah.Api.dll"]
