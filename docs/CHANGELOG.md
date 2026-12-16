@@ -4,6 +4,16 @@ This file records user-visible and operationally significant repository changes.
 
 ## 2026-12-16
 
+### Student accounts no longer require email confirmation
+- Removed email delivery and confirmation-token generation from the standard student registration flow.
+- Newly registered student accounts are marked as active immediately; students can sign in after registration.
+- Existing pending student accounts can be activated by retrying registration with the same email/password, or are normalized after a successful password login.
+- Disabled Identity's mandatory confirmed-email sign-in requirement while retaining password validation, lockout, antiforgery, and rate limiting.
+- SMTP is no longer required for registration or sign-in; email-based password reset remains dependent on SMTP configuration.
+- Tracking: [Issue #48](https://github.com/WWW-Alhnani-COM/dr-abdallah-platform/issues/48).
+- Detailed record: [Direct account activation](changes/2026-12-16-direct-account-activation.md).
+- Validation: pending PR CI and review; production deployment and live account tests are not yet performed.
+
 ### Student registration and login persistence fix
 - Traced the production registration failure to PostgreSQL SQLSTATE 42703 while inserting student_profiles: EF Core was targeting BirthDate while the existing schema column is birth_date.
 - Explicitly mapped StudentProfile.BirthDate to the existing birth_date column; no production schema migration is required for this naming correction.
