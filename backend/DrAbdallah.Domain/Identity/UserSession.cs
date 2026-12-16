@@ -10,5 +10,4 @@ public sealed class UserSession
     public DateTimeOffset LastActivityAt { get; set; } = DateTimeOffset.UtcNow;
     public DateTimeOffset ExpiresAt { get; set; }
     public DateTimeOffset? RevokedAt { get; set; }
-    public bool IsCurrent { get; set; }
 }
