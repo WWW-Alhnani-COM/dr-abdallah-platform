@@ -6,6 +6,7 @@ using System.Security.Claims;
 using System.Text.Encodings.Web;
 using DrAbdallah.Domain.Academic;
 using DrAbdallah.Domain.Assessments;
+using DrAbdallah.Domain.Media;
 using DrAbdallah.Infrastructure.Identity;
 using DrAbdallah.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Authentication;
@@ -55,6 +56,18 @@ public sealed class DoctorCourseOwnershipPostgresTests : IClassFixture<PostgresA
             $"/api/v1/admin/homework/submissions/{data.SubmissionId}/review",
             new { decision = "revision", score = (decimal?)null, feedback = "يرجى التعديل" });
         Assert.Equal(HttpStatusCode.Forbidden, otherDoctorReview.StatusCode);
+
+        var otherDoctorResources = await client.GetAsync($"/api/v1/admin/lessons/{data.LessonId}/resources");
+        Assert.Equal(HttpStatusCode.Forbidden, otherDoctorResources.StatusCode);
+
+        var otherDoctorResourcePublish = await client.PostAsync($"/api/v1/admin/resources/{data.ResourceId}/publish", content: null);
+        Assert.Equal(HttpStatusCode.Forbidden, otherDoctorResourcePublish.StatusCode);
+
+        var otherDoctorUploadStatus = await client.GetAsync($"/api/v1/admin/videos/uploads/{data.UploadId}");
+        Assert.Equal(HttpStatusCode.Forbidden, otherDoctorUploadStatus.StatusCode);
+
+        var otherDoctorVideoPublish = await client.PostAsync($"/api/v1/admin/videos/assets/{data.AssetId}/publish", content: null);
+        Assert.Equal(HttpStatusCode.Forbidden, otherDoctorVideoPublish.StatusCode);
 
         client.DefaultRequestHeaders.Remove("X-Test-User");
         client.DefaultRequestHeaders.Add("X-Test-User", data.OwnerDoctorId.ToString());
@@ -152,6 +165,33 @@ public sealed class PostgresApiFactory : WebApplicationFactory<Program>, IAsyncL
         var unassignedCourse = NewCourse("unassigned-course", gradeId, null);
         db.Courses.AddRange(ownedCourse, otherCourse, unassignedCourse);
 
+        var lesson = new CourseLesson
+        {
+            Id = Guid.NewGuid(), CourseId = ownedCourse.Id,
+            TitleAr = "درس", TitleEn = "Lesson", SortOrder = 1, IsPublished = true
+        };
+        db.CourseLessons.Add(lesson);
+        var resource = new LearningResource
+        {
+            Id = Guid.NewGuid(), LessonId = lesson.Id,
+            TitleAr = "ملف", TitleEn = "Resource", SortOrder = 1
+        };
+        var upload = new VideoUploadSession
+        {
+            Id = Guid.NewGuid(), LessonId = lesson.Id, DoctorId = owner.Id,
+            FileName = "lesson.mp4", ContentType = "video/mp4", TotalBytes = 4,
+            ChunkSize = 4, ExpectedChunkCount = 1, Status = "uploading"
+        };
+        var asset = new MediaAsset
+        {
+            Id = Guid.NewGuid(), LessonId = lesson.Id, Version = 1, Kind = "source",
+            FileName = "lesson.mp4", ContentType = "video/mp4", ByteLength = 4,
+            Sha256 = new string('a', 64), Status = "ready"
+        };
+        db.LearningResources.Add(resource);
+        db.VideoUploadSessions.Add(upload);
+        db.MediaAssets.Add(asset);
+
         var assignment = new HomeworkAssignment
         {
             Id = Guid.NewGuid(), CourseId = ownedCourse.Id,
@@ -168,7 +208,8 @@ public sealed class PostgresApiFactory : WebApplicationFactory<Program>, IAsyncL
         db.HomeworkSubmissions.Add(submission);
         await db.SaveChangesAsync();
 
-        return new SeededOwnershipData(owner.Id, other.Id, ownedCourse.Id, otherCourse.Id, unassignedCourse.Id, assignment.Id, submission.Id);
+        return new SeededOwnershipData(owner.Id, other.Id, ownedCourse.Id, otherCourse.Id, unassignedCourse.Id,
+            assignment.Id, submission.Id, lesson.Id, resource.Id, upload.Id, asset.Id);
     }
 
     private static ApplicationUser NewUser(string prefix)
@@ -206,7 +247,8 @@ public sealed class PostgresApiFactory : WebApplicationFactory<Program>, IAsyncL
 
 public sealed record SeededOwnershipData(
     Guid OwnerDoctorId, Guid OtherDoctorId, Guid OwnedCourseId, Guid OtherCourseId,
-    Guid UnassignedCourseId, Guid AssignmentId, Guid SubmissionId);
+    Guid UnassignedCourseId, Guid AssignmentId, Guid SubmissionId,
+    Guid LessonId, Guid ResourceId, Guid UploadId, Guid AssetId);
 
 public sealed class HeaderTestAuthHandler : AuthenticationHandler<AuthenticationSchemeOptions>
 {
