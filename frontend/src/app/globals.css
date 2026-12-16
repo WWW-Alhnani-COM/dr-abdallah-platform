@@ -19,9 +19,11 @@ button, a { -webkit-tap-highlight-color: transparent; }
 .brand-logo { display: block; flex: 0 1 auto; width: clamp(158px, 18vw, 238px); height: auto; max-height: 66px; aspect-ratio: 340 / 92; overflow: visible; }
 .brand-logo text { text-rendering: geometricPrecision; }
 .site-header { position: relative; z-index: 5; display: flex; align-items: center; justify-content: space-between; width: min(var(--content-width), calc(100% - 56px)); height: 88px; margin: auto; border-bottom: 1px solid var(--brand-line); }
-.header-actions { display: flex; align-items: center; gap: 28px; font-size: .91rem; font-weight: 600; }
-.nav-link { color: #536A7B; transition: color .2s ease; }
-.nav-link:hover, .grade-link:hover { color: var(--brand-sky); }
+.header-actions { display: flex; align-items: center; gap: clamp(14px, 2vw, 27px); font-size: .9rem; font-weight: 600; }
+.nav-link { position: relative; display: inline-flex; align-items: center; min-height: 44px; color: #536A7B; white-space: nowrap; transition: color .2s ease; }
+.nav-link::after { position: absolute; right: 0; bottom: 3px; left: 0; height: 2px; border-radius: 2px; background: var(--brand-sky); content: ""; transform: scaleX(0); transform-origin: right; transition: transform .2s ease; }
+.nav-link:hover::after, .nav-link:focus-visible::after { transform: scaleX(1); }
+.nav-link:hover, .nav-link:focus-visible, .grade-link:hover { color: var(--brand-sky); }
 .small-cta, .primary-button, .cta-button { display: inline-flex; align-items: center; justify-content: center; gap: 10px; border: 0; border-radius: var(--radius-control); background: var(--brand-sky); color: #06283B; font-weight: 700; transition: transform .2s ease, background .2s ease; cursor: pointer; }
 .small-cta { min-height: 44px; padding: 0 19px; }
 .primary-button { min-height: 54px; padding: 0 25px; }
@@ -140,10 +142,6 @@ button, a { -webkit-tap-highlight-color: transparent; }
 .site-header { min-height: 84px; }
 .mobile-menu-toggle { display: none; }
 .mobile-navigation { display: none; }
-.section-nav { position: relative; z-index: 4; width: 100%; border-bottom: 1px solid var(--brand-line); background: #fff; }
-.section-nav-inner { display: flex; align-items: center; gap: 10px; width: min(var(--content-width), calc(100% - 56px)); margin: auto; padding: 11px 0; overflow-x: auto; overscroll-behavior-inline: contain; scrollbar-width: thin; scrollbar-color: #B9DDEB transparent; -webkit-overflow-scrolling: touch; }
-.section-nav-inner a { flex: 0 0 auto; padding: 9px 16px; border: 1px solid #E2EEF4; border-radius: 999px; color: #536A7B; font-size: .84rem; font-weight: 600; white-space: nowrap; transition: color .2s ease, border-color .2s ease, background .2s ease; }
-.section-nav-inner a:hover, .section-nav-inner a:focus-visible { border-color: #9ADCF4; background: var(--brand-ice); color: #087EAF; }
 .doctor-intro-section { display: grid; grid-template-columns: auto minmax(0, 1fr) minmax(210px, .65fr); align-items: center; gap: 28px; width: min(var(--content-width), calc(100% - 56px)); margin: 0 auto; padding: 62px 0; border-bottom: 1px solid var(--brand-line); }
 .doctor-intro-mark { display: grid; width: 94px; height: 94px; place-items: center; border: 1px solid #E1EDF3; border-radius: 25px; background: #F7FCFE; }
 .doctor-intro-mark img { width: 64px; height: 64px; }
@@ -186,7 +184,6 @@ button, a { -webkit-tap-highlight-color: transparent; }
 .footer-bottom { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; padding-top: 16px; border-top: 1px solid var(--brand-line); color: #8093A0; font-size: .75rem; }
 @media (max-width: 900px) {
  .site-header { width: calc(100% - 40px); }
- .section-nav-inner { width: calc(100% - 40px); }
  .doctor-intro-section { grid-template-columns: auto minmax(0, 1fr); width: calc(100% - 40px); }
  .doctor-intro-note { grid-column: 1 / -1; }
  .learning-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -207,8 +204,6 @@ button, a { -webkit-tap-highlight-color: transparent; }
  .mobile-navigation a { display: block; padding: 12px 13px; border-radius: 10px; color: var(--brand-ink); font-size: .9rem; font-weight: 600; }
  .mobile-navigation a:hover, .mobile-navigation a:focus-visible { background: var(--brand-ice-2); }
  .mobile-navigation .mobile-navigation-cta { margin-top: 4px; background: var(--brand-sky); text-align: center; }
- .section-nav-inner { width: 100%; gap: 8px; padding: 9px 16px; }
- .section-nav-inner a { padding: 8px 13px; font-size: .78rem; }
  .landing-hero { min-height: 690px; }
  .hero-copy { width: calc(100% - 36px); padding: 48px 0 156px; }
  .hero-copy h1 { font-size: clamp(2.2rem, 9.4vw, 3rem); }

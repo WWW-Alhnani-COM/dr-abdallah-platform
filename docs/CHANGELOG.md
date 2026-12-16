@@ -26,10 +26,11 @@ This file records user-visible and operationally significant repository changes.
 - Pull request: [#35](https://github.com/WWW-Alhnani-COM/dr-abdallah-platform/pull/35) (open; validation pending).
 
 
-### Responsive landing page and section navigation
+### Responsive landing page and unified header navigation
 - Reorganized the public landing page around the doctor/platform introduction, grade-based courses, benefits, learning path, honor roll, next-step CTA, and footer.
-- Added a responsive mobile hamburger menu and horizontally scrollable section navigation.
+- Added responsive header navigation with a compact hamburger menu on mobile and tablet.
+- A follow-up refinement removes the duplicate standalone section bar and consolidates section links in the header/menu.
 - Preserved the approved brand identity and avoided fabricated student rankings or unverified teacher credentials.
-- Tracking: [Issue #36](https://github.com/WWW-Alhnani-COM/dr-abdallah-platform/issues/36).
-- Detailed record: [Responsive landing page redesign](changes/2026-12-16-responsive-landing-page.md).
-- Validation status: automated CI and deployed device verification pending.
+- Tracking: [Issue #36](https://github.com/WWW-Alhnani-COM/dr-abdallah-platform/issues/36) and [Issue #38](https://github.com/WWW-Alhnani-COM/dr-abdallah-platform/issues/38).
+- Detailed record: [Responsive landing page redesign](changes/2026-12-16-responsive-landing-page.md) and [Unified header navigation](changes/2026-12-16-unified-header-navigation.md).
+- Validation status: follow-up frontend CI and deployed device verification pending.

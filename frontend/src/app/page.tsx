@@ -54,7 +54,9 @@ export default function HomePage() {
      <img src="/ae-horizontal.svg" alt="منصة الدكتور عبدالله لتعليم الإنجليزية" className="brand-logo" />
     </Link>
     <nav className="header-actions" aria-label="التنقل الرئيسي">
+     <Link href="#about" className="nav-link">عن المنصة</Link>
      <Link href="#courses" className="nav-link">الكورسات</Link>
+     <Link href="#features" className="nav-link">المميزات</Link>
      <Link href="#learning-path" className="nav-link">المسار التعليمي</Link>
      <Link href="#honor-roll" className="nav-link">لوحة الشرف</Link>
      <Link href="/auth/login" className="nav-link">تسجيل الدخول</Link>
@@ -70,12 +72,6 @@ export default function HomePage() {
      </nav>
     )}
    </header>
-
-   <nav className="section-nav" aria-label="روابط أقسام الصفحة">
-    <div className="section-nav-inner">
-     {sectionLinks.map((item) => <Link href={item.href} key={item.href}>{item.label}</Link>)}
-    </div>
-   </nav>
 
    <section className="landing-hero" id="about" aria-labelledby="hero-title">
     <div className="hero-image" aria-hidden="true" />
