@@ -471,6 +471,8 @@ public static class CommerceEndpoints
         var doctorId = GetUserId(principal);
         if (doctorId is null) return Results.Unauthorized();
         await using var transaction = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, cancellationToken);
+        try
+        {
         var submission = await db.PaymentSubmissions.Include(x => x.Order)
             .SingleOrDefaultAsync(x => x.Id == submissionId, cancellationToken);
         if (submission is null) return Results.NotFound();
@@ -533,6 +535,11 @@ public static class CommerceEndpoints
         await db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         return Results.Ok(new { submission.Id, submission.Status, orderId = submission.OrderId, message = "تم اعتماد الدفع وتفعيل الصلاحيات." });
+        }
+        catch (Exception exception) when (IsPostgresConcurrencyConflict(exception))
+        {
+            return Results.Conflict(new { message = "تمت معالجة طلب الدفع بالتزامن. حدّث الحالة قبل إعادة المحاولة." });
+        }
     }
 
     private static async Task<IResult> RejectPaymentAsync(
