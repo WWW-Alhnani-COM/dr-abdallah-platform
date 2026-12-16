@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { CurrentUser, getCurrentUser, logoutStudent } from "@/lib/api";
+import { CurrentUser, getCurrentUser, logoutStudent, getApiAssetUrl } from "@/lib/api";
 
 const links = [
   { href: "/student", label: "لوحة الطالب", icon: "⌂" },
@@ -75,14 +75,14 @@ export function StudentAccountMenu() {
   return (
     <div className="student-account" ref={rootRef}>
       <button type="button" className="student-account-trigger" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((value) => !value)}>
-        <span className="student-account-avatar" aria-hidden="true">{initials(user.fullName)}</span>
+        <span className="student-account-avatar" aria-hidden="true"><img src={getApiAssetUrl("/api/v1/account/avatar")} alt="" onError={(event) => { event.currentTarget.style.display = "none"; }} />{initials(user.fullName)}</span>
         <span className="student-account-name">{user.fullName || "حساب الطالب"}</span>
         <span className="student-account-chevron" aria-hidden="true">⌄</span>
       </button>
       {open && (
         <div className="student-account-menu" role="menu">
           <div className="student-account-menu-head">
-            <span className="student-account-avatar">{initials(user.fullName)}</span>
+            <span className="student-account-avatar"><img src={getApiAssetUrl("/api/v1/account/avatar")} alt="" onError={(event) => { event.currentTarget.style.display = "none"; }} />{initials(user.fullName)}</span>
             <span><strong>{user.fullName || "حساب الطالب"}</strong><small>{user.email}</small></span>
           </div>
           {links.map((item) => <Link role="menuitem" href={item.href} key={item.href} onClick={() => setOpen(false)}><span aria-hidden="true">{item.icon}</span>{item.label}</Link>)}
