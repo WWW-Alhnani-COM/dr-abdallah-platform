@@ -1,0 +1,394 @@
+using Xunit;
+using System.Net;
+using System.Net.Http.Json;
+using System.Net.Http.Headers;
+using System.Text.Json;
+using System.Security.Claims;
+using System.Text.Encodings.Web;
+using DrAbdallah.Domain.Academic;
+using DrAbdallah.Domain.Assessments;
+using DrAbdallah.Domain.Media;
+using DrAbdallah.Infrastructure.Identity;
+using DrAbdallah.Infrastructure.Persistence;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
+using Npgsql;
+
+namespace DrAbdallah.IntegrationTests;
+
+public sealed class DoctorCourseOwnershipPostgresTests : IClassFixture<PostgresApiFactory>
+{
+    private readonly PostgresApiFactory _factory;
+
+    public DoctorCourseOwnershipPostgresTests(PostgresApiFactory factory) => _factory = factory;
+
+    [Fact]
+    public async Task Doctor_endpoints_enforce_course_ownership_and_ownership_migration_is_applied()
+    {
+        var data = await _factory.SeedAsync();
+        using var client = _factory.CreateClient();
+
+        client.DefaultRequestHeaders.Add("X-Test-User", data.OwnerDoctorId.ToString());
+        client.DefaultRequestHeaders.Add("X-Test-Role", "Doctor");
+        var ownerResponse = await client.GetAsync($"/api/v1/admin/courses/{data.OwnedCourseId}/homework");
+        Assert.Equal(HttpStatusCode.OK, ownerResponse.StatusCode);
+
+        client.DefaultRequestHeaders.Remove("X-Test-User");
+        client.DefaultRequestHeaders.Add("X-Test-User", data.OtherDoctorId.ToString());
+        var otherDoctorResponse = await client.GetAsync($"/api/v1/admin/courses/{data.OwnedCourseId}/homework");
+        Assert.Equal(HttpStatusCode.Forbidden, otherDoctorResponse.StatusCode);
+
+        var unassignedResponse = await client.GetAsync($"/api/v1/admin/courses/{data.UnassignedCourseId}/homework");
+        Assert.Equal(HttpStatusCode.Forbidden, unassignedResponse.StatusCode);
+
+        var otherDoctorPublish = await client.PostAsync($"/api/v1/admin/homework/{data.AssignmentId}/publish", content: null);
+        Assert.Equal(HttpStatusCode.Forbidden, otherDoctorPublish.StatusCode);
+
+        var otherDoctorReview = await client.PostAsJsonAsync(
+            $"/api/v1/admin/homework/submissions/{data.SubmissionId}/review",
+            new { decision = "revision", score = (decimal?)null, feedback = "يرجى التعديل" });
+        Assert.Equal(HttpStatusCode.Forbidden, otherDoctorReview.StatusCode);
+
+        var otherDoctorResources = await client.GetAsync($"/api/v1/admin/lessons/{data.LessonId}/resources");
+        Assert.Equal(HttpStatusCode.Forbidden, otherDoctorResources.StatusCode);
+
+        var otherDoctorResourcePublish = await client.PostAsync($"/api/v1/admin/resources/{data.ResourceId}/publish", content: null);
+        Assert.Equal(HttpStatusCode.Forbidden, otherDoctorResourcePublish.StatusCode);
+
+        var otherDoctorUploadStatus = await client.GetAsync($"/api/v1/admin/videos/uploads/{data.UploadId}");
+        Assert.Equal(HttpStatusCode.Forbidden, otherDoctorUploadStatus.StatusCode);
+
+        var otherDoctorVideoPublish = await client.PostAsync($"/api/v1/admin/videos/assets/{data.AssetId}/publish", content: null);
+        Assert.Equal(HttpStatusCode.Forbidden, otherDoctorVideoPublish.StatusCode);
+
+        client.DefaultRequestHeaders.Remove("X-Test-User");
+        client.DefaultRequestHeaders.Add("X-Test-User", data.OwnerDoctorId.ToString());
+        var ownerPublish = await client.PostAsync($"/api/v1/admin/homework/{data.AssignmentId}/publish", content: null);
+        Assert.Equal(HttpStatusCode.OK, ownerPublish.StatusCode);
+
+        // Exercise real concurrent student requests against PostgreSQL. Quiz starts
+        // must produce one attempt; homework submissions must never exceed the limit.
+        using var studentClient = _factory.CreateClient();
+        studentClient.DefaultRequestHeaders.Add("X-Test-User", data.StudentId.ToString());
+        studentClient.DefaultRequestHeaders.Add("X-Test-Role", "Student");
+
+        var quizResponses = await Task.WhenAll(Enumerable.Range(0, 8).Select(_ =>
+            studentClient.PostAsync($"/api/v1/student/quizzes/{data.QuizId}/attempts", content: null)));
+        Assert.Contains(quizResponses, response => response.StatusCode == HttpStatusCode.Created);
+        Assert.All(quizResponses, response => Assert.Contains(response.StatusCode,
+            new[] { HttpStatusCode.Created, HttpStatusCode.OK, HttpStatusCode.Conflict }));
+
+        var homeworkResponses = await Task.WhenAll(Enumerable.Range(0, 8).Select(_ =>
+            studentClient.PostAsJsonAsync($"/api/v1/student/homework/{data.AssignmentId}/submissions",
+                new { textContent = "Concurrent submission" })));
+        Assert.Contains(homeworkResponses, response => response.StatusCode == HttpStatusCode.Created);
+        Assert.All(homeworkResponses, response => Assert.Contains(response.StatusCode,
+            new[] { HttpStatusCode.Created, HttpStatusCode.Conflict }));
+
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            Assert.Equal(1, await db.QuizAttempts.CountAsync(x => x.QuizId == data.QuizId && x.StudentId == data.StudentId));
+            Assert.Equal(2, await db.HomeworkSubmissions.CountAsync(x => x.AssignmentId == data.AssignmentId && x.StudentId == data.StudentId));
+        }
+
+        // Race more than five valid attachments against the same submission.
+        // Serialization conflicts are retried in later batches; the persisted count
+        // must stop exactly at the configured five-file cap.
+        var pngSignature = new byte[] { 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A };
+        for (var batch = 0; batch < 8; batch++)
+        {
+            var uploadResponses = await Task.WhenAll(Enumerable.Range(0, 8).Select(async _ =>
+            {
+                using var request = new HttpRequestMessage(
+                    HttpMethod.Put, $"/api/v1/student/homework/submissions/{data.SubmissionId}/files");
+                request.Content = new ByteArrayContent(pngSignature);
+                request.Content.Headers.ContentType = new MediaTypeHeaderValue("image/png");
+                return await studentClient.SendAsync(request);
+            }));
+            Assert.All(uploadResponses, response => Assert.Contains(response.StatusCode,
+                new[] { HttpStatusCode.OK, HttpStatusCode.BadRequest, HttpStatusCode.Conflict }));
+
+            using var scope = _factory.Services.CreateScope();
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            var attachmentCount = await db.HomeworkSubmissionFiles.CountAsync(x => x.SubmissionId == data.SubmissionId);
+            if (attachmentCount == 5) break;
+        }
+
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            Assert.Equal(5, await db.HomeworkSubmissionFiles.CountAsync(x => x.SubmissionId == data.SubmissionId));
+        }
+
+        using (var overflowRequest = new HttpRequestMessage(
+            HttpMethod.Put, $"/api/v1/student/homework/submissions/{data.SubmissionId}/files"))
+        {
+            overflowRequest.Content = new ByteArrayContent(pngSignature);
+            overflowRequest.Content.Headers.ContentType = new MediaTypeHeaderValue("image/png");
+            var overflowResponse = await studentClient.SendAsync(overflowRequest);
+            Assert.Equal(HttpStatusCode.BadRequest, overflowResponse.StatusCode);
+        }
+
+        // Verify pagination envelopes, stable page sizes, and total counts for
+        // student and doctor assessment/homework listing endpoints.
+        await AssertPagedResponseAsync(
+            await studentClient.GetAsync($"/api/v1/student/courses/{data.OwnedCourseId}/homework?page=1&pageSize=1"), 1);
+        await AssertPagedResponseAsync(
+            await studentClient.GetAsync($"/api/v1/student/courses/{data.OwnedCourseId}/quizzes?page=1&pageSize=1"), 1);
+        await AssertPagedResponseAsync(
+            await client.GetAsync($"/api/v1/admin/courses/{data.OwnedCourseId}/homework?page=1&pageSize=1"), 1);
+        await AssertPagedResponseAsync(
+            await client.GetAsync($"/api/v1/admin/homework/{data.AssignmentId}/submissions?page=1&pageSize=1"), 2);
+        await AssertPagedResponseAsync(
+            await client.GetAsync($"/api/v1/admin/courses/{data.OwnedCourseId}/quizzes?page=1&pageSize=1"), 1);
+        await AssertPagedResponseAsync(
+            await client.GetAsync($"/api/v1/admin/quizzes/{data.QuizId}/attempts?page=1&pageSize=1"), 1);
+
+        // Verify the ownership migration was applied to the real PostgreSQL schema
+        // and that seeded ownership values round-trip through PostgreSQL.
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            var appliedMigrations = await db.Database.GetAppliedMigrationsAsync();
+            Assert.Contains(appliedMigrations, id => id.Contains("CourseDoctorOwnership", StringComparison.Ordinal));
+
+            var owners = await db.Courses.AsNoTracking().ToDictionaryAsync(x => x.Id, x => x.OwnerDoctorId);
+            Assert.Equal(data.OwnerDoctorId, owners[data.OwnedCourseId]);
+            Assert.Equal(data.OtherDoctorId, owners[data.OtherCourseId]);
+            Assert.Null(owners[data.UnassignedCourseId]);
+
+
+        }
+    }
+
+    private static async Task AssertPagedResponseAsync(HttpResponseMessage response, int expectedTotalCount)
+    {
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        using var document = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        var root = document.RootElement;
+        Assert.Equal(expectedTotalCount, root.GetProperty("totalCount").GetInt32());
+        Assert.Equal(1, root.GetProperty("page").GetInt32());
+        Assert.Equal(1, root.GetProperty("pageSize").GetInt32());
+        Assert.Equal(expectedTotalCount, root.GetProperty("totalPages").GetInt32());
+        Assert.InRange(root.GetProperty("items").GetArrayLength(), 0, 1);
+    }
+}
+
+public sealed class PostgresApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
+{
+    private readonly string _schema = "it_" + Guid.NewGuid().ToString("N");
+    private readonly string _adminConnectionString =
+        Environment.GetEnvironmentVariable("TEST_POSTGRES_CONNECTION")
+        ?? "Host=localhost;Port=5432;Database=postgres;Username=postgres;Password=postgres";
+
+    public string TestConnectionString { get; private set; } = string.Empty;
+
+    public async Task InitializeAsync()
+    {
+        if (!string.IsNullOrWhiteSpace(TestConnectionString)) return;
+        var adminBuilder = new NpgsqlConnectionStringBuilder(_adminConnectionString);
+        await using var connection = new NpgsqlConnection(adminBuilder.ConnectionString);
+        await connection.OpenAsync();
+        await using (var command = new NpgsqlCommand($"CREATE SCHEMA \"{_schema}\"", connection))
+            await command.ExecuteNonQueryAsync();
+
+        adminBuilder.SearchPath = _schema;
+        TestConnectionString = adminBuilder.ConnectionString;
+    }
+
+    protected override void ConfigureWebHost(IWebHostBuilder builder)
+    {
+        builder.UseSetting("ConnectionStrings:DefaultConnection", TestConnectionString);
+        builder.UseSetting("Database:ApplyMigrationsOnStartup", "true");
+        builder.ConfigureAppConfiguration((_, configuration) =>
+            configuration.AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["ConnectionStrings:DefaultConnection"] = TestConnectionString,
+                ["Database:ApplyMigrationsOnStartup"] = "true"
+            }));
+
+        builder.ConfigureTestServices(services =>
+        {
+            services.AddAuthentication(options =>
+            {
+                options.DefaultAuthenticateScheme = HeaderTestAuthHandler.Scheme;
+                options.DefaultChallengeScheme = HeaderTestAuthHandler.Scheme;
+                options.DefaultForbidScheme = HeaderTestAuthHandler.Scheme;
+                options.DefaultScheme = HeaderTestAuthHandler.Scheme;
+            }).AddScheme<AuthenticationSchemeOptions, HeaderTestAuthHandler>(
+                HeaderTestAuthHandler.Scheme, _ => { });
+        });
+    }
+
+    public async Task<SeededOwnershipData> SeedAsync()
+    {
+        if (string.IsNullOrWhiteSpace(TestConnectionString))
+            await InitializeAsync();
+        using var client = CreateClient(); // Starts the API and applies all migrations to this test schema.
+        using var scope = Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+
+        var doctorRole = await db.Roles.SingleAsync(x => x.NormalizedName == "DOCTOR");
+        var studentRole = await db.Roles.SingleAsync(x => x.NormalizedName == "STUDENT");
+        var owner = NewUser("owner-doctor");
+        var other = NewUser("other-doctor");
+        var student = NewUser("test-student");
+        db.Users.AddRange(owner, other, student);
+        await db.SaveChangesAsync();
+
+        db.UserRoles.AddRange(
+            new IdentityUserRole<Guid> { UserId = owner.Id, RoleId = doctorRole.Id },
+            new IdentityUserRole<Guid> { UserId = other.Id, RoleId = doctorRole.Id },
+            new IdentityUserRole<Guid> { UserId = student.Id, RoleId = studentRole.Id });
+
+        var gradeId = Guid.Parse("11111111-1111-4111-8111-111111111111");
+        var ownedCourse = NewCourse("owner-course", gradeId, owner.Id);
+        var otherCourse = NewCourse("other-course", gradeId, other.Id);
+        var unassignedCourse = NewCourse("unassigned-course", gradeId, null);
+        db.Courses.AddRange(ownedCourse, otherCourse, unassignedCourse);
+
+        var lesson = new CourseLesson
+        {
+            Id = Guid.NewGuid(), CourseId = ownedCourse.Id,
+            TitleAr = "درس", TitleEn = "Lesson", SortOrder = 1, IsPublished = true
+        };
+        db.CourseLessons.Add(lesson);
+        var resource = new LearningResource
+        {
+            Id = Guid.NewGuid(), LessonId = lesson.Id,
+            TitleAr = "ملف", TitleEn = "Resource", SortOrder = 1
+        };
+        var upload = new VideoUploadSession
+        {
+            Id = Guid.NewGuid(), LessonId = lesson.Id, DoctorId = owner.Id,
+            FileName = "lesson.mp4", ContentType = "video/mp4", TotalBytes = 4,
+            ChunkSize = 4, ExpectedChunkCount = 1, Status = "uploading"
+        };
+        var asset = new MediaAsset
+        {
+            Id = Guid.NewGuid(), LessonId = lesson.Id, Version = 1, Kind = "source",
+            FileName = "lesson.mp4", ContentType = "video/mp4", ByteLength = 4,
+            Sha256 = new string('a', 64), Status = "ready"
+        };
+        db.LearningResources.Add(resource);
+        db.VideoUploadSessions.Add(upload);
+        db.MediaAssets.Add(asset);
+
+        db.CourseEntitlements.Add(new CourseEntitlement
+        {
+            Id = Guid.NewGuid(), StudentId = student.Id, CourseId = ownedCourse.Id,
+            SourceType = "admin_grant", Status = "active", StartsAt = DateTimeOffset.UtcNow
+        });
+
+        var quiz = new Quiz
+        {
+            Id = Guid.NewGuid(), CourseId = ownedCourse.Id, TitleAr = "اختبار", TitleEn = "Quiz",
+            TimeLimitMinutes = 30, AttemptLimit = 1, PassingScorePercent = 50,
+            IsPublished = true
+        };
+        var quizQuestion = new QuizQuestion
+        {
+            Id = Guid.NewGuid(), QuizId = quiz.Id, QuestionType = "multiple_choice",
+            TextAr = "سؤال", TextEn = "Question", Score = 10, SortOrder = 0, IsRequired = true
+        };
+        db.Quizzes.Add(quiz);
+        db.QuizQuestions.Add(quizQuestion);
+        db.QuizQuestionOptions.AddRange(
+            new QuizQuestionOption { Id = Guid.NewGuid(), QuestionId = quizQuestion.Id, TextAr = "صحيح", TextEn = "Correct", IsCorrect = true, SortOrder = 0 },
+            new QuizQuestionOption { Id = Guid.NewGuid(), QuestionId = quizQuestion.Id, TextAr = "خطأ", TextEn = "Wrong", IsCorrect = false, SortOrder = 1 });
+
+        var assignment = new HomeworkAssignment
+        {
+            Id = Guid.NewGuid(), CourseId = ownedCourse.Id,
+            TitleAr = "واجب", TitleEn = "Homework",
+            InstructionsAr = "تعليمات", InstructionsEn = "Instructions",
+            AttemptLimit = 2, MaxScore = 10, IsPublished = true
+        };
+        db.HomeworkAssignments.Add(assignment);
+        var submission = new HomeworkSubmission
+        {
+            Id = Guid.NewGuid(), AssignmentId = assignment.Id, StudentId = student.Id,
+            AttemptNumber = 1, TextContent = "Answer", Status = "awaiting_grading"
+        };
+        db.HomeworkSubmissions.Add(submission);
+        await db.SaveChangesAsync();
+
+        return new SeededOwnershipData(owner.Id, other.Id, ownedCourse.Id, otherCourse.Id, unassignedCourse.Id,
+            assignment.Id, submission.Id, quiz.Id, student.Id, lesson.Id, resource.Id, upload.Id, asset.Id);
+    }
+
+    private static ApplicationUser NewUser(string prefix)
+    {
+        var id = Guid.NewGuid();
+        return new ApplicationUser
+        {
+            Id = id,
+            UserName = prefix + "-" + id.ToString("N"),
+            NormalizedUserName = (prefix + "-" + id.ToString("N")).ToUpperInvariant(),
+            Email = prefix + "-" + id.ToString("N") + "@example.test",
+            NormalizedEmail = (prefix + "-" + id.ToString("N") + "@example.test").ToUpperInvariant(),
+            EmailConfirmed = true,
+            SecurityStamp = Guid.NewGuid().ToString("N"),
+            ConcurrencyStamp = Guid.NewGuid().ToString("N")
+        };
+    }
+
+    private static Course NewCourse(string slug, Guid gradeId, Guid? ownerId) => new()
+    {
+        Id = Guid.NewGuid(), GradeId = gradeId, OwnerDoctorId = ownerId,
+        Slug = slug, TitleAr = "كورس " + slug, TitleEn = "Course " + slug, Status = "draft"
+    };
+
+    public new async Task DisposeAsync()
+    {
+        base.Dispose();
+        var builder = new NpgsqlConnectionStringBuilder(_adminConnectionString) { SearchPath = "public" };
+        await using var connection = new NpgsqlConnection(builder.ConnectionString);
+        await connection.OpenAsync();
+        await using var command = new NpgsqlCommand($"DROP SCHEMA IF EXISTS \"{_schema}\" CASCADE", connection);
+        await command.ExecuteNonQueryAsync();
+    }
+}
+
+public sealed record SeededOwnershipData(
+    Guid OwnerDoctorId, Guid OtherDoctorId, Guid OwnedCourseId, Guid OtherCourseId,
+    Guid UnassignedCourseId, Guid AssignmentId, Guid SubmissionId, Guid QuizId, Guid StudentId,
+    Guid LessonId, Guid ResourceId, Guid UploadId, Guid AssetId);
+
+public sealed class HeaderTestAuthHandler : AuthenticationHandler<AuthenticationSchemeOptions>
+{
+    public new const string Scheme = "IntegrationTest";
+
+    public HeaderTestAuthHandler(
+        IOptionsMonitor<AuthenticationSchemeOptions> options,
+        ILoggerFactory logger,
+        UrlEncoder encoder) : base(options, logger, encoder) { }
+
+    protected override Task<AuthenticateResult> HandleAuthenticateAsync()
+    {
+        var userId = Request.Headers["X-Test-User"].ToString();
+        var role = Request.Headers["X-Test-Role"].ToString();
+        if (!Guid.TryParse(userId, out _) || string.IsNullOrWhiteSpace(role))
+            return Task.FromResult(AuthenticateResult.NoResult());
+
+        var claims = new[]
+        {
+            new Claim(ClaimTypes.NameIdentifier, userId),
+            new Claim(ClaimTypes.Name, "PostgreSQL integration test"),
+            new Claim(ClaimTypes.Role, role)
+        };
+        var identity = new ClaimsIdentity(claims, Scheme, ClaimTypes.Name, ClaimTypes.Role);
+        var ticket = new AuthenticationTicket(new ClaimsPrincipal(identity), Scheme);
+        return Task.FromResult(AuthenticateResult.Success(ticket));
+    }
+}
