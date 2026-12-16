@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Hls from "hls.js";
-import { getApiAssetUrl, getLessonPlayback } from "@/lib/api";
+import { getApiAssetUrl, getLessonPlayback, recordLessonPlaybackProgress } from "@/lib/api";
 
 type Quality = { index: number; height: number; bitrate: number };
 
@@ -56,6 +56,22 @@ export function HlsVideoPlayer({ lessonId, title }: { lessonId: string; title: s
       hlsRef.current = null;
     };
   }, [source]);
+
+
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video || !source) return;
+    let lastReportAt = Date.now();
+    const report = () => {
+      const now = Date.now();
+      if (now - lastReportAt < 10000 || !Number.isFinite(video.duration) || video.duration <= 0) return;
+      lastReportAt = now;
+      void recordLessonPlaybackProgress(lessonId, video.currentTime, video.duration)
+        .catch((cause: { message?: string }) => setError(cause.message || "تعذر حفظ تقدم المشاهدة."));
+    };
+    video.addEventListener("timeupdate", report);
+    return () => video.removeEventListener("timeupdate", report);
+  }, [lessonId, source]);
 
   const changeQuality = (value: string) => {
     setQuality(value);
