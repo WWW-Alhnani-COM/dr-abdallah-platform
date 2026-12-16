@@ -327,6 +327,10 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
             entity.Property(x => x.ItemId).HasColumnName("item_id");
             entity.Property(x => x.Amount).HasColumnName("amount").HasPrecision(12, 2);
             entity.Property(x => x.CurrencyCode).HasColumnName("currency_code").HasMaxLength(3).IsRequired();
+            entity.Property(x => x.PlanNameArSnapshot).HasColumnName("plan_name_ar_snapshot").HasMaxLength(120);
+            entity.Property(x => x.PlanNameEnSnapshot).HasColumnName("plan_name_en_snapshot").HasMaxLength(120);
+            entity.Property(x => x.PlanDurationMonthsSnapshot).HasColumnName("plan_duration_months_snapshot");
+            entity.Property(x => x.PlanCoursesSnapshot).HasColumnName("plan_courses_snapshot").HasColumnType("jsonb");
             entity.Property(x => x.Status).HasColumnName("status").HasMaxLength(24).IsRequired();
             entity.Property(x => x.CreatedAt).HasColumnName("created_at");
             entity.Property(x => x.UpdatedAt).HasColumnName("updated_at");
@@ -385,6 +389,8 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
             entity.Property(x => x.StudentId).HasColumnName("student_id");
             entity.Property(x => x.CoursePlanId).HasColumnName("course_plan_id");
             entity.Property(x => x.PurchaseOrderId).HasColumnName("purchase_order_id");
+            entity.Property(x => x.PlanNameArSnapshot).HasColumnName("plan_name_ar_snapshot").HasMaxLength(120);
+            entity.Property(x => x.PlanNameEnSnapshot).HasColumnName("plan_name_en_snapshot").HasMaxLength(120);
             entity.Property(x => x.Status).HasColumnName("status").HasMaxLength(24).IsRequired();
             entity.Property(x => x.StartsAt).HasColumnName("starts_at");
             entity.Property(x => x.EndsAt).HasColumnName("ends_at");

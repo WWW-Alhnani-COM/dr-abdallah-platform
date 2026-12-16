@@ -2,13 +2,31 @@
 
 import { FormEvent, useEffect, useState } from "react";
 import {
-  PaymentMethod, PurchaseOrderSummary, PurchasableCourse, StudentPlan, StudentSubscription,
+  PaymentMethod, PlanCourseSnapshot, PurchaseOrderSummary, PurchasableCourse, StudentPlan, StudentSubscription,
   createCoursePurchaseOrder, createPaymentSubmission, createPlanPurchaseOrder,
   getStudentPaymentMethods, getStudentPlans, getStudentPurchaseOrders,
   getStudentPurchasableCourses, getStudentSubscriptions, uploadPaymentEvidence,
 } from "@/lib/api";
 
-type CheckoutOrder = { id: string; amount: number; currencyCode: string; itemTitle: string };
+type CheckoutOrder = {
+  id: string; amount: number; currencyCode: string; itemTitle: string;
+  planDurationMonths?: number; planCourses?: PlanCourseSnapshot[];
+};
+
+function readPlanCourseSnapshot(value: string | null): PlanCourseSnapshot[] {
+  if (!value) return [];
+  try {
+    const parsed: unknown = JSON.parse(value);
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter((item): item is PlanCourseSnapshot =>
+      typeof item === "object" && item !== null &&
+      "id" in item && typeof item.id === "string" &&
+      "titleAr" in item && typeof item.titleAr === "string" &&
+      "titleEn" in item && typeof item.titleEn === "string");
+  } catch {
+    return [];
+  }
+}
 
 const orderStatus: Record<string, string> = {
   pending_payment: "بانتظار الدفع",
@@ -72,7 +90,12 @@ export function StudentCommercePanel() {
     setBusy(true); setError(""); setMessage("");
     try {
       const order = await createPlanPurchaseOrder(plan.id);
-      setCheckout({ id: order.id, amount: order.amount, currencyCode: order.currencyCode, itemTitle: plan.nameAr });
+      setCheckout({
+        id: order.id, amount: order.amount, currencyCode: order.currencyCode,
+        itemTitle: order.planNameArSnapshot,
+        planDurationMonths: order.planDurationMonthsSnapshot,
+        planCourses: readPlanCourseSnapshot(order.planCoursesSnapshot),
+      });
       await refresh();
     } catch (cause) { setError((cause as { message?: string }).message || "تعذر إنشاء طلب الاشتراك."); }
     finally { setBusy(false); }
@@ -136,7 +159,12 @@ export function StudentCommercePanel() {
 
       {checkout ? (
         <section className="student-checkout">
-          <div><span dir="ltr">PAYMENT CHECKOUT</span><h2>إكمال الدفع: {checkout.itemTitle}</h2><strong>{checkout.amount} {checkout.currencyCode}</strong></div>
+          <div>
+            <span dir="ltr">PAYMENT CHECKOUT</span><h2>إكمال الدفع: {checkout.itemTitle}</h2>
+            <strong>{checkout.amount} {checkout.currencyCode}</strong>
+            {checkout.planDurationMonths ? <p>مدة الاشتراك: {checkout.planDurationMonths} شهر</p> : null}
+            {checkout.planCourses?.length ? <p>الكورسات المشمولة: {checkout.planCourses.map((course) => course.titleAr).join("، ")}</p> : null}
+          </div>
           {methods.length === 0 ? <p>لم يفعّل الدكتور طرق الدفع بعد.</p> : (
             <form onSubmit={submitEvidence}>
               <label>طريقة الدفع<select required value={methodCode} onChange={(event) => setMethodCode(event.target.value)}>
@@ -165,7 +193,18 @@ export function StudentCommercePanel() {
               <div><strong>{order.itemTitle || "طلب شراء"}</strong><small>{new Date(order.createdAt).toLocaleDateString("ar")}</small></div>
               <b>{order.amount} {order.currencyCode}</b>
               <span>{orderStatus[order.status] || order.status}</span>
-              {order.status === "rejected" ? <button type="button" disabled={busy} onClick={() => setCheckout({ id: order.id, amount: order.amount, currencyCode: order.currencyCode, itemTitle: order.itemTitle || "طلب شراء" })}>إعادة إرسال الإثبات</button> : null}
+              {order.itemType === "plan" ? (
+                <small>
+                  {order.planDurationMonthsSnapshot ? `المدة: ${order.planDurationMonthsSnapshot} شهر · ` : ""}
+                  الكورسات: {readPlanCourseSnapshot(order.planCoursesSnapshot).map((course) => course.titleAr).join("، ") || "تفاصيل محفوظة غير متاحة"}
+                </small>
+              ) : null}
+              {order.status === "rejected" ? <button type="button" disabled={busy} onClick={() => setCheckout({
+                id: order.id, amount: order.amount, currencyCode: order.currencyCode,
+                itemTitle: order.itemTitle || "طلب شراء",
+                planDurationMonths: order.planDurationMonthsSnapshot ?? undefined,
+                planCourses: readPlanCourseSnapshot(order.planCoursesSnapshot),
+              })}>إعادة إرسال الإثبات</button> : null}
               {order.latestSubmission?.doctorNote ? <small>ملاحظة الدكتور: {order.latestSubmission.doctorNote}</small> : null}
             </article>
           ))}

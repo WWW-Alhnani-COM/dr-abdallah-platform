@@ -128,3 +128,11 @@ This file records user-visible and operationally significant repository changes.
 - Approval atomically creates course entitlements or a subscription and per-course entitlements; no access is granted before approval.
 - Added 1-month and 12-month plan authoring and student order/subscription history.
 - Private payment evidence uses chunked PostgreSQL BYTEA storage; object storage, malware scanning, retention and restore validation remain open.
+
+
+## 2026-12-17 — Immutable subscription purchase snapshots
+- Freeze subscription plan Arabic/English names, duration, and course IDs/titles when a student creates a plan purchase order.
+- Grant entitlements from the saved order snapshot during payment approval, even if the doctor later edits or deactivates the plan.
+- Preserve plan names on subscription history records and show the frozen plan contents in student checkout and order history.
+- Add a PostgreSQL migration that backfills existing plan orders and subscriptions from their currently linked plans; production migration remains unapplied pending review.
+- Automated tests and migration apply/rollback validation are intentionally deferred to the next verification phase.

@@ -357,9 +357,12 @@ export type StudentPlan = {
   durationMonths: number; priceAmount: number; currencyCode: string;
   courses: Array<{ id: string; titleAr: string; titleEn: string }>;
 };
+export type PlanCourseSnapshot = { id: string; titleAr: string; titleEn: string };
 export type PurchaseOrderSummary = {
   id: string; itemType: string; itemId: string; amount: number; currencyCode: string;
   status: string; createdAt: string; approvedAt: string | null; itemTitle: string | null;
+  planNameArSnapshot: string | null; planNameEnSnapshot: string | null;
+  planDurationMonthsSnapshot: number | null; planCoursesSnapshot: string | null;
   latestSubmission: { id: string; methodCode: string; transferReference: string; status: string; doctorNote: string | null; reviewedAt: string | null } | null;
 };
 export type StudentSubscription = {
@@ -389,9 +392,11 @@ export function createCoursePurchaseOrder(courseId: string) {
   );
 }
 export function createPlanPurchaseOrder(planId: string) {
-  return apiRequest<{ id: string; itemType: string; itemId: string; amount: number; currencyCode: string; status: string }>(
-    `/api/v1/student/orders/plan/${planId}`, { method: "POST" },
-  );
+  return apiRequest<{
+    id: string; itemType: string; itemId: string; amount: number; currencyCode: string; status: string;
+    planNameArSnapshot: string; planNameEnSnapshot: string; planDurationMonthsSnapshot: number;
+    planCoursesSnapshot: string;
+  }>(`/api/v1/student/orders/plan/${planId}`, { method: "POST" });
 }
 export function getStudentPurchaseOrders() {
   return apiRequest<PurchaseOrderSummary[]>("/api/v1/student/orders");
