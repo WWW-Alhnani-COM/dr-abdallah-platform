@@ -138,7 +138,7 @@ public static class ResourceEndpoints
             resource.UpdatedAt = DateTimeOffset.UtcNow;
             db.AuditEvents.Add(NewAudit(principal, "resource.content.uploaded", "learning_resource", resource.Id));
             await db.SaveChangesAsync(cancellationToken);
-            return Results.Ok(new { resource.Id, asset.Id, asset.Version, asset.ByteLength, asset.Sha256, asset.Status });
+            return Results.Ok(new { ResourceId = resource.Id, AssetId = asset.Id, asset.Version, asset.ByteLength, asset.Sha256, asset.Status });
         }
         catch (InvalidDataException exception)
         {
