@@ -37,20 +37,25 @@ public static class HomeworkEndpoints
         return endpoints;
     }
 
-    private static async Task<IResult> GetDoctorAssignmentsAsync(Guid courseId, AppDbContext db, CancellationToken ct)
+    private static async Task<IResult> GetDoctorAssignmentsAsync(
+        Guid courseId, AppDbContext db, CancellationToken ct, int page = 1, int pageSize = 20)
     {
-        var items = await db.HomeworkAssignments.AsNoTracking().Where(x => x.CourseId == courseId)
-            .OrderByDescending(x => x.CreatedAt)
+        page = Math.Max(1, page);
+        pageSize = Math.Clamp(pageSize, 1, 100);
+        var query = db.HomeworkAssignments.AsNoTracking().Where(x => x.CourseId == courseId);
+        var totalCount = await query.CountAsync(ct);
+        var items = await query.OrderByDescending(x => x.CreatedAt).ThenBy(x => x.Id)
+            .Skip((page - 1) * pageSize).Take(pageSize)
             .Select(x => new
             {
                 x.Id, x.TitleAr, x.TitleEn, x.DueAt, x.AttemptLimit, x.AllowLateSubmission,
                 x.MaxScore, x.IsPublished,
-                SubmissionCount = db.HomeworkSubmissions.Count(s => s.AssignmentId == x.Id)
+                SubmissionCount = db.HomeworkSubmissions.Count(submission => submission.AssignmentId == x.Id)
             }).ToListAsync(ct);
-        return Results.Ok(items);
+        return Results.Ok(Page(items, totalCount, page, pageSize));
     }
 
-    private static async Task<IResult> CreateAssignmentAsync(
+        private static async Task<IResult> CreateAssignmentAsync(
         Guid courseId, HomeworkWriteRequest request, ClaimsPrincipal principal,
         AppDbContext db, CancellationToken ct)
     {
@@ -90,28 +95,38 @@ public static class HomeworkEndpoints
     }
 
     private static async Task<IResult> GetStudentAssignmentsAsync(
-        Guid courseId, ClaimsPrincipal principal, AppDbContext db, CancellationToken ct)
+        Guid courseId, ClaimsPrincipal principal, AppDbContext db, CancellationToken ct,
+        int page = 1, int pageSize = 20)
     {
         var studentId = GetUserId(principal);
         if (studentId is null) return Results.Unauthorized();
         if (!await HasCourseAccessAsync(db, studentId.Value, courseId, ct)) return Results.Forbid();
-        var items = await db.HomeworkAssignments.AsNoTracking()
-            .Where(x => x.CourseId == courseId && x.IsPublished)
-            .OrderBy(x => x.DueAt)
+        page = Math.Max(1, page);
+        pageSize = Math.Clamp(pageSize, 1, 100);
+        var query = db.HomeworkAssignments.AsNoTracking()
+            .Where(x => x.CourseId == courseId && x.IsPublished);
+        var totalCount = await query.CountAsync(ct);
+        var items = await query.OrderBy(x => x.DueAt).ThenBy(x => x.Id)
+            .Skip((page - 1) * pageSize).Take(pageSize)
             .Select(x => new
             {
                 x.Id, x.TitleAr, x.TitleEn, x.InstructionsAr, x.InstructionsEn,
                 x.DueAt, x.AttemptLimit, x.AllowLateSubmission, x.MaxScore,
-                AttemptsUsed = db.HomeworkSubmissions.Count(s => s.AssignmentId == x.Id && s.StudentId == studentId.Value),
-                LatestSubmission = db.HomeworkSubmissions.Where(s => s.AssignmentId == x.Id && s.StudentId == studentId.Value)
-                    .OrderByDescending(s => s.AttemptNumber)
-                    .Select(s => new { s.Id, s.AttemptNumber, s.Status, s.IsLate, s.Score, s.Feedback, s.SubmittedAt })
-                    .FirstOrDefault()
+                AttemptsUsed = db.HomeworkSubmissions.Count(submission =>
+                    submission.AssignmentId == x.Id && submission.StudentId == studentId.Value),
+                LatestSubmission = db.HomeworkSubmissions
+                    .Where(submission => submission.AssignmentId == x.Id && submission.StudentId == studentId.Value)
+                    .OrderByDescending(submission => submission.AttemptNumber)
+                    .Select(submission => new
+                    {
+                        submission.Id, submission.AttemptNumber, submission.Status, submission.IsLate,
+                        submission.Score, submission.Feedback, submission.SubmittedAt
+                    }).FirstOrDefault()
             }).ToListAsync(ct);
-        return Results.Ok(items);
+        return Results.Ok(Page(items, totalCount, page, pageSize));
     }
 
-    private static async Task<IResult> CreateSubmissionAsync(
+        private static async Task<IResult> CreateSubmissionAsync(
         Guid assignmentId, HomeworkSubmissionRequest request, ClaimsPrincipal principal,
         AppDbContext db, CancellationToken ct)
     {
@@ -284,24 +299,28 @@ public static class HomeworkEndpoints
     }
 
     private static async Task<IResult> GetAssignmentSubmissionsAsync(
-        Guid assignmentId, AppDbContext db, CancellationToken ct)
+        Guid assignmentId, AppDbContext db, CancellationToken ct, int page = 1, int pageSize = 20)
     {
-        var submissions = await db.HomeworkSubmissions.AsNoTracking()
-            .Where(x => x.AssignmentId == assignmentId)
-            .OrderByDescending(x => x.SubmittedAt)
+        page = Math.Max(1, page);
+        pageSize = Math.Clamp(pageSize, 1, 100);
+        var query = db.HomeworkSubmissions.AsNoTracking().Where(x => x.AssignmentId == assignmentId);
+        var totalCount = await query.CountAsync(ct);
+        var submissions = await query.OrderByDescending(x => x.SubmittedAt).ThenByDescending(x => x.Id)
+            .Skip((page - 1) * pageSize).Take(pageSize)
             .Select(x => new
             {
                 x.Id, x.StudentId, x.AttemptNumber, x.TextContent, x.Status, x.IsLate,
                 x.Score, x.Feedback, x.SubmittedAt, x.ReviewedAt,
-                StudentName = db.StudentProfiles.Where(p => p.UserId == x.StudentId).Select(p => p.FullName).FirstOrDefault(),
-                Files = db.HomeworkSubmissionFiles.Where(f => f.SubmissionId == x.Id)
-                    .Join(db.PrivateFiles, f => f.PrivateFileId, file => file.Id,
-                        (f, file) => new { file.Id, file.FileName, file.ContentType, file.ByteLength }).ToList()
+                StudentName = db.StudentProfiles.Where(profile => profile.UserId == x.StudentId)
+                    .Select(profile => profile.FullName).FirstOrDefault(),
+                Files = db.HomeworkSubmissionFiles.Where(file => file.SubmissionId == x.Id)
+                    .Join(db.PrivateFiles, link => link.PrivateFileId, file => file.Id,
+                        (link, file) => new { file.Id, file.FileName, file.ContentType, file.ByteLength }).ToList()
             }).ToListAsync(ct);
-        return Results.Ok(submissions);
+        return Results.Ok(Page(submissions, totalCount, page, pageSize));
     }
 
-    private static async Task<IResult> GetDoctorSubmissionFileAsync(
+        private static async Task<IResult> GetDoctorSubmissionFileAsync(
         Guid submissionId, Guid fileId, AppDbContext db, HttpResponse response, CancellationToken ct)
     {
         var file = await db.PrivateFiles.AsNoTracking()
@@ -363,6 +382,16 @@ public static class HomeworkEndpoints
         response.Headers["X-Content-Type-Options"] = "nosniff";
         return Results.File(output.ToArray(), file.ContentType, enableRangeProcessing: true);
     }
+
+    private static object Page<T>(IReadOnlyCollection<T> items, int totalCount, int page, int pageSize) =>
+        new
+        {
+            items,
+            totalCount,
+            page,
+            pageSize,
+            totalPages = (int)Math.Ceiling(totalCount / (double)pageSize)
+        };
 
     private static bool IsDatabaseConcurrencyConflict(Exception exception)
     {
