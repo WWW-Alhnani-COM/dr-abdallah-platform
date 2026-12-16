@@ -27,6 +27,7 @@ public sealed class CommerceAndManualPayments : Migration
                        (price_amount > 0 AND currency_code ~ '^[A-Z]{3}$'));
 
             ALTER TABLE course_entitlements ADD COLUMN source_reference_id uuid NULL;
+            CREATE UNIQUE INDEX ux_course_entitlements_source_reference ON course_entitlements(student_id, course_id, source_type, source_reference_id) WHERE source_reference_id IS NOT NULL;
 
             CREATE TABLE private_files (
                 id uuid PRIMARY KEY,
