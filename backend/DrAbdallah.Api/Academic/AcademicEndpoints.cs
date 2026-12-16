@@ -161,7 +161,7 @@ public static class AcademicEndpoints
                 .Select(c => new
                 {
                     c.Id, c.Slug, c.TitleAr, c.TitleEn, c.DescriptionAr, c.DescriptionEn,
-                    c.GradeId, c.Status, c.CreatedAt, c.UpdatedAt,
+                    c.GradeId, c.Status, c.CreatedAt, c.UpdatedAt, c.IsPurchasable, c.PriceAmount, c.CurrencyCode,
                     LessonCount = db.CourseLessons.Count(l => l.CourseId == c.Id),
                     PublishedLessonCount = db.CourseLessons.Count(l => l.CourseId == c.Id && l.IsPublished)
                 }).ToListAsync()));
