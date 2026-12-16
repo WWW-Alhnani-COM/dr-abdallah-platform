@@ -512,3 +512,8 @@ button, a { -webkit-tap-highlight-color: transparent; }
  .student-track-slide,.student-section-card,.student-section-arrow,.student-coverflow-controls button { transition: none !important; }
  .student-loading-mark { animation: none; }
 }
+
+/* Prism-inspired light sweep on the active 16:9 cover */
+.student-track-active .student-track-cover-lines { background-image: linear-gradient(110deg,transparent 34%,rgba(73,205,255,.34) 47%,rgba(255,255,255,.17) 51%,transparent 65%); background-size: 240% 100%; animation: student-prism-sweep 1.1s ease-out both; opacity: .55; }
+@keyframes student-prism-sweep { from { background-position: 100% 0; } to { background-position: -140% 0; } }
+@media (prefers-reduced-motion: reduce) { .student-track-active .student-track-cover-lines { animation: none; background-position: 0 0; } }
