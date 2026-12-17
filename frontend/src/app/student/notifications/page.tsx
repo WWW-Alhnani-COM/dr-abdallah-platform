@@ -61,13 +61,13 @@ export default function StudentNotificationsPage() {
   };
 
   return (
-    <main className="doctor-admin" dir={en?"ltr":"rtl"}>
-      <header className="doctor-admin-header">
-        <Link href="/" className="doctor-admin-brand"><img src="/ae-horizontal.svg" alt="منصة الدكتور عبدالله" /></Link>
+    <main className="student-area" dir={en?"ltr":"rtl"}>
+      <div className="student-area-inner">
+      <header className="student-area-top">
         <div><span dir="ltr">STUDENT NOTIFICATIONS</span><h1>{en?"Notification center":"مركز الإشعارات"}</h1><p>{en?"Follow updates about courses, payments, assessments and homework.":"تابع تحديثات الكورسات والمدفوعات والاختبارات والواجبات."}</p></div>
         <Link href="/student" className="secondary-button">{en?"Student dashboard":"لوحة الطالب"}</Link>
       </header>
-      <div className="doctor-admin-content">
+      <div className="student-notifications-content">
         <section className="doctor-admin-panel">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div><h2>{en?"Your notifications":"إشعاراتك"}</h2><p>{en?"Unread:":"غير المقروء:"} {data?.unreadCount ?? "—"}</p><p className="text-sm text-slate-500">{en?"Push notifications:":"الإشعارات الفورية:"} {pushState === "enabled" ? (en?"Enabled":"مفعّلة") : pushState === "unsupported" ? (en?"Not supported in this browser":"غير مدعومة في هذا المتصفح") : (en?"Disabled":"غير مفعّلة")}</p><button type="button" disabled={pushBusy || pushState === "unsupported"} onClick={() => void togglePush()}>{pushBusy ? (en?"Updating...":"جارٍ التحديث...") : pushState === "enabled" ? (en?"Disable push notifications":"إلغاء الإشعارات الفورية") : (en?"Enable push notifications":"تفعيل الإشعارات الفورية")}</button></div>
@@ -78,7 +78,7 @@ export default function StudentNotificationsPage() {
               <button type="button" disabled={busy || !data?.unreadCount} onClick={() => void markAll()}>تحديد الكل كمقروء</button>
             </div>
           </div>
-          {error ? <p className="doctor-admin-alert" role="alert">{error}</p> : null}
+          {error ? <p className="student-area-alert" role="alert">{error}</p> : null}
           {loading ? <p>{en?"Loading notifications...":"جارٍ تحميل الإشعارات..."}</p> : null}
           {!loading && data?.items.length === 0 ? <p>{en?"There are no notifications in this section.":"لا توجد إشعارات في هذا القسم."}</p> : null}
           <div className="space-y-3">
