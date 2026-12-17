@@ -308,6 +308,130 @@ public sealed class DoctorCourseOwnershipPostgresTests : IClassFixture<PostgresA
         }
     }
 
+    [Fact]
+    public async Task Plan_order_uses_immutable_snapshot_after_plan_changes()
+    {
+        var data = await _factory.SeedAsync();
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            (await db.Courses.SingleAsync(x => x.Id == data.OtherCourseId)).Status = "published";
+            (await db.Courses.SingleAsync(x => x.Id == data.UnassignedCourseId)).Status = "published";
+            var method = await db.PaymentMethodSettings.SingleOrDefaultAsync(x => x.MethodCode == "instapay");
+            if (method is null)
+            {
+                db.PaymentMethodSettings.Add(new PaymentMethodSetting
+                {
+                    Id = Guid.NewGuid(), MethodCode = "instapay",
+                    DisplayNameAr = "إنستاباي", DisplayNameEn = "InstaPay",
+                    AccountIdentifier = "integration-test-account", IsEnabled = true
+                });
+            }
+            else
+            {
+                method.IsEnabled = true;
+            }
+            await db.SaveChangesAsync();
+        }
+
+        using var doctor = _factory.CreateClient();
+        doctor.DefaultRequestHeaders.Add("X-Test-User", data.OtherDoctorId.ToString());
+        doctor.DefaultRequestHeaders.Add("X-Test-Role", "Doctor");
+        var createPlan = await doctor.PostAsJsonAsync("/api/v1/admin/plans", new
+        {
+            planCode = "snapshot-" + Guid.NewGuid().ToString("N")[..10],
+            nameAr = "الخطة الأصلية", nameEn = "Original plan",
+            durationMonths = 1, priceAmount = 150m, currencyCode = "YER",
+            courseIds = new[] { data.OtherCourseId }
+        });
+        Assert.Equal(HttpStatusCode.Created, createPlan.StatusCode);
+        var planId = await ReadGuidPropertyAsync(createPlan, "id");
+
+        using var student = _factory.CreateClient();
+        student.DefaultRequestHeaders.Add("X-Test-User", data.StudentId.ToString());
+        student.DefaultRequestHeaders.Add("X-Test-Role", "Student");
+        var orderResponse = await student.PostAsync($"/api/v1/student/orders/plan/{planId}", content: null);
+        Assert.Equal(HttpStatusCode.Created, orderResponse.StatusCode);
+        var orderId = await ReadGuidPropertyAsync(orderResponse, "id");
+        using (var orderJson = JsonDocument.Parse(await orderResponse.Content.ReadAsStringAsync()))
+        {
+            var root = orderJson.RootElement;
+            Assert.Equal("الخطة الأصلية", root.GetProperty("planNameArSnapshot").GetString());
+            Assert.Equal("Original plan", root.GetProperty("planNameEnSnapshot").GetString());
+            Assert.Equal(1, root.GetProperty("planDurationMonthsSnapshot").GetInt32());
+            using var courses = JsonDocument.Parse(root.GetProperty("planCoursesSnapshot").GetString()!);
+            Assert.Equal(data.OtherCourseId, courses.RootElement[0].GetProperty("id").GetGuid());
+        }
+
+        // Change every mutable plan term after checkout; approval must use the order snapshot.
+        using (var editScope = _factory.Services.CreateScope())
+        {
+            var editDb = editScope.ServiceProvider.GetRequiredService<AppDbContext>();
+            var plan = await editDb.CoursePlans.SingleAsync(x => x.Id == planId);
+            plan.NameAr = "الخطة المعدلة";
+            plan.NameEn = "Changed plan";
+            plan.DurationMonths = 12;
+            plan.PriceAmount = 999m;
+            plan.CurrencyCode = "USD";
+            plan.IsActive = false;
+            await editDb.CoursePlanCourses.Where(x => x.CoursePlanId == planId).ExecuteDeleteAsync();
+            editDb.CoursePlanCourses.Add(new CoursePlanCourse { CoursePlanId = planId, CourseId = data.UnassignedCourseId });
+            await editDb.SaveChangesAsync();
+        }
+
+        var submissionResponse = await student.PostAsJsonAsync(
+            $"/api/v1/student/orders/{orderId}/payment-submissions",
+            new { methodCode = "instapay", transferReference = "SNAPSHOT-TEST-" + Guid.NewGuid().ToString("N")[..8] });
+        Assert.Equal(HttpStatusCode.Created, submissionResponse.StatusCode);
+        var submissionId = await ReadGuidPropertyAsync(submissionResponse, "id");
+        var pngSignature = new byte[] { 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A };
+        using (var upload = new HttpRequestMessage(HttpMethod.Put,
+            $"/api/v1/student/payment-submissions/{submissionId}/evidence"))
+        {
+            upload.Content = new ByteArrayContent(pngSignature);
+            upload.Content.Headers.ContentType = new MediaTypeHeaderValue("image/png");
+            Assert.Equal(HttpStatusCode.OK, (await student.SendAsync(upload)).StatusCode);
+        }
+
+        var approval = await doctor.PostAsJsonAsync(
+            $"/api/v1/admin/payments/submissions/{submissionId}/approve",
+            new { note = "Approved against immutable order snapshot" });
+        Assert.Equal(HttpStatusCode.OK, approval.StatusCode);
+
+        using (var verifyScope = _factory.Services.CreateScope())
+        {
+            var verifyDb = verifyScope.ServiceProvider.GetRequiredService<AppDbContext>();
+            var order = await verifyDb.PurchaseOrders.SingleAsync(x => x.Id == orderId);
+            var subscription = await verifyDb.StudentSubscriptions.SingleAsync(x => x.PurchaseOrderId == orderId);
+            Assert.Equal(150m, order.Amount);
+            Assert.Equal("YER", order.CurrencyCode);
+            Assert.Equal("الخطة الأصلية", order.PlanNameArSnapshot);
+            Assert.Equal("Original plan", order.PlanNameEnSnapshot);
+            Assert.Equal(1, order.PlanDurationMonthsSnapshot);
+            Assert.Equal("الخطة الأصلية", subscription.PlanNameArSnapshot);
+            Assert.Equal("Original plan", subscription.PlanNameEnSnapshot);
+            Assert.Equal(subscription.StartsAt.AddMonths(1), subscription.EndsAt);
+            Assert.Equal(1, await verifyDb.CourseEntitlements.CountAsync(x =>
+                x.StudentId == data.StudentId && x.CourseId == data.OtherCourseId &&
+                x.SourceType == "subscription" && x.Status == "active"));
+            Assert.Equal(0, await verifyDb.CourseEntitlements.CountAsync(x =>
+                x.StudentId == data.StudentId && x.CourseId == data.UnassignedCourseId &&
+                x.SourceType == "subscription"));
+        }
+
+        var history = await student.GetFromJsonAsync<JsonElement[]>("/api/v1/student/orders");
+        var savedOrder = Assert.Single(history!, x => x.GetProperty("id").GetGuid() == orderId);
+        Assert.Equal("الخطة الأصلية", savedOrder.GetProperty("itemTitle").GetString());
+        Assert.Equal("الخطة الأصلية", savedOrder.GetProperty("planNameArSnapshot").GetString());
+        Assert.Equal(1, savedOrder.GetProperty("planDurationMonthsSnapshot").GetInt32());
+
+        var subscriptions = await student.GetFromJsonAsync<JsonElement[]>("/api/v1/student/subscriptions");
+        var savedSubscription = Assert.Single(subscriptions!, x =>
+            x.GetProperty("planNameAr").GetString() == "الخطة الأصلية");
+        Assert.Equal("الخطة الأصلية", savedSubscription.GetProperty("planNameAr").GetString());
+        Assert.Equal("Original plan", savedSubscription.GetProperty("planNameEn").GetString());
+    }
+
     private static async Task<Guid> ReadGuidPropertyAsync(HttpResponseMessage response, string property)
     {
         using var document = System.Text.Json.JsonDocument.Parse(await response.Content.ReadAsStringAsync());
