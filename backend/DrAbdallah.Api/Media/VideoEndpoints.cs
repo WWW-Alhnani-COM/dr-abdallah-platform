@@ -241,26 +241,37 @@ public static class VideoEndpoints
     private static async Task<IResult> PublishVideoAsync(
         Guid assetId, ClaimsPrincipal principal, AppDbContext db, CancellationToken cancellationToken)
     {
-        var asset = await db.MediaAssets.SingleOrDefaultAsync(x => x.Id == assetId && x.Kind == "source" && x.Status == "ready", cancellationToken);
-        if (asset is null) return Results.NotFound(new { message = "الفيديو غير جاهز للنشر." });
-        var lesson = await db.CourseLessons.SingleOrDefaultAsync(x => x.Id == asset.LessonId, cancellationToken);
-        if (lesson is null) return Results.NotFound();
-        if (lesson.ActiveVideoAssetId is Guid previousId)
+        await using var transaction = await db.Database.BeginTransactionAsync(
+            System.Data.IsolationLevel.Serializable, cancellationToken);
+        try
         {
-            var previous = await db.MediaAssets.SingleOrDefaultAsync(x => x.Id == previousId, cancellationToken);
-            if (previous is not null) previous.IsPublished = false;
+            var asset = await db.MediaAssets.SingleOrDefaultAsync(
+                x => x.Id == assetId && x.Kind == "source" && x.Status == "ready", cancellationToken);
+            if (asset is null) return Results.NotFound(new { message = "الفيديو غير جاهز للنشر." });
+            var lesson = await db.CourseLessons.SingleOrDefaultAsync(x => x.Id == asset.LessonId, cancellationToken);
+            if (lesson is null) return Results.NotFound();
+
+            await db.MediaAssets
+                .Where(x => x.LessonId == asset.LessonId && x.Kind == "source" && x.IsPublished && x.Id != asset.Id)
+                .ExecuteUpdateAsync(update => update.SetProperty(x => x.IsPublished, false), cancellationToken);
+            asset.IsPublished = true;
+            lesson.ActiveVideoAssetId = asset.Id;
+            lesson.UpdatedAt = DateTimeOffset.UtcNow;
+            db.AuditEvents.Add(new AuditEvent
+            {
+                Id = Guid.NewGuid(), ActorUserId = GetUserId(principal), Action = "video.version.published",
+                EntityType = "video_asset", EntityId = asset.Id
+            });
+            await db.SaveChangesAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
+            return Results.Ok(new { asset.Id, asset.Version, asset.IsPublished });
         }
-        lesson.ActiveVideoAssetId = asset.Id;
-        asset.IsPublished = true;
-        lesson.UpdatedAt = DateTimeOffset.UtcNow;
-        db.AuditEvents.Add(new AuditEvent
+        catch (Exception exception) when (IsPostgresConcurrencyConflict(exception))
         {
-            Id = Guid.NewGuid(), ActorUserId = GetUserId(principal), Action = "video.version.published",
-            EntityType = "video_asset", EntityId = asset.Id
-        });
-        await db.SaveChangesAsync(cancellationToken);
-        return Results.Ok(new { asset.Id, asset.Version, asset.IsPublished });
+            return Results.Conflict(new { message = "تعارض نشر نسخة الفيديو مع عملية أخرى. أعد تحميل الدرس وحاول مجدداً." });
+        }
     }
+
 
     private static async Task<IResult> GetLessonPlaybackAsync(
         Guid lessonId, ClaimsPrincipal principal, AppDbContext db, CancellationToken cancellationToken)
