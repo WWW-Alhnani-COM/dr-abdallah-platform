@@ -1,5 +1,6 @@
 using System.Threading.RateLimiting;
 using DrAbdallah.Api.Auth;
+using DrAbdallah.Api.Achievements;
 using DrAbdallah.Api.Academic;
 using DrAbdallah.Api.Media;
 using DrAbdallah.Api.Commerce;
@@ -19,6 +20,7 @@ builder.Services.AddProblemDetails();
 builder.Services.AddHealthChecks();
 builder.Services.AddOpenApi();
 builder.Services.AddInfrastructure(builder.Configuration);
+builder.Services.AddScoped<AchievementService>();
 
 builder.Services.AddAuthentication(IdentityConstants.ApplicationScheme)
     .AddIdentityCookies();
@@ -148,6 +150,7 @@ app.MapQuizEndpoints();
 app.MapHomeworkEndpoints();
 app.MapNotificationEndpoints();
 app.MapSupportEndpoints();
+app.MapAchievementEndpoints();
 
 app.Run();
 
