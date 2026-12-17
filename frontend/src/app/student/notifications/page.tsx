@@ -102,6 +102,7 @@ export default function StudentNotificationsPage() {
           </div>
         </section>
       </div>
+      </div>
     </main>
   );
 }
