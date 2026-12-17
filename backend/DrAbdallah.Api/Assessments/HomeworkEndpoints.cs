@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using DrAbdallah.Api.Authorization;
+using DrAbdallah.Api.Achievements;
 using System.Security.Cryptography;
 using DrAbdallah.Domain.Assessments;
 using DrAbdallah.Domain.Auditing;
@@ -341,7 +342,7 @@ public static class HomeworkEndpoints
 
     private static async Task<IResult> ReviewSubmissionAsync(
         Guid submissionId, HomeworkReviewRequest request, ClaimsPrincipal principal,
-        AppDbContext db, NotificationService notifications, CancellationToken ct)
+        AppDbContext db, NotificationService notifications, AchievementService achievements, CancellationToken ct)
     {
         var doctorId = GetUserId(principal);
         if (doctorId is null) return Results.Unauthorized();
@@ -370,6 +371,7 @@ public static class HomeworkEndpoints
         db.AuditEvents.Add(NewAudit(principal, request.Decision == "grade" ? "homework.graded" : "homework.revision_requested",
             "homework_submission", submission.Id));
         await db.SaveChangesAsync(ct);
+        if (request.Decision == "grade") await achievements.RecalculateStudentAsync(submission.StudentId, ct);
         await notifications.CreateAsync(submission.StudentId, $"homework-reviewed:{submission.Id:N}:{submission.ReviewedAt!.Value.ToUnixTimeSeconds()}", "homework",
             request.Decision == "grade" ? "تم تصحيح الواجب" : "مطلوب تعديل الواجب",
             request.Decision == "grade" ? "Homework graded" : "Homework revision requested",
