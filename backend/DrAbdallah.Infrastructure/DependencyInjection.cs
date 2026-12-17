@@ -1,6 +1,7 @@
 using DrAbdallah.Infrastructure.Identity;
 using DrAbdallah.Infrastructure.Persistence;
 using DrAbdallah.Infrastructure.Media;
+using DrAbdallah.Infrastructure.Notifications;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -45,6 +46,8 @@ public static class DependencyInjection
         services.Configure<EmailOptions>(configuration.GetSection("Email:Smtp"));
         services.AddTransient<IAppEmailSender, SmtpAppEmailSender>();
         services.AddHostedService<VideoProcessingWorker>();
+        services.AddHostedService<NotificationPushWorker>();
+        services.AddScoped<NotificationService>();
 
         return services;
     }
