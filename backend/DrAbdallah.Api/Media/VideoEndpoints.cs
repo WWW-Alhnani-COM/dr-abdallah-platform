@@ -4,6 +4,7 @@ using DrAbdallah.Domain.Auditing;
 using DrAbdallah.Domain.Media;
 using DrAbdallah.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 
 namespace DrAbdallah.Api.Media;
 
@@ -49,10 +50,11 @@ public static class VideoEndpoints
 
     private static async Task<IResult> CreateUploadAsync(
         Guid lessonId, CreateVideoUploadRequest request, ClaimsPrincipal principal,
-        AppDbContext db, CancellationToken cancellationToken)
+        AppDbContext db, IConfiguration configuration, CancellationToken cancellationToken)
     {
-        if (request.TotalBytes <= 0 || string.IsNullOrWhiteSpace(request.FileName))
-            return Results.ValidationProblem(new Dictionary<string, string[]> { ["file"] = ["اسم الملف وحجمه مطلوبان."] });
+        var maximumUploadBytes = configuration.GetValue<long?>("Media:MaximumUploadBytes") ?? 8L * 1024 * 1024 * 1024;
+        if (request.TotalBytes <= 0 || request.TotalBytes > maximumUploadBytes || string.IsNullOrWhiteSpace(request.FileName))
+            return Results.ValidationProblem(new Dictionary<string, string[]> { ["file"] = [$"حجم الفيديو يجب أن يكون بين 1 بايت و{maximumUploadBytes} بايت."] });
         if (request.ContentType is not ("video/mp4" or "video/webm" or "video/quicktime"))
             return Results.ValidationProblem(new Dictionary<string, string[]> { ["contentType"] = ["صيغة الفيديو غير مدعومة."] });
         if (request.Sha256 is not null && (request.Sha256.Length != 64 || !request.Sha256.All(Uri.IsHexDigit)))
@@ -60,9 +62,10 @@ public static class VideoEndpoints
         var lesson = await db.CourseLessons.SingleOrDefaultAsync(x => x.Id == lessonId, cancellationToken);
         if (lesson is null) return Results.NotFound();
 
-        var chunkSize = request.ChunkSize is > 0 and <= MaximumChunkSize
+        const int minimumChunkSize = 256 * 1024;
+        var chunkSize = request.ChunkSize is >= minimumChunkSize and <= MaximumChunkSize
             ? request.ChunkSize : DefaultChunkSize;
-        var count = checked((int)Math.Ceiling(request.TotalBytes / (double)chunkSize));
+        var count = checked((int)((request.TotalBytes + chunkSize - 1L) / chunkSize));
         var doctorId = GetUserId(principal);
         if (doctorId is null) return Results.Unauthorized();
 
@@ -78,6 +81,7 @@ public static class VideoEndpoints
         return Results.Created($"/api/v1/admin/videos/uploads/{session.Id}",
             new { session.Id, session.ChunkSize, session.ExpectedChunkCount, session.Status });
     }
+
 
     private static async Task<IResult> UploadChunkAsync(
         Guid uploadId, int chunkIndex, HttpRequest request, ClaimsPrincipal principal, AppDbContext db,
@@ -144,63 +148,95 @@ public static class VideoEndpoints
         Guid uploadId, ClaimsPrincipal principal, AppDbContext db, CancellationToken cancellationToken)
     {
         var doctorId = GetUserId(principal);
-        var session = await db.VideoUploadSessions.SingleOrDefaultAsync(x => x.Id == uploadId, cancellationToken);
-        if (session is null) return Results.NotFound();
-        if (doctorId != session.DoctorId) return Results.Forbid();
-        if (session.Status == "queued" || session.Status == "processing" || session.Status == "processed")
-            return Results.Ok(new { session.Id, session.Status, session.SourceAssetId });
-        if (session.Status != "uploading") return Results.Conflict(new { message = "تعذر إكمال جلسة الرفع." });
+        if (doctorId is null) return Results.Unauthorized();
 
-        var chunks = db.MediaChunks.AsNoTracking().Where(x => x.UploadSessionId == uploadId)
-            .OrderBy(x => x.ChunkIndex).AsAsyncEnumerable();
-        using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
-        long total = 0;
-        var expectedIndex = 0;
-        await foreach (var chunk in chunks.WithCancellation(cancellationToken))
+        var existing = await db.VideoUploadSessions.AsNoTracking()
+            .SingleOrDefaultAsync(x => x.Id == uploadId, cancellationToken);
+        if (existing is null) return Results.NotFound();
+        if (doctorId != existing.DoctorId) return Results.Forbid();
+        if (existing.Status is "queued" or "processing" or "processed")
+            return Results.Ok(new { existing.Id, existing.Status, existing.SourceAssetId });
+        if (existing.Status != "uploading")
+            return Results.Conflict(new { message = "تعذر إكمال جلسة الرفع." });
+
+        await using var transaction = await db.Database.BeginTransactionAsync(
+            System.Data.IsolationLevel.Serializable, cancellationToken);
+        try
         {
-            if (chunk.ChunkIndex != expectedIndex++) return Results.Conflict(new { message = "هناك أجزاء مفقودة؛ استكمل الرفع أولاً." });
-            hash.AppendData(chunk.Data);
-            total += chunk.ByteLength;
+            // Compare-and-set the session inside the transaction. Concurrent completion
+            // requests wait for the winner and then observe the committed queued state.
+            var claimed = await db.VideoUploadSessions
+                .Where(x => x.Id == uploadId && x.DoctorId == doctorId.Value && x.Status == "uploading")
+                .ExecuteUpdateAsync(setters => setters.SetProperty(x => x.Status, "queued"), cancellationToken);
+            if (claimed == 0)
+            {
+                var current = await db.VideoUploadSessions.AsNoTracking()
+                    .SingleOrDefaultAsync(x => x.Id == uploadId, cancellationToken);
+                if (current is null) return Results.NotFound();
+                if (current.Status is "queued" or "processing" or "processed")
+                    return Results.Ok(new { current.Id, current.Status, current.SourceAssetId });
+                return Results.Conflict(new { message = "جلسة الرفع قيد الإكمال أو لم تعد متاحة." });
+            }
+
+            var session = await db.VideoUploadSessions.SingleAsync(x => x.Id == uploadId, cancellationToken);
+            var chunks = db.MediaChunks.AsNoTracking().Where(x => x.UploadSessionId == uploadId)
+                .OrderBy(x => x.ChunkIndex).AsAsyncEnumerable();
+            using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+            long total = 0;
+            var expectedIndex = 0;
+            await foreach (var chunk in chunks.WithCancellation(cancellationToken))
+            {
+                if (chunk.ChunkIndex != expectedIndex++)
+                    return Results.Conflict(new { message = "هناك أجزاء مفقودة؛ استكمل الرفع أولاً." });
+                hash.AppendData(chunk.Data);
+                total += chunk.ByteLength;
+            }
+            if (expectedIndex != session.ExpectedChunkCount || total != session.TotalBytes)
+                return Results.Conflict(new { message = "لم تكتمل جميع أجزاء الفيديو.", receivedChunks = expectedIndex, expectedChunks = session.ExpectedChunkCount });
+
+            var actualHash = Convert.ToHexString(hash.GetHashAndReset()).ToLowerInvariant();
+            if (!string.IsNullOrWhiteSpace(session.ExpectedSha256) &&
+                !CryptographicOperations.FixedTimeEquals(Convert.FromHexString(actualHash), Convert.FromHexString(session.ExpectedSha256)))
+                return Results.BadRequest(new { message = "بصمة الفيديو لا تطابق الملف الأصلي." });
+
+            var version = (await db.MediaAssets.Where(x => x.LessonId == session.LessonId && x.Kind == "source")
+                .MaxAsync(x => (int?)x.Version, cancellationToken) ?? 0) + 1;
+            var source = new MediaAsset
+            {
+                Id = Guid.NewGuid(), LessonId = session.LessonId, Version = version,
+                Kind = "source", FileName = session.FileName, ContentType = session.ContentType,
+                ByteLength = total, Sha256 = actualHash, Status = "queued"
+            };
+            db.MediaAssets.Add(source);
+            await db.SaveChangesAsync(cancellationToken);
+            await db.MediaChunks.Where(x => x.UploadSessionId == uploadId)
+                .ExecuteUpdateAsync(setters => setters
+                    .SetProperty(x => x.AssetId, source.Id)
+                    .SetProperty(x => x.UploadSessionId, (Guid?)null), cancellationToken);
+            session.SourceAssetId = source.Id;
+            session.ExpectedSha256 = actualHash;
+            session.Status = "queued";
+            session.CompletedAt = DateTimeOffset.UtcNow;
+            db.VideoProcessingJobs.Add(new VideoProcessingJob
+            {
+                Id = Guid.NewGuid(), UploadSessionId = session.Id, Status = "pending"
+            });
+            db.AuditEvents.Add(new AuditEvent
+            {
+                Id = Guid.NewGuid(), ActorUserId = doctorId, Action = "video.upload.completed",
+                EntityType = "video_asset", EntityId = source.Id
+            });
+            await db.SaveChangesAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
+            return Results.Accepted($"/api/v1/admin/videos/uploads/{uploadId}",
+                new { session.Id, session.Status, session.SourceAssetId, message = "اكتمل الرفع وبدأت معالجة الفيديو بالخلفية." });
         }
-        if (expectedIndex != session.ExpectedChunkCount || total != session.TotalBytes)
-            return Results.Conflict(new { message = "لم تكتمل جميع أجزاء الفيديو.", receivedChunks = expectedIndex, expectedChunks = session.ExpectedChunkCount });
-
-        var actualHash = Convert.ToHexString(hash.GetHashAndReset()).ToLowerInvariant();
-        if (!string.IsNullOrWhiteSpace(session.ExpectedSha256) &&
-            !CryptographicOperations.FixedTimeEquals(Convert.FromHexString(actualHash), Convert.FromHexString(session.ExpectedSha256)))
-            return Results.BadRequest(new { message = "بصمة الفيديو لا تطابق الملف الأصلي." });
-
-        var version = (await db.MediaAssets.Where(x => x.LessonId == session.LessonId && x.Kind == "source")
-            .MaxAsync(x => (int?)x.Version, cancellationToken) ?? 0) + 1;
-        var source = new MediaAsset
+        catch (Exception exception) when (IsPostgresConcurrencyConflict(exception))
         {
-            Id = Guid.NewGuid(), LessonId = session.LessonId, Version = version,
-            Kind = "source", FileName = session.FileName, ContentType = session.ContentType,
-            ByteLength = total, Sha256 = actualHash, Status = "queued"
-        };
-        db.MediaAssets.Add(source);
-        await db.SaveChangesAsync(cancellationToken);
-        await db.MediaChunks.Where(x => x.UploadSessionId == uploadId)
-            .ExecuteUpdateAsync(setters => setters
-                .SetProperty(x => x.AssetId, source.Id)
-                .SetProperty(x => x.UploadSessionId, (Guid?)null), cancellationToken);
-        session.SourceAssetId = source.Id;
-        session.ExpectedSha256 = actualHash;
-        session.Status = "queued";
-        session.CompletedAt = DateTimeOffset.UtcNow;
-        db.VideoProcessingJobs.Add(new VideoProcessingJob
-        {
-            Id = Guid.NewGuid(), UploadSessionId = session.Id, Status = "pending"
-        });
-        db.AuditEvents.Add(new AuditEvent
-        {
-            Id = Guid.NewGuid(), ActorUserId = doctorId, Action = "video.upload.completed",
-            EntityType = "video_asset", EntityId = source.Id
-        });
-        await db.SaveChangesAsync(cancellationToken);
-        return Results.Accepted($"/api/v1/admin/videos/uploads/{uploadId}",
-            new { session.Id, session.Status, session.SourceAssetId, message = "اكتمل الرفع وبدأت معالجة الفيديو بالخلفية." });
+            return Results.Conflict(new { message = "تعارض إكمال رفع الفيديو مع عملية أخرى. أعد المحاولة بعد تحديث الحالة." });
+        }
     }
+
 
     private static async Task<IResult> PublishVideoAsync(
         Guid assetId, ClaimsPrincipal principal, AppDbContext db, CancellationToken cancellationToken)
@@ -323,6 +359,18 @@ public static class VideoEndpoints
         db.CourseEntitlements.AnyAsync(e => e.StudentId == studentId && e.CourseId == courseId &&
             e.Status == "active" && e.StartsAt <= DateTimeOffset.UtcNow &&
             (e.EndsAt == null || e.EndsAt > DateTimeOffset.UtcNow), cancellationToken);
+
+    private static bool IsPostgresConcurrencyConflict(Exception exception)
+    {
+        for (var current = exception; current is not null; current = current.InnerException)
+        {
+            if (current is PostgresException postgres &&
+                postgres.SqlState is PostgresErrorCodes.SerializationFailure or PostgresErrorCodes.DeadlockDetected or PostgresErrorCodes.UniqueViolation)
+                return true;
+        }
+        return false;
+    }
+
 
     private static Guid? GetUserId(ClaimsPrincipal principal) =>
         Guid.TryParse(principal.FindFirstValue(ClaimTypes.NameIdentifier), out var id) ? id : null;
