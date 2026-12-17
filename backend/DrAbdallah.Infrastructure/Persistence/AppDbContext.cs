@@ -4,6 +4,7 @@ using DrAbdallah.Domain.Students;
 using DrAbdallah.Domain.Media;
 using DrAbdallah.Domain.Commerce;
 using DrAbdallah.Domain.Assessments;
+using DrAbdallah.Domain.Notifications;
 using DrAbdallah.Infrastructure.Identity;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
@@ -43,6 +44,8 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<HomeworkAssignment> HomeworkAssignments => Set<HomeworkAssignment>();
     public DbSet<HomeworkSubmission> HomeworkSubmissions => Set<HomeworkSubmission>();
     public DbSet<HomeworkSubmissionFile> HomeworkSubmissionFiles => Set<HomeworkSubmissionFile>();
+    public DbSet<Notification> Notifications => Set<Notification>();
+    public DbSet<PushSubscription> PushSubscriptions => Set<PushSubscription>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -622,6 +625,52 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
             entity.HasIndex(x => new { x.SubmissionId, x.PrivateFileId }).IsUnique();
             entity.HasOne<HomeworkSubmission>().WithMany().HasForeignKey(x => x.SubmissionId).OnDelete(DeleteBehavior.Cascade);
             entity.HasOne<PrivateFile>().WithMany().HasForeignKey(x => x.PrivateFileId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<Notification>(entity =>
+        {
+            entity.ToTable("notifications");
+            entity.HasKey(x => x.Id);
+            entity.Property(x => x.Id).HasColumnName("id");
+            entity.Property(x => x.UserId).HasColumnName("user_id");
+            entity.Property(x => x.EventKey).HasColumnName("event_key").HasMaxLength(180).IsRequired();
+            entity.Property(x => x.Type).HasColumnName("type").HasMaxLength(40).IsRequired();
+            entity.Property(x => x.TitleAr).HasColumnName("title_ar").HasMaxLength(180).IsRequired();
+            entity.Property(x => x.TitleEn).HasColumnName("title_en").HasMaxLength(180).IsRequired();
+            entity.Property(x => x.BodyAr).HasColumnName("body_ar").HasMaxLength(2000).IsRequired();
+            entity.Property(x => x.BodyEn).HasColumnName("body_en").HasMaxLength(2000).IsRequired();
+            entity.Property(x => x.TargetUrl).HasColumnName("target_url").HasMaxLength(500);
+            entity.Property(x => x.ActorUserId).HasColumnName("actor_user_id");
+            entity.Property(x => x.CreatedAt).HasColumnName("created_at");
+            entity.Property(x => x.ReadAt).HasColumnName("read_at");
+            entity.Property(x => x.PushSentAt).HasColumnName("push_sent_at");
+            entity.Property(x => x.PushNextAttemptAt).HasColumnName("push_next_attempt_at");
+            entity.Property(x => x.PushAttemptCount).HasColumnName("push_attempt_count");
+            entity.Property(x => x.PushStatus).HasColumnName("push_status").HasMaxLength(20).IsRequired();
+            entity.Property(x => x.PushLastError).HasColumnName("push_last_error").HasMaxLength(500);
+            entity.HasIndex(x => new { x.UserId, x.EventKey }).IsUnique();
+            entity.HasIndex(x => new { x.UserId, x.CreatedAt });
+            entity.HasIndex(x => new { x.PushStatus, x.PushNextAttemptAt, x.CreatedAt });
+            entity.HasOne<ApplicationUser>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
+            entity.HasOne<ApplicationUser>().WithMany().HasForeignKey(x => x.ActorUserId).OnDelete(DeleteBehavior.SetNull);
+        });
+
+        builder.Entity<PushSubscription>(entity =>
+        {
+            entity.ToTable("push_subscriptions");
+            entity.HasKey(x => x.Id);
+            entity.Property(x => x.Id).HasColumnName("id");
+            entity.Property(x => x.UserId).HasColumnName("user_id");
+            entity.Property(x => x.Endpoint).HasColumnName("endpoint").HasMaxLength(2048).IsRequired();
+            entity.Property(x => x.P256dh).HasColumnName("p256dh").HasMaxLength(256).IsRequired();
+            entity.Property(x => x.Auth).HasColumnName("auth").HasMaxLength(128).IsRequired();
+            entity.Property(x => x.UserAgent).HasColumnName("user_agent").HasMaxLength(500);
+            entity.Property(x => x.CreatedAt).HasColumnName("created_at");
+            entity.Property(x => x.LastUsedAt).HasColumnName("last_used_at");
+            entity.Property(x => x.RevokedAt).HasColumnName("revoked_at");
+            entity.HasIndex(x => x.Endpoint).IsUnique();
+            entity.HasIndex(x => new { x.UserId, x.RevokedAt });
+            entity.HasOne<ApplicationUser>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
         });
 
         builder.Entity<AuditEvent>(entity =>
