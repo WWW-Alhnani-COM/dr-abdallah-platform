@@ -23,7 +23,8 @@ public sealed class AchievementsAndLeaderboards : Migration
                 rule_type = table.Column<string>(type: "character varying(50)", maxLength: 50, nullable: false),
                 threshold = table.Column<int>(type: "integer", nullable: false),
                 is_active = table.Column<bool>(type: "boolean", nullable: false)
-            }, constraints: table => table.PrimaryKey("pk_badge_definitions", x => x.id));        migrationBuilder.Sql("""
+            }, constraints: table => table.PrimaryKey("pk_badge_definitions", x => x.id));
+        migrationBuilder.CreateIndex("ix_badge_definitions_code", "badge_definitions", "code", unique: true);        migrationBuilder.Sql("""
             INSERT INTO badge_definitions
                 (id, code, name_ar, name_en, description_ar, description_en, category, rule_type, threshold, is_active)
             VALUES
@@ -84,7 +85,7 @@ public sealed class AchievementsAndLeaderboards : Migration
                 table.PrimaryKey("pk_leaderboard_snapshots", x => x.id);
                 table.ForeignKey("fk_leaderboard_snapshots_AspNetUsers_student_id", x => x.student_id, "AspNetUsers", "Id", onDelete: ReferentialAction.Cascade);
             });
-        migrationBuilder.CreateIndex("ix_badge_definitions_code", "badge_definitions", "code", unique: true);
+
         migrationBuilder.CreateIndex("ix_student_badge_awards_student_id_badge_code", "student_badge_awards", new[] { "student_id", "badge_code" }, unique: true);
         migrationBuilder.CreateIndex("ix_student_badge_awards_badge_code", "student_badge_awards", "badge_code");
         migrationBuilder.CreateIndex("ix_public_profile_consents_student_id_granted_at", "public_profile_consents", new[] { "student_id", "granted_at" });
