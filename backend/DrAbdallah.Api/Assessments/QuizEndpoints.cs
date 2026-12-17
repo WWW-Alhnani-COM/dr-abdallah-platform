@@ -1,10 +1,12 @@
 using System.Security.Claims;
 using DrAbdallah.Api.Authorization;
+using DrAbdallah.Api.Achievements;
 using System.Text.Json;
 using DrAbdallah.Domain.Academic;
 using DrAbdallah.Domain.Assessments;
 using DrAbdallah.Domain.Auditing;
 using DrAbdallah.Infrastructure.Persistence;
+using DrAbdallah.Infrastructure.Notifications;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 
@@ -137,7 +139,7 @@ public static class QuizEndpoints
     }
 
     private static async Task<IResult> PublishQuizAsync(
-        Guid quizId, ClaimsPrincipal principal, AppDbContext db, CancellationToken ct)
+        Guid quizId, ClaimsPrincipal principal, AppDbContext db, NotificationService notifications, CancellationToken ct)
     {
         var quiz = await db.Quizzes.SingleOrDefaultAsync(x => x.Id == quizId, ct);
         if (quiz is null) return Results.NotFound();
@@ -158,17 +160,29 @@ public static class QuizEndpoints
         quiz.UpdatedAt = DateTimeOffset.UtcNow;
         db.AuditEvents.Add(NewAudit(principal, "quiz.published", "quiz", quiz.Id));
         await db.SaveChangesAsync(ct);
+        var studentIds = await db.CourseEntitlements.Where(x => x.CourseId == quiz.CourseId && x.Status == "active" &&
+            x.StartsAt <= DateTimeOffset.UtcNow && (x.EndsAt == null || x.EndsAt > DateTimeOffset.UtcNow))
+            .Select(x => x.StudentId).Distinct().ToListAsync(ct);
+        foreach (var studentId in studentIds)
+            await notifications.CreateAsync(studentId, $"quiz-published:{quiz.Id:N}:{studentId:N}", "assessment",
+                "اختبار جديد متاح", "New quiz available", $"تم نشر اختبار جديد: {quiz.TitleAr}.",
+                $"A new quiz is available: {quiz.TitleEn}.", "/student/assessments", GetUserId(principal), ct);
         return Results.Ok(new { quiz.Id, quiz.IsPublished });
     }
 
     private static async Task<IResult> ReleaseResultsAsync(
-        Guid quizId, ClaimsPrincipal principal, AppDbContext db, CancellationToken ct)
+        Guid quizId, ClaimsPrincipal principal, AppDbContext db, NotificationService notifications, CancellationToken ct)
     {
         var quiz = await db.Quizzes.SingleOrDefaultAsync(x => x.Id == quizId, ct);
         if (quiz is null) return Results.NotFound();
         quiz.ResultsReleasedAt = DateTimeOffset.UtcNow;
         db.AuditEvents.Add(NewAudit(principal, "quiz.results.released", "quiz", quiz.Id));
         await db.SaveChangesAsync(ct);
+        var students = await db.QuizAttempts.Where(x => x.QuizId == quizId).Select(x => x.StudentId).Distinct().ToListAsync(ct);
+        foreach (var studentId in students)
+            await notifications.CreateAsync(studentId, $"quiz-results:{quiz.Id:N}:{quiz.ResultsReleasedAt.Value.ToUnixTimeSeconds()}", "assessment",
+                "نتائج الاختبار متاحة", "Quiz results are available", $"أصبحت نتائج اختبار {quiz.TitleAr} متاحة الآن.",
+                $"Results for {quiz.TitleEn} are now available.", "/student/assessments", GetUserId(principal), ct);
         return Results.Ok(new { quiz.Id, quiz.ResultsReleasedAt });
     }
 
@@ -193,7 +207,7 @@ public static class QuizEndpoints
 
         private static async Task<IResult> GradeManualAnswerAsync(
         Guid attemptId, Guid attemptQuestionId, ManualAnswerGradeRequest request,
-        ClaimsPrincipal principal, AppDbContext db, CancellationToken ct)
+        ClaimsPrincipal principal, AppDbContext db, AchievementService achievements, CancellationToken ct)
     {
         var attempt = await db.QuizAttempts.Include(x => x.Quiz).SingleOrDefaultAsync(x => x.Id == attemptId, ct);
         if (attempt is null) return Results.NotFound();
@@ -237,6 +251,7 @@ public static class QuizEndpoints
         db.AuditEvents.Add(NewAudit(principal, "quiz.answer.manually_graded", "quiz_attempt", attempt.Id));
         await db.SaveChangesAsync(ct);
         await transaction.CommitAsync(ct);
+        if (attempt.Status == "graded") await achievements.RecalculateStudentAsync(attempt.StudentId, ct);
         return Results.Ok(new { AttemptId = attempt.Id, AnswerId = answer.Id, answer.AwardedScore, answer.ManualFeedback, attempt.Status, attempt.Score, attempt.IsPassed });
     }
 
@@ -375,7 +390,7 @@ public static class QuizEndpoints
     }
 
     private static async Task<IResult> GetAttemptAsync(
-        Guid attemptId, ClaimsPrincipal principal, AppDbContext db, CancellationToken ct)
+        Guid attemptId, ClaimsPrincipal principal, AppDbContext db, AchievementService achievements, CancellationToken ct)
     {
         var studentId = GetUserId(principal);
         if (studentId is null) return Results.Unauthorized();
@@ -459,7 +474,7 @@ public static class QuizEndpoints
     }
 
     private static async Task<IResult> SubmitAttemptAsync(
-        Guid attemptId, ClaimsPrincipal principal, AppDbContext db, CancellationToken ct)
+        Guid attemptId, ClaimsPrincipal principal, AppDbContext db, AchievementService achievements, CancellationToken ct)
     {
         var studentId = GetUserId(principal);
         if (studentId is null) return Results.Unauthorized();
@@ -520,6 +535,7 @@ public static class QuizEndpoints
             attempt.IsPassed = attempt.MaxScore > 0 && attempt.Score.Value / attempt.MaxScore * 100 >= attempt.Quiz.PassingScorePercent;
         }
         await db.SaveChangesAsync(ct);
+        if (attempt.Status == "graded") await achievements.RecalculateStudentAsync(studentId.Value, ct);
         return Results.Ok(new { attempt.Id, attempt.Status, attempt.SubmittedAt, attempt.Score, attempt.MaxScore, attempt.IsPassed });
     }
 
