@@ -55,7 +55,6 @@ export function PlatformNavigationShell({ children }: { children: React.ReactNod
   const { language } = useLanguage();
   const en = language === "en";
   const [user, setUser] = useState<CurrentUser | null>(null);
-  const [userChecked, setUserChecked] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
   const isAdmin = pathname.startsWith("/admin");
@@ -66,8 +65,7 @@ export function PlatformNavigationShell({ children }: { children: React.ReactNod
   useEffect(() => {
     let mounted = true;
     getCurrentUser().then((current) => { if (mounted) setUser(current); })
-      .catch(() => { if (mounted) setUser(null); })
-      .finally(() => { if (mounted) setUserChecked(true); });
+      .catch(() => { if (mounted) setUser(null); });
     return () => { mounted = false; };
   }, [pathname]);
 
