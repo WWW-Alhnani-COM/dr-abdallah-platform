@@ -5,11 +5,13 @@ import { useRouter } from "next/navigation";
 import { FormEvent, useState } from "react";
 import { beginGoogleSignIn, loginStudent, registerStudent } from "@/lib/api";
 import { AeBrandMark } from "@/components/brand/ae-brand-mark";
+import {useLanguage} from "@/components/i18n/language-provider";
 
 type AuthMode = "login" | "register";
 
 export function AuthPanel({ mode }: { mode: AuthMode }) {
   const router = useRouter();
+  const {language}=useLanguage();const en=language==="en";
   const isRegister = mode === "register";
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
@@ -28,10 +30,10 @@ export function AuthPanel({ mode }: { mode: AuthMode }) {
     try {
       if (isRegister) {
         const result = await registerStudent({ fullName, email, password, gradeId });
-        setMessage(result.message || "تم إنشاء الحساب وتفعيله بنجاح. يمكنك تسجيل الدخول الآن.");
+        setMessage(result.message || "Your account has been created and activated. You can sign in now.");
       } else {
         const result = await loginStudent({ email, password });
-        setMessage(result.message || "تم تسجيل الدخول بنجاح.");
+        setMessage(result.message || "Signed in successfully.");
         router.replace("/");
         router.refresh();
       }
@@ -39,7 +41,7 @@ export function AuthPanel({ mode }: { mode: AuthMode }) {
       setError(
         typeof cause === "object" && cause !== null && "message" in cause
           ? String(cause.message)
-          : "حدث خطأ غير متوقع. حاول مرة أخرى.",
+          : "An unexpected error occurred. Please try again.",
       );
     } finally {
       setBusy(false);
@@ -47,57 +49,57 @@ export function AuthPanel({ mode }: { mode: AuthMode }) {
   }
 
   return (
-    <section className="auth-card" aria-labelledby="auth-title">
-      <Link href="/" className="brand-mark" aria-label="Dr Abdallah - الرئيسية">
+    <section className="auth-card" dir={en?"ltr":"rtl"} aria-labelledby="auth-title">
+      <Link href="/" className="brand-mark" aria-label={en?"Dr Abdallah - Home":"Dr Abdallah - الرئيسية"}>
         <AeBrandMark variant="default" className="auth-brand-mark" />
       </Link>
-      <p className="eyebrow">منصة تعليم اللغة الإنجليزية</p>
-      <h1 id="auth-title">{isRegister ? "أنشئ حسابك الدراسي" : "مرحباً بعودتك"}</h1>
+      <p className="eyebrow">{en?"English learning platform":"منصة تعليم اللغة الإنجليزية"}</p>
+      <h1 id="auth-title">{isRegister ? (en?"Create your student account":"أنشئ حسابك الدراسي") : (en?"Welcome back":"مرحباً بعودتك")}</h1>
       <p className="auth-description">
         {isRegister
-          ? "ابدأ رحلتك التعليمية، وأنشئ حساباً للوصول إلى كورساتك."
-          : "سجّل الدخول لمتابعة محاضراتك وكورساتك."}
+          ? (en?"Start your learning journey and create an account to access your courses.":"ابدأ رحلتك التعليمية، وأنشئ حساباً للوصول إلى كورساتك.")
+          : (en?"Sign in to continue your lessons and courses.":"سجّل الدخول لمتابعة محاضراتك وكورساتك.")}
       </p>
 
       <form className="auth-form" onSubmit={handleSubmit}>
         {isRegister && (
           <>
-            <label htmlFor="fullName">الاسم الكامل</label>
+            <label htmlFor="fullName">{en?"Full name":"الاسم الكامل"}</label>
             <input id="fullName" autoComplete="name" value={fullName} onChange={(event) => setFullName(event.target.value)} required minLength={3} />
-            <label htmlFor="grade">الصف الدراسي</label>
+            <label htmlFor="grade">{en?"School grade":"الصف الدراسي"}</label>
             <select id="grade" value={gradeId} onChange={(event) => setGradeId(event.target.value)} required>
-              <option value="grade-1">الصف الأول الثانوي</option>
-              <option value="grade-2">الصف الثاني الثانوي</option>
-              <option value="grade-3">الصف الثالث الثانوي</option>
+              <option value="grade-1">{en?"First Secondary":"الصف الأول الثانوي"}</option>
+              <option value="grade-2">{en?"Second Secondary":"الصف الثاني الثانوي"}</option>
+              <option value="grade-3">{en?"Third Secondary":"الصف الثالث الثانوي"}</option>
             </select>
           </>
         )}
-        <label htmlFor="email">البريد الإلكتروني</label>
+        <label htmlFor="email">{en?"Email address":"البريد الإلكتروني"}</label>
         <input id="email" type="email" autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} required />
-        <label htmlFor="password">كلمة المرور</label>
+        <label htmlFor="password">{en?"Password":"كلمة المرور"}</label>
         <input id="password" type="password" autoComplete={isRegister ? "new-password" : "current-password"} value={password} onChange={(event) => setPassword(event.target.value)} required minLength={10} />
-        {isRegister && <p className="field-hint">يجب أن تتكون كلمة المرور من 10 أحرف على الأقل.</p>}
-        {!isRegister && <Link className="text-link forgot-link" href="/auth/forgot-password">نسيت كلمة المرور؟</Link>}
+        {isRegister && <p className="field-hint">{en?"Password must contain at least 10 characters.":"يجب أن تتكون كلمة المرور من 10 أحرف على الأقل."}</p>}
+        {!isRegister && <Link className="text-link forgot-link" href="/auth/forgot-password">{en?"Forgot password?":"نسيت كلمة المرور؟"}</Link>}
         <button className="primary-button" type="submit" disabled={busy}>
-          {busy ? (isRegister ? "جارٍ إنشاء الحساب..." : "جارٍ تسجيل الدخول...") : isRegister ? "إنشاء الحساب" : "تسجيل الدخول"}
+          {busy ? (isRegister ? (en?"Creating account...":"جارٍ إنشاء الحساب...") : (en?"Signing in...":"جارٍ تسجيل الدخول...")) : isRegister ? (en?"Create account":"إنشاء الحساب") : (en?"Sign in":"تسجيل الدخول")}
         </button>
       </form>
-      <div className="auth-divider"><span>أو</span></div>
+      <div className="auth-divider"><span>{en?"OR":"أو"}</span></div>
       <button className="secondary-button google-button" type="button" onClick={beginGoogleSignIn}>
         <span className="google-mark" aria-hidden="true">G</span>
-        المتابعة باستخدام Google
+        {en?"Continue with Google":"المتابعة باستخدام Google"}
       </button>
 
       {error && <p className="form-alert error" role="alert">{error}</p>}
       {message && <p className="form-alert success" role="status">{message}</p>}
 
       <p className="auth-switch">
-        {isRegister ? "لديك حساب بالفعل؟" : "ليس لديك حساب؟"}{" "}
+        {isRegister ? (en?"Already have an account?":"لديك حساب بالفعل؟") : (en?"Need an account?":"ليس لديك حساب؟")}{" "}
         <Link className="text-link" href={isRegister ? "/auth/login" : "/auth/register"}>
-          {isRegister ? "تسجيل الدخول" : "إنشاء حساب"}
+          {isRegister ? (en?"Sign in":"تسجيل الدخول") : (en?"Create account":"إنشاء حساب")}
         </Link>
       </p>
-      <p className="terms-note">بمتابعة استخدام المنصة، فإنك توافق على شروط الاستخدام وسياسة الخصوصية.</p>
+      <p className="terms-note">{en?"By continuing to use the platform, you agree to the Terms of Use and Privacy Policy.":"بمتابعة استخدام المنصة، فإنك توافق على شروط الاستخدام وسياسة الخصوصية."}</p>
     </section>
   );
 }
