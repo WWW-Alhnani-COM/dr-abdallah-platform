@@ -1,10 +1,14 @@
 using System.Threading.RateLimiting;
 using DrAbdallah.Api.Auth;
+using DrAbdallah.Api.Achievements;
 using DrAbdallah.Api.Academic;
 using DrAbdallah.Api.Media;
 using DrAbdallah.Api.Commerce;
 using DrAbdallah.Api.Assessments;
 using DrAbdallah.Api.Notifications;
+using DrAbdallah.Api.Support;
+using DrAbdallah.Api.Administration;
+using DrAbdallah.Api.Accounts;
 using DrAbdallah.Infrastructure;
 using DrAbdallah.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Identity;
@@ -18,6 +22,7 @@ builder.Services.AddProblemDetails();
 builder.Services.AddHealthChecks();
 builder.Services.AddOpenApi();
 builder.Services.AddInfrastructure(builder.Configuration);
+builder.Services.AddScoped<AchievementService>();
 
 builder.Services.AddAuthentication(IdentityConstants.ApplicationScheme)
     .AddIdentityCookies();
@@ -34,6 +39,9 @@ builder.Services.ConfigureApplicationCookie(options =>
     options.SlidingExpiration = true;
     // Persistent student sessions: 30 days, renewed on activity while the cookie remains valid.
     options.ExpireTimeSpan = TimeSpan.FromDays(30);
+    options.Events.OnSigningIn = AccountEndpoints.OnSigningInAsync;
+    options.Events.OnValidatePrincipal = AccountEndpoints.OnValidatePrincipalAsync;
+    options.Events.OnSigningOut = AccountEndpoints.OnSigningOutAsync;
     options.Events.OnRedirectToLogin = context =>
     {
         context.Response.StatusCode = StatusCodes.Status401Unauthorized;
@@ -146,6 +154,10 @@ app.MapCommerceEndpoints();
 app.MapQuizEndpoints();
 app.MapHomeworkEndpoints();
 app.MapNotificationEndpoints();
+app.MapSupportEndpoints();
+app.MapAchievementEndpoints();
+app.MapDoctorAdministrationEndpoints();
+app.MapAccountEndpoints();
 
 app.Run();
 
