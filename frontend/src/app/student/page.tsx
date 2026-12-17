@@ -37,6 +37,7 @@ const studentSections = [
   { href: "/student/homework", title: "الواجبات", detail: "التسليمات وملاحظات التصحيح", icon: "✎", tag: "HOMEWORK" },
   { href: "/student/subscriptions", title: "الاشتراكات والمدفوعات", detail: "المشتريات وطلبات الدفع وحالة الاشتراك", icon: "◈", tag: "PAYMENTS" },
   { href: "/student/achievements", title: "إنجازاتي", detail: "الشارات والإنجازات التعليمية", icon: "✦", tag: "ACHIEVEMENTS" },
+  { href: "/leaderboard", title: "لوحة الشرف", detail: "سياسة الخصوصية والنشر العام", icon: "☆", tag: "LEADERBOARD" },
   { href: "/student/notifications", title: "الإشعارات", detail: "التنبيهات والإعلانات وتحديثات المنصة", icon: "♧", tag: "UPDATES" },
   { href: "/student/support", title: "الدعم الفني", detail: "طلبات المساعدة ومتابعة الردود", icon: "?", tag: "SUPPORT" },
   { href: "/student/account", title: "الملف الشخصي", detail: "بياناتك الشخصية وإعدادات الحساب", icon: "◎", tag: "PROFILE" },

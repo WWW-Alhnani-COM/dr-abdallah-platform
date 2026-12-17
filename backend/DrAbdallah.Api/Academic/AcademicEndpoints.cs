@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using DrAbdallah.Api.Authorization;
+using DrAbdallah.Api.Achievements;
 using DrAbdallah.Domain.Academic;
 using DrAbdallah.Domain.Auditing;
 using DrAbdallah.Domain.Students;
@@ -120,7 +121,7 @@ public static class AcademicEndpoints
         student.MapPost("/lessons/{lessonId:guid}/progress", RecordPlaybackProgressAsync);
 
         student.MapPost("/lessons/{lessonId:guid}/complete", async (
-            Guid lessonId, ClaimsPrincipal principal, AppDbContext db, CancellationToken cancellationToken) =>
+            Guid lessonId, ClaimsPrincipal principal, AppDbContext db, AchievementService achievements, CancellationToken cancellationToken) =>
         {
             var studentId = GetUserId(principal);
             if (studentId is null) return Results.Unauthorized();
@@ -151,6 +152,7 @@ public static class AcademicEndpoints
             progress.CompletedAt ??= now;
             progress.LastViewedAt = now;
             await db.SaveChangesAsync(cancellationToken);
+            await achievements.RecalculateStudentAsync(studentId.Value, cancellationToken);
             return Results.Ok(new { lessonId, progress.IsCompleted, progress.CompletedAt });
         });
 
@@ -274,7 +276,7 @@ public static class AcademicEndpoints
 
     private static async Task<IResult> RecordPlaybackProgressAsync(
         Guid lessonId, PlaybackProgressRequest request, ClaimsPrincipal principal,
-        AppDbContext db, IConfiguration configuration, CancellationToken cancellationToken)
+        AppDbContext db, IConfiguration configuration, AchievementService achievements, CancellationToken cancellationToken)
     {
         var studentId = GetUserId(principal);
         if (studentId is null) return Results.Unauthorized();
@@ -326,6 +328,7 @@ public static class AcademicEndpoints
             progress.CompletedAt = now;
         }
         await db.SaveChangesAsync(cancellationToken);
+        if (progress.IsCompleted) await achievements.RecalculateStudentAsync(studentId.Value, cancellationToken);
         return Results.Ok(new
         {
             lessonId, progress.WatchedSeconds, request.DurationSeconds,
