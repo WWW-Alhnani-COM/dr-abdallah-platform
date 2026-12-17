@@ -1293,7 +1293,7 @@ html[dir="ltr"] .student-area-top,html[dir="ltr"] .student-section-heading,html[
   font-weight: 800;
 }
 @media (max-width: 1023px) {
-  .platform-shell-workspace .student-welcome-inner { width: min(100% - 36px, 760px); }
+  .platform-shell-workspace .student-welcome-inner { width: min(calc(100% - 36px), 760px); }
 }
 @media (max-width: 760px) {
   .platform-shell-workspace .student-area { padding: 16px 12px 44px; }
@@ -1319,4 +1319,10 @@ html[dir="ltr"] .student-area-top,html[dir="ltr"] .student-section-heading,html[
   .platform-shell-workspace .account-page .account-panel { padding: 18px 15px; }
   .platform-shell-workspace .account-avatar-row { align-items: center; }
   .platform-shell-workspace .student-commerce-grid { grid-template-columns: minmax(0, 1fr); }
+}
+
+.platform-shell-workspace .student-area-top > div > span:first-child {
+  color: #168fc2;
+  font: 800 .68rem/1.5 var(--font-en), var(--font-ar);
+  letter-spacing: .16em;
 }
