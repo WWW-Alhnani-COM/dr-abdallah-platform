@@ -312,28 +312,23 @@ public sealed class DoctorCourseOwnershipPostgresTests : IClassFixture<PostgresA
     public async Task Plan_order_uses_immutable_snapshot_after_plan_changes()
     {
         var data = await _factory.SeedAsync();
+        var methodCode = "snapshot" + Guid.NewGuid().ToString("N")[..8];
         using (var scope = _factory.Services.CreateScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
             (await db.Courses.SingleAsync(x => x.Id == data.OtherCourseId)).Status = "published";
             (await db.Courses.SingleAsync(x => x.Id == data.UnassignedCourseId)).Status = "published";
-            var method = await db.PaymentMethodSettings.SingleOrDefaultAsync(x => x.MethodCode == "instapay");
-            if (method is null)
+            db.PaymentMethodSettings.Add(new PaymentMethodSetting
             {
-                db.PaymentMethodSettings.Add(new PaymentMethodSetting
-                {
-                    Id = Guid.NewGuid(), MethodCode = "instapay",
-                    DisplayNameAr = "إنستاباي", DisplayNameEn = "InstaPay",
-                    AccountIdentifier = "integration-test-account", IsEnabled = true
-                });
-            }
-            else
-            {
-                method.IsEnabled = true;
-            }
+                Id = Guid.NewGuid(), MethodCode = methodCode,
+                DisplayNameAr = "طريقة اختبار اللقطة", DisplayNameEn = "Snapshot test method",
+                AccountIdentifier = "integration-test-account", IsEnabled = true
+            });
             await db.SaveChangesAsync();
         }
 
+        try
+        {
         using var doctor = _factory.CreateClient();
         doctor.DefaultRequestHeaders.Add("X-Test-User", data.OtherDoctorId.ToString());
         doctor.DefaultRequestHeaders.Add("X-Test-Role", "Doctor");
@@ -381,7 +376,7 @@ public sealed class DoctorCourseOwnershipPostgresTests : IClassFixture<PostgresA
 
         var submissionResponse = await student.PostAsJsonAsync(
             $"/api/v1/student/orders/{orderId}/payment-submissions",
-            new { methodCode = "instapay", transferReference = "SNAPSHOT-TEST-" + Guid.NewGuid().ToString("N")[..8] });
+            new { methodCode, transferReference = "SNAPSHOT-TEST-" + Guid.NewGuid().ToString("N")[..8] });
         Assert.Equal(HttpStatusCode.Created, submissionResponse.StatusCode);
         var submissionId = await ReadGuidPropertyAsync(submissionResponse, "id");
         var pngSignature = new byte[] { 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A };
@@ -430,6 +425,18 @@ public sealed class DoctorCourseOwnershipPostgresTests : IClassFixture<PostgresA
             x.GetProperty("planNameAr").GetString() == "الخطة الأصلية");
         Assert.Equal("الخطة الأصلية", savedSubscription.GetProperty("planNameAr").GetString());
         Assert.Equal("Original plan", savedSubscription.GetProperty("planNameEn").GetString());
+        }
+        finally
+        {
+            using var cleanupScope = _factory.Services.CreateScope();
+            var cleanupDb = cleanupScope.ServiceProvider.GetRequiredService<AppDbContext>();
+            var method = await cleanupDb.PaymentMethodSettings.SingleOrDefaultAsync(x => x.MethodCode == methodCode);
+            if (method is not null)
+            {
+                cleanupDb.PaymentMethodSettings.Remove(method);
+                await cleanupDb.SaveChangesAsync();
+            }
+        }
     }
 
     private static async Task<Guid> ReadGuidPropertyAsync(HttpResponseMessage response, string property)
