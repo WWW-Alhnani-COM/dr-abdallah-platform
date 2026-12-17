@@ -5,6 +5,7 @@ using DrAbdallah.Domain.Media;
 using DrAbdallah.Domain.Commerce;
 using DrAbdallah.Domain.Assessments;
 using DrAbdallah.Domain.Notifications;
+using DrAbdallah.Domain.Support;
 using DrAbdallah.Infrastructure.Identity;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
@@ -46,6 +47,9 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<HomeworkSubmissionFile> HomeworkSubmissionFiles => Set<HomeworkSubmissionFile>();
     public DbSet<Notification> Notifications => Set<Notification>();
     public DbSet<PushSubscription> PushSubscriptions => Set<PushSubscription>();
+    public DbSet<SupportTicket> SupportTickets => Set<SupportTicket>();
+    public DbSet<SupportMessage> SupportMessages => Set<SupportMessage>();
+    public DbSet<SupportAttachment> SupportAttachments => Set<SupportAttachment>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -625,6 +629,45 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
             entity.HasIndex(x => new { x.SubmissionId, x.PrivateFileId }).IsUnique();
             entity.HasOne<HomeworkSubmission>().WithMany().HasForeignKey(x => x.SubmissionId).OnDelete(DeleteBehavior.Cascade);
             entity.HasOne<PrivateFile>().WithMany().HasForeignKey(x => x.PrivateFileId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<SupportTicket>(entity =>
+        {
+            entity.ToTable("support_tickets"); entity.HasKey(x => x.Id);
+            entity.Property(x => x.Id).HasColumnName("id");
+            entity.Property(x => x.ReferenceNumber).HasColumnName("reference_number").HasMaxLength(24).IsRequired();
+            entity.Property(x => x.StudentId).HasColumnName("student_id");
+            entity.Property(x => x.Subject).HasColumnName("subject").HasMaxLength(180).IsRequired();
+            entity.Property(x => x.Category).HasColumnName("category").HasMaxLength(40).IsRequired();
+            entity.Property(x => x.Status).HasColumnName("status").HasMaxLength(32).IsRequired();
+            entity.Property(x => x.CreatedAt).HasColumnName("created_at"); entity.Property(x => x.UpdatedAt).HasColumnName("updated_at");
+            entity.Property(x => x.ClosedAt).HasColumnName("closed_at"); entity.Property(x => x.AssignedDoctorId).HasColumnName("assigned_doctor_id");
+            entity.HasIndex(x => x.ReferenceNumber).IsUnique(); entity.HasIndex(x => new { x.StudentId, x.UpdatedAt }); entity.HasIndex(x => new { x.Status, x.UpdatedAt });
+            entity.HasOne<ApplicationUser>().WithMany().HasForeignKey(x => x.StudentId).OnDelete(DeleteBehavior.Cascade);
+            entity.HasOne<ApplicationUser>().WithMany().HasForeignKey(x => x.AssignedDoctorId).OnDelete(DeleteBehavior.SetNull);
+        });
+        builder.Entity<SupportMessage>(entity =>
+        {
+            entity.ToTable("support_messages"); entity.HasKey(x => x.Id);
+            entity.Property(x => x.Id).HasColumnName("id"); entity.Property(x => x.TicketId).HasColumnName("ticket_id");
+            entity.Property(x => x.SenderId).HasColumnName("sender_id"); entity.Property(x => x.SenderRole).HasColumnName("sender_role").HasMaxLength(20).IsRequired();
+            entity.Property(x => x.Body).HasColumnName("body").HasColumnType("text").IsRequired(); entity.Property(x => x.CreatedAt).HasColumnName("created_at");
+            entity.HasIndex(x => new { x.TicketId, x.CreatedAt });
+            entity.HasOne<SupportTicket>().WithMany().HasForeignKey(x => x.TicketId).OnDelete(DeleteBehavior.Cascade);
+            entity.HasOne<ApplicationUser>().WithMany().HasForeignKey(x => x.SenderId).OnDelete(DeleteBehavior.Restrict);
+        });
+        builder.Entity<SupportAttachment>(entity =>
+        {
+            entity.ToTable("support_attachments"); entity.HasKey(x => x.Id);
+            entity.Property(x => x.Id).HasColumnName("id"); entity.Property(x => x.TicketId).HasColumnName("ticket_id");
+            entity.Property(x => x.MessageId).HasColumnName("message_id"); entity.Property(x => x.UploadedBy).HasColumnName("uploaded_by");
+            entity.Property(x => x.FileName).HasColumnName("file_name").HasMaxLength(180).IsRequired();
+            entity.Property(x => x.ContentType).HasColumnName("content_type").HasMaxLength(100).IsRequired();
+            entity.Property(x => x.Length).HasColumnName("length"); entity.Property(x => x.Content).HasColumnName("content").IsRequired();
+            entity.Property(x => x.CreatedAt).HasColumnName("created_at"); entity.HasIndex(x => new { x.TicketId, x.MessageId });
+            entity.HasOne<SupportTicket>().WithMany().HasForeignKey(x => x.TicketId).OnDelete(DeleteBehavior.Cascade);
+            entity.HasOne<SupportMessage>().WithMany().HasForeignKey(x => x.MessageId).OnDelete(DeleteBehavior.Cascade);
+            entity.HasOne<ApplicationUser>().WithMany().HasForeignKey(x => x.UploadedBy).OnDelete(DeleteBehavior.Restrict);
         });
 
         builder.Entity<Notification>(entity =>
