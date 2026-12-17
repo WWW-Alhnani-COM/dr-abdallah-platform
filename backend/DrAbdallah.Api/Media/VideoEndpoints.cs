@@ -4,6 +4,7 @@ using DrAbdallah.Domain.Auditing;
 using DrAbdallah.Api.Authorization;
 using DrAbdallah.Domain.Media;
 using DrAbdallah.Infrastructure.Persistence;
+using DrAbdallah.Infrastructure.Notifications;
 using Microsoft.EntityFrameworkCore;
 
 namespace DrAbdallah.Api.Media;
@@ -205,7 +206,7 @@ public static class VideoEndpoints
     }
 
     private static async Task<IResult> PublishVideoAsync(
-        Guid assetId, ClaimsPrincipal principal, AppDbContext db, CancellationToken cancellationToken)
+        Guid assetId, ClaimsPrincipal principal, AppDbContext db, NotificationService notifications, CancellationToken cancellationToken)
     {
         var asset = await db.MediaAssets.SingleOrDefaultAsync(x => x.Id == assetId && x.Kind == "source" && x.Status == "ready", cancellationToken);
         if (asset is null) return Results.NotFound(new { message = "الفيديو غير جاهز للنشر." });
@@ -225,6 +226,14 @@ public static class VideoEndpoints
             EntityType = "video_asset", EntityId = asset.Id
         });
         await db.SaveChangesAsync(cancellationToken);
+        var studentIds = await db.CourseEntitlements.Where(x => x.CourseId == lesson.CourseId && x.Status == "active" &&
+            x.StartsAt <= DateTimeOffset.UtcNow && (x.EndsAt == null || x.EndsAt > DateTimeOffset.UtcNow))
+            .Select(x => x.StudentId).Distinct().ToListAsync(cancellationToken);
+        foreach (var studentId in studentIds)
+            await notifications.CreateAsync(studentId, $"lesson-video:{asset.Id:N}:{studentId:N}", "lesson",
+                "تم نشر محاضرة جديدة", "A new lesson video is available",
+                $"تم نشر فيديو جديد للدرس {lesson.TitleAr}.", $"A new video is available for lesson {lesson.TitleEn}.",
+                "/student/courses", GetUserId(principal), cancellationToken);
         return Results.Ok(new { asset.Id, asset.Version, asset.IsPublished });
     }
 
