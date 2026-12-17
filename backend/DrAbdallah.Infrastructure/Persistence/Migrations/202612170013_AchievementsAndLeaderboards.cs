@@ -23,8 +23,7 @@ public sealed class AchievementsAndLeaderboards : Migration
                 rule_type = table.Column<string>(type: "character varying(50)", maxLength: 50, nullable: false),
                 threshold = table.Column<int>(type: "integer", nullable: false),
                 is_active = table.Column<bool>(type: "boolean", nullable: false)
-            }, constraints: table => table.PrimaryKey("pk_badge_definitions", x => x.id));
-        migrationBuilder.Sql("""
+            }, constraints: table => table.PrimaryKey("pk_badge_definitions", x => x.id));        migrationBuilder.Sql("""
             INSERT INTO badge_definitions
                 (id, code, name_ar, name_en, description_ar, description_en, category, rule_type, threshold, is_active)
             VALUES
