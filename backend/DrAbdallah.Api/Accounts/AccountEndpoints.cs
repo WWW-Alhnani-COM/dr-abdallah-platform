@@ -12,11 +12,7 @@ using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
-using SixLabors.ImageSharp;
-using SixLabors.ImageSharp.Formats;
-using SixLabors.ImageSharp.Formats.Jpeg;
-using SixLabors.ImageSharp.PixelFormats;
-using SixLabors.ImageSharp.Processing;
+using SkiaSharp;
 
 namespace DrAbdallah.Api.Accounts;
 
@@ -222,34 +218,59 @@ public static class AccountEndpoints
         try
         {
             await using var input = file.OpenReadStream();
-            using var image = await Image.LoadAsync<Rgba32>(new DecoderOptions { MaxFrames = 1 }, input, ct);
-            var decodedFormat = image.Metadata.DecodedImageFormat?.Name;
-            if (decodedFormat is null || !(decodedFormat.Equals("JPEG", StringComparison.OrdinalIgnoreCase) ||
-                decodedFormat.Equals("PNG", StringComparison.OrdinalIgnoreCase) || decodedFormat.Equals("WEBP", StringComparison.OrdinalIgnoreCase)))
+            using var codec = SKCodec.Create(input);
+            if (codec is null)
+                return Results.BadRequest(new { message = "محتوى الملف ليس صورة صالحة." });
+
+            if (codec.EncodedFormat is not (SKEncodedImageFormat.Jpeg or SKEncodedImageFormat.Png or SKEncodedImageFormat.Webp))
                 return Results.BadRequest(new { message = "الصيغ المدعومة هي JPEG وPNG وWebP فقط." });
-            if (image.Width < 32 || image.Height < 32 || image.Width > 8000 || image.Height > 8000 ||
-                (long)image.Width * image.Height > 16_000_000)
+
+            var imageInfo = codec.Info;
+            if (imageInfo.Width < 32 || imageInfo.Height < 32 || imageInfo.Width > 8000 || imageInfo.Height > 8000 ||
+                (long)imageInfo.Width * imageInfo.Height > 16_000_000)
                 return Results.BadRequest(new { message = "أبعاد الصورة غير مقبولة." });
-            image.Mutate(x => x.Resize(new ResizeOptions { Mode = ResizeMode.Max, Size = new Size(512, 512) }));
+
+            using var image = SKBitmap.Decode(codec);
+            if (image is null)
+                return Results.BadRequest(new { message = "تعذر قراءة الصورة؛ اختر ملفاً سليماً." });
+
+            var scale = Math.Min(512d / image.Width, 512d / image.Height);
+            var targetWidth = Math.Max(1, (int)Math.Round(image.Width * scale));
+            var targetHeight = Math.Max(1, (int)Math.Round(image.Height * scale));
+            using var resized = image.Resize(
+                new SKImageInfo(targetWidth, targetHeight, SKColorType.Rgba8888, SKAlphaType.Premul),
+                SKFilterQuality.High);
+            if (resized is null)
+                return Results.BadRequest(new { message = "تعذر معالجة الصورة." });
+
+            using var encodedImage = SKImage.FromBitmap(resized);
+            using var encoded = encodedImage.Encode(SKEncodedImageFormat.Jpeg, 82);
+            if (encoded is null)
+                return Results.BadRequest(new { message = "تعذر تحويل الصورة إلى الصيغة المطلوبة." });
+
             await using var output = new MemoryStream();
-            await image.SaveAsync(output, new JpegEncoder { Quality = 82 }, ct);
+            encoded.SaveTo(output);
+            var imageBytes = output.ToArray();
             var avatar = await db.ProfileAvatars.SingleOrDefaultAsync(x => x.UserId == user.Id, ct);
             if (avatar is null)
-                db.ProfileAvatars.Add(new ProfileAvatar { Id = Guid.NewGuid(), UserId = user.Id,
-                    Content = output.ToArray(), Width = image.Width, Height = image.Height, UpdatedAt = DateTimeOffset.UtcNow });
+                db.ProfileAvatars.Add(new ProfileAvatar
+                {
+                    Id = Guid.NewGuid(), UserId = user.Id, Content = imageBytes,
+                    Width = resized.Width, Height = resized.Height, UpdatedAt = DateTimeOffset.UtcNow
+                });
             else
             {
-                avatar.Content = output.ToArray(); avatar.Width = image.Width; avatar.Height = image.Height;
-                avatar.ContentType = "image/jpeg"; avatar.UpdatedAt = DateTimeOffset.UtcNow;
+                avatar.Content = imageBytes;
+                avatar.Width = resized.Width;
+                avatar.Height = resized.Height;
+                avatar.ContentType = "image/jpeg";
+                avatar.UpdatedAt = DateTimeOffset.UtcNow;
             }
+
             await db.SaveChangesAsync(ct);
             return Results.Ok(new { message = "تم تحديث الصورة الشخصية.", url = "/api/v1/account/avatar" });
         }
-        catch (UnknownImageFormatException)
-        {
-            return Results.BadRequest(new { message = "محتوى الملف ليس صورة صالحة." });
-        }
-        catch (InvalidImageContentException)
+        catch (SKException)
         {
             return Results.BadRequest(new { message = "تعذر قراءة الصورة؛ اختر ملفاً سليماً." });
         }
