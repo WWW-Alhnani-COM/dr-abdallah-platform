@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import "./globals.css";
 import { LanguageProvider } from "@/components/i18n/language-provider";
-import { LanguageSwitcher } from "@/components/i18n/language-switcher";
+import { PlatformNavigationShell } from "@/components/navigation/platform-navigation-shell";
 
 export const metadata: Metadata = {
  title: "د. عبدالله | منصة تعليم اللغة الإنجليزية",
@@ -11,5 +11,5 @@ export const metadata: Metadata = {
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
- return <html lang="ar" dir="rtl"><body><LanguageProvider>{children}<LanguageSwitcher /></LanguageProvider></body></html>;
+ return <html lang="ar" dir="rtl"><body><LanguageProvider><PlatformNavigationShell>{children}</PlatformNavigationShell></LanguageProvider></body></html>;
 }
