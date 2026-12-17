@@ -77,7 +77,11 @@ public sealed class DoctorAccountBootstrapPostgresTests : IClassFixture<Postgres
         await _factory.SeedAsync();
         var email = $"disabled-{Guid.NewGuid():N}@example.test";
         var configuration = new ConfigurationBuilder()
-            .AddInMemoryCollection(new Dictionary<string, string?>())
+            .AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["Bootstrap:Doctor:Email"] = email,
+                ["Bootstrap:Doctor:Password"] = "TemporaryAdmin123"
+            })
             .Build();
 
         await DoctorAccountBootstrap.RunAsync(_factory.Services, configuration);
