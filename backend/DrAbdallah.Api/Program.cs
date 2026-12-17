@@ -1,5 +1,6 @@
 using System.Threading.RateLimiting;
 using DrAbdallah.Api.Auth;
+using DrAbdallah.Api.Bootstrap;
 using DrAbdallah.Api.Achievements;
 using DrAbdallah.Api.Academic;
 using DrAbdallah.Api.Media;
@@ -122,6 +123,8 @@ if (app.Configuration.GetValue<bool>("Database:ApplyMigrationsOnStartup"))
     var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
     await db.Database.MigrateAsync();
 }
+
+await DoctorAccountBootstrap.RunAsync(app.Services, app.Configuration);
 
 app.UseExceptionHandler();
 app.UseCors("Frontend");
