@@ -88,7 +88,7 @@ export function StudentAccountMenu() {
             <span className="student-account-avatar"><img src={getApiAssetUrl("/api/v1/account/avatar")} alt="" onError={(event) => { event.currentTarget.style.display = "none"; }} />{initials(user.fullName)}</span>
             <span><strong>{user.fullName || "حساب الطالب"}</strong><small>{user.email}</small></span>
           </div>
-          {links.map((item) => <Link role="menuitem" href={item.href} key={item.href} onClick={() => setOpen(false)}><span aria-hidden="true">{item.icon}</span>{item.label}</Link>)}
+          {links(en).map((item) => <Link role="menuitem" href={item.href} key={item.href} onClick={() => setOpen(false)}><span aria-hidden="true">{item.icon}</span>{item.label}</Link>)}
           <button type="button" role="menuitem" className="student-signout" disabled={busy} onClick={signOut}>{busy ? (en ? "Signing out..." : "جارٍ تسجيل الخروج...") : (en ? "Sign out" : "تسجيل الخروج")}</button>
         </div>
       )}
