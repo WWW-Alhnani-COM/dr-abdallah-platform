@@ -10,7 +10,7 @@ import { LanguageSwitcher } from "@/components/i18n/language-switcher";
 type NavItem = { href: string; ar: string; en: string; icon: string };
 
 function getStudentInitials(name: string | null | undefined, fallback: string) {
-  const parts = (name ?? "").trim().split(/\\s+/).filter(Boolean);
+  const parts = (name ?? "").trim().split(/\s+/).filter(Boolean);
   if (!parts.length) return fallback;
   return parts.length === 1 ? parts[0].slice(0, 1) : `${parts[0].slice(0, 1)}${parts[parts.length - 1].slice(0, 1)}`;
 }
