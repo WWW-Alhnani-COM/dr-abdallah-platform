@@ -3,10 +3,12 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { confirmStudentEmail } from "@/lib/api";
+import {useLanguage} from "@/components/i18n/language-provider";
 
 export default function ConfirmEmailPage() {
+  const {language}=useLanguage();const en=language==="en";
   const [status, setStatus] = useState<"loading" | "success" | "error">("loading");
-  const [message, setMessage] = useState("جارٍ التحقق من رابط التفعيل...");
+  const [message, setMessage] = useState(en?"Checking verification link...":"جارٍ التحقق من رابط التفعيل...");
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -34,14 +36,14 @@ export default function ConfirmEmailPage() {
   }, []);
 
   return (
-    <main className="auth-page">
-      <section className="auth-card" aria-labelledby="confirm-title">
+    <main className="auth-page" dir={en?"ltr":"rtl"}>
+      <section className="auth-card" dir={en?"ltr":"rtl"} aria-labelledby="confirm-title">
         <Link href="/" className="brand-mark"><span className="brand-symbol">DA</span><span>Dr Abdallah</span></Link>
-        <p className="eyebrow">تفعيل الحساب</p>
-        <h1 id="confirm-title">تأكيد البريد الإلكتروني</h1>
+        <p className="eyebrow">{en?"ACCOUNT ACTIVATION":"تفعيل الحساب"}</p>
+        <h1 id="confirm-title">{en?"Confirm email address":"تأكيد البريد الإلكتروني"}</h1>
         <p className={`form-alert ${status === "error" ? "error" : "success"}`} role="status">{message}</p>
-        {status === "success" && <Link className="primary-button link-button" href="/auth/login">الانتقال لتسجيل الدخول</Link>}
-        {status === "error" && <Link className="text-link" href="/auth/register">العودة لإنشاء حساب</Link>}
+        {status === "success" && <Link className="primary-button link-button" href="/auth/login">{en?"Go to sign in":"الانتقال لتسجيل الدخول"}</Link>}
+        {status === "error" && <Link className="text-link" href="/auth/register">{en?"Back to registration":"العودة لإنشاء حساب"}</Link>}
       </section>
     </main>
   );

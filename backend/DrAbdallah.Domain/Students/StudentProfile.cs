@@ -10,6 +10,7 @@ public sealed class StudentProfile
     public DateOnly? BirthDate { get; set; }
     public string? Governorate { get; set; }
     public string? AvatarStorageKey { get; set; }
+    public string LanguageCode { get; set; } = "ar";
     public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
     public DateTimeOffset UpdatedAt { get; set; } = DateTimeOffset.UtcNow;
 }
