@@ -6,18 +6,6 @@ import { useRouter } from "next/navigation";
 import { CurrentUser, getCurrentUser, logoutStudent, getApiAssetUrl } from "@/lib/api";
 import { useLanguage } from "@/components/i18n/language-provider";
 
-const links = [
-  { href: "/student", label: en ? "Dashboard" : "لوحة الطالب", icon: "⌂" },
-  { href: "/student/courses", label: en ? "My courses" : "كورساتي", icon: "▤" },
-  { href: "/student/assessments", label: en ? "Assessments & results" : "الاختبارات والنتائج", icon: "✓" },
-  { href: "/student/homework", label: en ? "Homework" : "الواجبات", icon: "✎" },
-  { href: "/student/subscriptions", label: en ? "Subscriptions & payments" : "الاشتراكات والمدفوعات", icon: "◈" },
-  { href: "/student/achievements", label: en ? "Achievements" : "إنجازاتي", icon: "✦" },
-  { href: "/student/notifications", label: en ? "Notifications" : "الإشعارات", icon: "♧" },
-  { href: "/student/support", label: en ? "Support" : "الدعم الفني", icon: "?" },
-  { href: "/student/account", label: en ? "Profile" : "الملف الشخصي", icon: "◎" },
-  { href: "/student/security", label: en ? "Security & sessions" : "الأمان والجلسات", icon: "⌑" },
-];
 
 function initials(name: string | null | undefined) {
   const parts = (name ?? "").trim().split(/\s+/).filter(Boolean);
@@ -28,6 +16,18 @@ function initials(name: string | null | undefined) {
 export function StudentAccountMenu() {
   const { language } = useLanguage();
   const en = language === "en";
+  const links = (en: boolean) => [
+    { href: "/student", label: en ? "Dashboard" : "لوحة الطالب", icon: "⌂" },
+    { href: "/student/courses", label: en ? "My courses" : "كورساتي", icon: "▤" },
+    { href: "/student/assessments", label: en ? "Assessments & results" : "الاختبارات والنتائج", icon: "✓" },
+    { href: "/student/homework", label: en ? "Homework" : "الواجبات", icon: "✎" },
+    { href: "/student/subscriptions", label: en ? "Subscriptions & payments" : "الاشتراكات والمدفوعات", icon: "◈" },
+    { href: "/student/achievements", label: en ? "Achievements" : "إنجازاتي", icon: "✦" },
+    { href: "/student/notifications", label: en ? "Notifications" : "الإشعارات", icon: "♧" },
+    { href: "/student/support", label: en ? "Support" : "الدعم الفني", icon: "?" },
+    { href: "/student/account", label: en ? "Profile" : "الملف الشخصي", icon: "◎" },
+    { href: "/student/security", label: en ? "Security & sessions" : "الأمان والجلسات", icon: "⌑" },
+  ];
   const [user, setUser] = useState<CurrentUser | null>(null);
   const [checked, setChecked] = useState(false);
   const [open, setOpen] = useState(false);
