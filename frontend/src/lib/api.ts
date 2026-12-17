@@ -532,7 +532,7 @@ export function getStudentAchievements(){return apiRequest<StudentAchievementOve
 export function getStudentAchievementConsent(){return apiRequest<StudentAchievementConsent>("/api/v1/student/achievements/consent");}
 export function grantStudentAchievementConsent(policyVersion:string,displayNameAllowed:boolean){return apiRequest<{granted:boolean;publicPublishingEnabled:boolean}>("/api/v1/student/achievements/consent",{method:"POST",body:JSON.stringify({policyVersion,displayNameAllowed})});}
 export function withdrawStudentAchievementConsent(){return apiRequest<{withdrawn:boolean;affectedRecords:number;publicVisibilityRemoved:boolean}>("/api/v1/student/achievements/consent",{method:"DELETE"});}
-export type AdminAchievementReport={studentCount:number;badgeCatalog:Array<{code:string;nameAr:string;category:string;threshold:number;awardedCount:number}>};
+export type AdminAchievementReport={studentCount:number;badgeCatalog:Array<{code:string;nameAr:string;nameEn:string;category:string;threshold:number;awardedCount:number}>};
 export function getAdminAchievementReport(){return apiRequest<AdminAchievementReport>("/api/v1/admin/achievements/report");}
 export type AdminLeaderboard={category:string;periodStart:string;periodEnd:string;rows:Array<{rank:number;metricValue:number;studentName:string}>};
 export function getAdminAchievementLeaderboard(category:string,period="week"){return apiRequest<AdminLeaderboard>(`/api/v1/admin/achievements/leaderboards?category=${encodeURIComponent(category)}&period=${period}`);}
