@@ -1129,3 +1129,8 @@ html[dir="ltr"] .student-area-top,html[dir="ltr"] .student-section-heading,html[
  .platform-global-header{gap:8px}
 }
 @media(prefers-reduced-motion:reduce){.platform-mobile-drawer{animation:none}.platform-side-links a{transition:none}}
+
+.platform-public-desktop-nav{display:flex;min-width:0;align-items:center;justify-content:center;gap:clamp(10px,1.5vw,22px);margin-inline:auto}
+.platform-public-desktop-nav a{position:relative;display:inline-flex;min-height:42px;align-items:center;color:#536a7b;font-size:12px;font-weight:700;white-space:nowrap;transition:color .18s ease}
+.platform-public-desktop-nav a:hover,.platform-public-desktop-nav a:focus-visible{color:var(--brand-sky)}
+@media(max-width:1023px){.platform-public-desktop-nav{display:none}}
