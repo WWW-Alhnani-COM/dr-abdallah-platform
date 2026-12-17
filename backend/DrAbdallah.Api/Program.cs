@@ -1,13 +1,17 @@
 using System.Threading.RateLimiting;
 using DrAbdallah.Api.Auth;
+using DrAbdallah.Api.Achievements;
 using DrAbdallah.Api.Academic;
 using DrAbdallah.Api.Media;
 using DrAbdallah.Api.Commerce;
 using DrAbdallah.Api.Assessments;
+using DrAbdallah.Api.Notifications;
+using DrAbdallah.Api.Support;
+using DrAbdallah.Api.Administration;
+using DrAbdallah.Api.Accounts;
 using DrAbdallah.Infrastructure;
 using DrAbdallah.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Identity;
-using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.EntityFrameworkCore;
 using System.Security.Claims;
 using Microsoft.AspNetCore.RateLimiting;
@@ -18,23 +22,10 @@ builder.Services.AddProblemDetails();
 builder.Services.AddHealthChecks();
 builder.Services.AddOpenApi();
 builder.Services.AddInfrastructure(builder.Configuration);
+builder.Services.AddScoped<AchievementService>();
 
 builder.Services.AddAuthentication(IdentityConstants.ApplicationScheme)
     .AddIdentityCookies();
-// The external identity cookie must survive Google's cross-site HTTPS callback.
-builder.Services.Configure<CookieAuthenticationOptions>(IdentityConstants.ExternalScheme, options =>
-{
-    options.Cookie.Name = "DrAbdallah.External";
-    options.Cookie.HttpOnly = true;
-    options.Cookie.IsEssential = true;
-    options.Cookie.SameSite = builder.Environment.IsDevelopment()
-        ? SameSiteMode.Lax
-        : SameSiteMode.None;
-    options.Cookie.SecurePolicy = builder.Environment.IsDevelopment()
-        ? CookieSecurePolicy.SameAsRequest
-        : CookieSecurePolicy.Always;
-    options.ExpireTimeSpan = TimeSpan.FromMinutes(10);
-});
 builder.Services.ConfigureApplicationCookie(options =>
 {
     options.Cookie.Name = "DrAbdallah.Auth";
@@ -48,6 +39,9 @@ builder.Services.ConfigureApplicationCookie(options =>
     options.SlidingExpiration = true;
     // Persistent student sessions: 30 days, renewed on activity while the cookie remains valid.
     options.ExpireTimeSpan = TimeSpan.FromDays(30);
+    options.Events.OnSigningIn = AccountEndpoints.OnSigningInAsync;
+    options.Events.OnValidatePrincipal = AccountEndpoints.OnValidatePrincipalAsync;
+    options.Events.OnSigningOut = AccountEndpoints.OnSigningOutAsync;
     options.Events.OnRedirectToLogin = context =>
     {
         context.Response.StatusCode = StatusCodes.Status401Unauthorized;
@@ -69,15 +63,6 @@ if (!string.IsNullOrWhiteSpace(googleClientId) && !string.IsNullOrWhiteSpace(goo
             options.ClientId = googleClientId;
             options.ClientSecret = googleClientSecret;
             options.SignInScheme = IdentityConstants.ExternalScheme;
-
-            options.CorrelationCookie.HttpOnly = true;
-            options.CorrelationCookie.IsEssential = true;
-            options.CorrelationCookie.SameSite = builder.Environment.IsDevelopment()
-                ? SameSiteMode.Lax
-                : SameSiteMode.None;
-            options.CorrelationCookie.SecurePolicy = builder.Environment.IsDevelopment()
-                ? CookieSecurePolicy.SameAsRequest
-                : CookieSecurePolicy.Always;
             options.Events.OnCreatingTicket = context =>
             {
                 if (context.User.TryGetProperty("verified_email", out var verifiedEmail) &&
@@ -168,6 +153,11 @@ app.MapResourceEndpoints();
 app.MapCommerceEndpoints();
 app.MapQuizEndpoints();
 app.MapHomeworkEndpoints();
+app.MapNotificationEndpoints();
+app.MapSupportEndpoints();
+app.MapAchievementEndpoints();
+app.MapDoctorAdministrationEndpoints();
+app.MapAccountEndpoints();
 
 app.Run();
 

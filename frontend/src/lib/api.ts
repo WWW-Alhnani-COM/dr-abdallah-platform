@@ -1,4 +1,4 @@
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL?.trim() || (process.env.NODE_ENV === "production" ? "https://dr-abdallah-api.onrender.com" : "http://localhost:5000");
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:5000";
 
 export type ApiError = { message: string; status: number };
 export type CurrentUser = {
@@ -7,6 +7,7 @@ export type CurrentUser = {
   emailConfirmed: boolean;
   fullName: string | null;
   gradeId: string | null;
+  language?: "ar" | "en";
 };
 
 export async function apiRequest<T>(
@@ -33,7 +34,7 @@ export async function apiRequest<T>(
       ...init,
       headers: {
         Accept: "application/json",
-        ...(init.body ? { "Content-Type": "application/json" } : {}),
+        ...(init.body && !(init.body instanceof FormData) ? { "Content-Type": "application/json" } : {}),
         ...(csrfToken ? { "X-CSRF-TOKEN": csrfToken } : {}),
         ...init.headers,
       },
@@ -487,3 +488,113 @@ export function setAdminPlanPricing(planId: string, data: { isActive: boolean; p
     `/api/v1/admin/plans/${planId}/pricing`, { method: "PUT", body: JSON.stringify(data) },
   );
 }
+
+export type StudentNotification = {
+  id: string; type: string; titleAr: string; titleEn: string; bodyAr: string; bodyEn: string;
+  targetUrl: string | null; createdAt: string; readAt: string | null;
+};
+export type NotificationPage = {
+  items: StudentNotification[]; totalCount: number; page: number; pageSize: number; totalPages: number; unreadCount: number;
+};
+export function getStudentNotifications(page = 1, status = "all") {
+  return apiRequest<NotificationPage>(`/api/v1/student/notifications?page=${page}&pageSize=20&status=${status === "all" ? "" : status}`);
+}
+export function markStudentNotificationRead(id: string) {
+  return apiRequest<{ id: string; readAt: string }>(`/api/v1/student/notifications/${id}/read`, { method: "POST" });
+}
+export function markAllStudentNotificationsRead() {
+  return apiRequest<void>("/api/v1/student/notifications/read-all", { method: "POST" });
+}
+export function savePushSubscription(subscription: PushSubscriptionJSON) {
+  return apiRequest<{ enabled: boolean }>("/api/v1/student/notifications/push-subscriptions", {
+    method: "POST", body: JSON.stringify({ endpoint: subscription.endpoint, keys: subscription.keys, userAgent: navigator.userAgent }),
+  });
+}
+export function revokePushSubscription(endpoint: string) {
+  return apiRequest<void>("/api/v1/student/notifications/push-subscriptions", {
+    method: "DELETE", body: JSON.stringify({ endpoint }),
+  });
+}
+export function sendAdminNotificationBroadcast(data: {
+  titleAr: string; titleEn: string; bodyAr: string; bodyEn: string; gradeId: string | null; targetUrl: string | null;
+}) {
+  return apiRequest<{ batchId: string; recipientCount: number }>("/api/v1/admin/notifications/broadcast", {
+    method: "POST", body: JSON.stringify(data),
+  });
+}
+export function getAdminNotificationTargets() {
+  return apiRequest<{ totalStudents: number; grades: Array<{ id: string; nameAr: string; studentCount: number }> }>("/api/v1/admin/notifications/broadcast-targets");
+}
+
+export type StudentAchievementBadge = { code:string; nameAr:string; nameEn:string; descriptionAr:string; descriptionEn:string; category:string; threshold:number; earned:boolean; awardedAt:string|null };
+export type StudentAchievementOverview = { earnedCount:number; totalBadges:number; stats:{completedLessons:number;completedCourses:number;reviewedHomework:number}; badges:StudentAchievementBadge[]; publicProfile:{publishingEnabled:boolean;consentVersionConfigured:boolean;hasActiveConsent:boolean;status:string} };
+export type StudentAchievementConsent = { currentPolicyVersion:string|null; records:Array<{id:string;policyVersion:string;displayNameAllowed:boolean;avatarAllowed:boolean;guardianApprovalVerified:boolean;grantedAt:string;withdrawnAt:string|null;withdrawalReason:string|null}> };
+export function getStudentAchievements(){return apiRequest<StudentAchievementOverview>("/api/v1/student/achievements");}
+export function getStudentAchievementConsent(){return apiRequest<StudentAchievementConsent>("/api/v1/student/achievements/consent");}
+export function grantStudentAchievementConsent(policyVersion:string,displayNameAllowed:boolean){return apiRequest<{granted:boolean;publicPublishingEnabled:boolean}>("/api/v1/student/achievements/consent",{method:"POST",body:JSON.stringify({policyVersion,displayNameAllowed})});}
+export function withdrawStudentAchievementConsent(){return apiRequest<{withdrawn:boolean;affectedRecords:number;publicVisibilityRemoved:boolean}>("/api/v1/student/achievements/consent",{method:"DELETE"});}
+export type AdminAchievementReport={studentCount:number;badgeCatalog:Array<{code:string;nameAr:string;nameEn:string;category:string;threshold:number;awardedCount:number}>};
+export function getAdminAchievementReport(){return apiRequest<AdminAchievementReport>("/api/v1/admin/achievements/report");}
+export type AdminLeaderboard={category:string;periodStart:string;periodEnd:string;rows:Array<{rank:number;metricValue:number;studentName:string}>};
+export function getAdminAchievementLeaderboard(category:string,period="week"){return apiRequest<AdminLeaderboard>(`/api/v1/admin/achievements/leaderboards?category=${encodeURIComponent(category)}&period=${period}`);}
+
+export type SupportTicketStatus = "new" | "under_review" | "awaiting_student" | "replied" | "closed";
+export type SupportAttachment = { id: string; fileName: string; contentType: string; length: number; downloadUrl: string };
+export type SupportMessage = { id: string; body: string; senderRole: string; createdAt: string; attachments: SupportAttachment[] };
+export type SupportTicket = {
+  id: string; referenceNumber: string; subject: string; category: string; status: SupportTicketStatus;
+  createdAt: string; updatedAt: string; studentName?: string | null; messages?: SupportMessage[];
+};
+export type SupportTicketPage = {
+  items: SupportTicket[]; totalCount: number; page: number; pageSize: number; totalPages: number;
+};
+function supportForm(body: string, file?: File | null) {
+  const form = new FormData();
+  form.append("Body", body);
+  if (file) form.append("File", file);
+  return form;
+}
+export function getMySupportTickets(page = 1, status = "") {
+  return apiRequest<SupportTicketPage>(`/api/v1/student/support/tickets?page=${page}&pageSize=15&status=${encodeURIComponent(status)}`);
+}
+export function getMySupportTicket(id: string) {
+  return apiRequest<SupportTicket>(`/api/v1/student/support/tickets/${id}`);
+}
+export function createSupportTicket(data: { subject: string; category: string; body: string; file?: File | null }) {
+  const form = new FormData();
+  form.append("Subject", data.subject);
+  form.append("Category", data.category);
+  form.append("Body", data.body);
+  if (data.file) form.append("File", data.file);
+  return apiRequest<SupportTicket>("/api/v1/student/support/tickets", { method: "POST", body: form });
+}
+export function replySupportTicket(id: string, body: string, file?: File | null) {
+  return apiRequest<SupportMessage>(`/api/v1/student/support/tickets/${id}/messages`, { method: "POST", body: supportForm(body, file) });
+}
+export function getAdminSupportTickets(page = 1, status = "") {
+  return apiRequest<SupportTicketPage>(`/api/v1/admin/support/tickets?page=${page}&pageSize=20&status=${encodeURIComponent(status)}`);
+}
+export function getAdminSupportTicket(id: string) {
+  return apiRequest<SupportTicket>(`/api/v1/admin/support/tickets/${id}`);
+}
+export function replyAdminSupportTicket(id: string, body: string, file?: File | null) {
+  return apiRequest<SupportMessage>(`/api/v1/admin/support/tickets/${id}/messages`, { method: "POST", body: supportForm(body, file) });
+}
+export function updateAdminSupportTicketStatus(id: string, status: SupportTicketStatus) {
+  return apiRequest<SupportTicket>(`/api/v1/admin/support/tickets/${id}/status`, { method: "PATCH", body: JSON.stringify({ status }) });
+}
+export function getSupportAttachmentUrl(id: string) {
+  return getApiAssetUrl(`/api/v1/support/attachments/${id}`);
+}
+
+export type AccountProfile = {fullName:string;phone:string|null;birthDate:string|null;governorate:string|null;gradeId:string|null;language:"ar"|"en";email:string;emailConfirmed:boolean;hasAvatar:boolean};
+export type AccountSession = {id:string;deviceLabel:string;createdAt:string;lastActivityAt:string;expiresAt:string;isCurrent:boolean};
+export function getAccountProfile(){return apiRequest<AccountProfile>("/api/v1/account/profile");}
+export function updateAccountProfile(data:{fullName:string;phone:string|null;birthDate:string|null;governorate:string|null}){return apiRequest("/api/v1/account/profile",{method:"PUT",body:JSON.stringify(data)});}
+export async function uploadAccountAvatar(file:File){const form=new FormData();form.append("file",file);return apiRequest<{message:string;url:string}>("/api/v1/account/avatar",{method:"PUT",body:form});}
+export function deleteAccountAvatar(){return apiRequest<{message:string}>("/api/v1/account/avatar",{method:"DELETE"});}
+export function requestAccountEmailChange(newEmail:string){return apiRequest<{message:string;expiresInMinutes:number}>("/api/v1/account/email-change",{method:"POST",body:JSON.stringify({newEmail})});}
+export function verifyAccountEmailChange(token:string){return apiRequest<{message:string;email:string;emailConfirmed:boolean}>("/api/v1/account/email-change/verify",{method:"POST",body:JSON.stringify({token})});}
+export function getAccountSessions(){return apiRequest<AccountSession[]>("/api/v1/account/sessions");}
+export function revokeAccountSession(id:string){return apiRequest<{message:string;currentSessionRevoked?:boolean}>("/api/v1/account/sessions/"+encodeURIComponent(id),{method:"DELETE"});}
+export function revokeOtherAccountSessions(){return apiRequest<{revokedCount:number;message:string}>("/api/v1/account/sessions/others",{method:"DELETE"});}
