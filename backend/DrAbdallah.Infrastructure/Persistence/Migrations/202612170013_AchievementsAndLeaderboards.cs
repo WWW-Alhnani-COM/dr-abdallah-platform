@@ -36,7 +36,6 @@ public sealed class AchievementsAndLeaderboards : Migration
                 ('a0000000-0000-4000-8000-000000000006', 'homework_5', 'منجز الواجبات', 'Homework Finisher', 'أكملت خمسة واجبات تمت مراجعتها.', 'Completed five reviewed homework assignments.', 'homework_completion', 'reviewed_homework', 5, true),
                 ('a0000000-0000-4000-8000-000000000007', 'consistent_3', 'ثلاثة أيام من الالتزام', 'Three-Day Streak', 'نشاط تعليمي في ثلاثة أيام متتالية.', 'Learning activity on three consecutive days.', 'consistency', 'streak_days', 3, true),
                 ('a0000000-0000-4000-8000-000000000008', 'consistent_7', 'أسبوع من الالتزام', 'Seven-Day Streak', 'نشاط تعليمي في سبعة أيام متتالية.', 'Learning activity on seven consecutive days.', 'consistency', 'streak_days', 7, true)
-            ON CONFLICT (code) DO NOTHING;
             """);
 
         migrationBuilder.CreateTable("student_badge_awards",
