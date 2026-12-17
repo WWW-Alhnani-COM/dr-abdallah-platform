@@ -525,18 +525,6 @@ export function getAdminNotificationTargets() {
   return apiRequest<{ totalStudents: number; grades: Array<{ id: string; nameAr: string; studentCount: number }> }>("/api/v1/admin/notifications/broadcast-targets");
 }
 
-export type StudentAchievementBadge = { code:string; nameAr:string; nameEn:string; descriptionAr:string; descriptionEn:string; category:string; threshold:number; earned:boolean; awardedAt:string|null };
-export type StudentAchievementOverview = { earnedCount:number; totalBadges:number; stats:{completedLessons:number;completedCourses:number;reviewedHomework:number}; badges:StudentAchievementBadge[]; publicProfile:{publishingEnabled:boolean;consentVersionConfigured:boolean;hasActiveConsent:boolean;status:string} };
-export type StudentAchievementConsent = { currentPolicyVersion:string|null; records:Array<{id:string;policyVersion:string;displayNameAllowed:boolean;avatarAllowed:boolean;guardianApprovalVerified:boolean;grantedAt:string;withdrawnAt:string|null;withdrawalReason:string|null}> };
-export function getStudentAchievements(){return apiRequest<StudentAchievementOverview>("/api/v1/student/achievements");}
-export function getStudentAchievementConsent(){return apiRequest<StudentAchievementConsent>("/api/v1/student/achievements/consent");}
-export function grantStudentAchievementConsent(policyVersion:string,displayNameAllowed:boolean){return apiRequest<{granted:boolean;publicPublishingEnabled:boolean}>("/api/v1/student/achievements/consent",{method:"POST",body:JSON.stringify({policyVersion,displayNameAllowed})});}
-export function withdrawStudentAchievementConsent(){return apiRequest<{withdrawn:boolean;affectedRecords:number;publicVisibilityRemoved:boolean}>("/api/v1/student/achievements/consent",{method:"DELETE"});}
-export type AdminAchievementReport={studentCount:number;badgeCatalog:Array<{code:string;nameAr:string;nameEn:string;category:string;threshold:number;awardedCount:number}>};
-export function getAdminAchievementReport(){return apiRequest<AdminAchievementReport>("/api/v1/admin/achievements/report");}
-export type AdminLeaderboard={category:string;periodStart:string;periodEnd:string;rows:Array<{rank:number;metricValue:number;studentName:string}>};
-export function getAdminAchievementLeaderboard(category:string,period="week"){return apiRequest<AdminLeaderboard>(`/api/v1/admin/achievements/leaderboards?category=${encodeURIComponent(category)}&period=${period}`);}
-
 export type SupportTicketStatus = "new" | "under_review" | "awaiting_student" | "replied" | "closed";
 export type SupportAttachment = { id: string; fileName: string; contentType: string; length: number; downloadUrl: string };
 export type SupportMessage = { id: string; body: string; senderRole: string; createdAt: string; attachments: SupportAttachment[] };
@@ -585,3 +573,15 @@ export function updateAdminSupportTicketStatus(id: string, status: SupportTicket
 export function getSupportAttachmentUrl(id: string) {
   return getApiAssetUrl(`/api/v1/support/attachments/${id}`);
 }
+
+export type StudentAchievementBadge = { code:string; nameAr:string; nameEn:string; descriptionAr:string; descriptionEn:string; category:string; threshold:number; earned:boolean; awardedAt:string|null };
+export type StudentAchievementOverview = { earnedCount:number; totalBadges:number; stats:{completedLessons:number;completedCourses:number;reviewedHomework:number}; badges:StudentAchievementBadge[]; publicProfile:{publishingEnabled:boolean;consentVersionConfigured:boolean;hasActiveConsent:boolean;status:string} };
+export type StudentAchievementConsent = { currentPolicyVersion:string|null; records:Array<{id:string;policyVersion:string;displayNameAllowed:boolean;avatarAllowed:boolean;guardianApprovalVerified:boolean;grantedAt:string;withdrawnAt:string|null;withdrawalReason:string|null}> };
+export function getStudentAchievements(){return apiRequest<StudentAchievementOverview>("/api/v1/student/achievements");}
+export function getStudentAchievementConsent(){return apiRequest<StudentAchievementConsent>("/api/v1/student/achievements/consent");}
+export function grantStudentAchievementConsent(policyVersion:string,displayNameAllowed:boolean){return apiRequest<{granted:boolean;publicPublishingEnabled:boolean}>("/api/v1/student/achievements/consent",{method:"POST",body:JSON.stringify({policyVersion,displayNameAllowed})});}
+export function withdrawStudentAchievementConsent(){return apiRequest<{withdrawn:boolean;affectedRecords:number;publicVisibilityRemoved:boolean}>("/api/v1/student/achievements/consent",{method:"DELETE"});}
+export type AdminAchievementReport={studentCount:number;badgeCatalog:Array<{code:string;nameAr:string;nameEn:string;category:string;threshold:number;awardedCount:number}>};
+export function getAdminAchievementReport(){return apiRequest<AdminAchievementReport>("/api/v1/admin/achievements/report");}
+export type AdminLeaderboard={category:string;periodStart:string;periodEnd:string;rows:Array<{rank:number;metricValue:number;studentName:string}>};
+export function getAdminAchievementLeaderboard(category:string,period="week"){return apiRequest<AdminLeaderboard>(`/api/v1/admin/achievements/leaderboards?category=${encodeURIComponent(category)}&period=${period}`);}
