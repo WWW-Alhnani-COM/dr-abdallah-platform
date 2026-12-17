@@ -100,7 +100,36 @@ public static class AuthEndpoints
 
         var existingUser = await userManager.FindByEmailAsync(email);
         if (existingUser is not null)
-            return Results.Redirect($"{frontendBaseUrl}/auth/login?google=account-exists");
+        {
+            var linked = await userManager.AddLoginAsync(existingUser, info);
+            if (!linked.Succeeded)
+            {
+                // A concurrent callback may already have created this exact link.
+                var linkedUser = await userManager.FindByLoginAsync(info.LoginProvider, info.ProviderKey);
+                if (linkedUser?.Id != existingUser.Id)
+                {
+                    await httpContext.SignOutAsync(IdentityConstants.ExternalScheme);
+                    return Results.Redirect($"{frontendBaseUrl}/auth/login?google=link-failed");
+                }
+            }
+
+            // Google has asserted that this email is verified, so it can satisfy
+            // the platform's email-confirmation requirement for this existing account.
+            if (!existingUser.EmailConfirmed)
+            {
+                existingUser.EmailConfirmed = true;
+                var updated = await userManager.UpdateAsync(existingUser);
+                if (!updated.Succeeded)
+                {
+                    await httpContext.SignOutAsync(IdentityConstants.ExternalScheme);
+                    return Results.Redirect($"{frontendBaseUrl}/auth/login?google=failed");
+                }
+            }
+
+            await signInManager.SignInAsync(existingUser, isPersistent: true);
+            await httpContext.SignOutAsync(IdentityConstants.ExternalScheme);
+            return Results.Redirect($"{frontendBaseUrl}/");
+        }
 
         return Results.Redirect($"{frontendBaseUrl}/auth/complete-google-registration");
     }
@@ -176,13 +205,14 @@ public static class AuthEndpoints
         UserManager<ApplicationUser> userManager,
         RoleManager<IdentityRole<Guid>> roleManager,
         AppDbContext db,
+        IAppEmailSender emailSender,
+        IConfiguration configuration,
         CancellationToken cancellationToken)
     {
-        var fullName = request.FullName?.Trim();
-        var email = request.Email?.Trim();
-        if (string.IsNullOrWhiteSpace(fullName) || fullName.Length < 3 || fullName.Length > 180 ||
-            string.IsNullOrWhiteSpace(email) || !new EmailAddressAttribute().IsValid(email) ||
-            string.IsNullOrWhiteSpace(request.Password) || string.IsNullOrWhiteSpace(request.GradeCode))
+        if (string.IsNullOrWhiteSpace(request.FullName) || request.FullName.Trim().Length < 3 ||
+            request.FullName.Length > 180 ||
+            !new EmailAddressAttribute().IsValid(request.Email) ||
+            string.IsNullOrWhiteSpace(request.GradeCode))
         {
             return Results.ValidationProblem(new Dictionary<string, string[]>
             {
@@ -200,90 +230,70 @@ public static class AuthEndpoints
             });
         }
 
-        // Allow an earlier pending Student signup to become active with the same credentials.
-        var existingUser = await userManager.FindByEmailAsync(email);
-        if (existingUser is not null &&
-            (existingUser.EmailConfirmed ||
-             !await userManager.IsInRoleAsync(existingUser, "Student") ||
-             !await userManager.CheckPasswordAsync(existingUser, request.Password)))
+        var user = new ApplicationUser
         {
-            return Results.Conflict(new
-            {
-                message = "يوجد حساب بهذا البريد أو لا يمكن إكمال التسجيل. سجّل الدخول أو استخدم استعادة كلمة المرور."
-            });
+            Id = Guid.NewGuid(),
+            UserName = request.Email.Trim(),
+            Email = request.Email.Trim(),
+            EmailConfirmed = false
+        };
+
+        var created = await userManager.CreateAsync(user, request.Password);
+        if (!created.Succeeded)
+        {
+            return Results.ValidationProblem(created.Errors
+                .GroupBy(error => error.Code)
+                .ToDictionary(grouping => grouping.Key, grouping => grouping.Select(error => error.Description).ToArray()));
         }
 
-        ApplicationUser user;
-        await using (var transaction = await db.Database.BeginTransactionAsync(cancellationToken))
+        var studentRole = await roleManager.FindByNameAsync("Student");
+        if (studentRole is null || !(await userManager.AddToRoleAsync(user, "Student")).Succeeded)
         {
-            if (existingUser is not null)
-            {
-                user = existingUser;
-                if (!user.EmailConfirmed)
-                {
-                    user.EmailConfirmed = true;
-                    var activated = await userManager.UpdateAsync(user);
-                    if (!activated.Succeeded)
-                    {
-                        return Results.ValidationProblem(activated.Errors
-                            .GroupBy(error => error.Code)
-                            .ToDictionary(
-                                grouping => grouping.Key,
-                                grouping => grouping.Select(error => error.Description).ToArray()));
-                    }
-                }
-            }
-            else
-            {
-                user = new ApplicationUser
-                {
-                    Id = Guid.NewGuid(),
-                    UserName = email,
-                    Email = email,
-                    EmailConfirmed = true
-                };
-
-                var created = await userManager.CreateAsync(user, request.Password);
-                if (!created.Succeeded)
-                {
-                    return Results.ValidationProblem(created.Errors
-                        .GroupBy(error => error.Code)
-                        .ToDictionary(
-                            grouping => grouping.Key,
-                            grouping => grouping.Select(error => error.Description).ToArray()));
-                }
-
-                var roleResult = await userManager.AddToRoleAsync(user, "Student");
-                if (!roleResult.Succeeded)
-                {
-                    return Results.Problem(
-                        title: "تعذر إعداد حساب الطالب",
-                        detail: "دور الطالب غير مهيأ في قاعدة البيانات.",
-                        statusCode: StatusCodes.Status503ServiceUnavailable);
-                }
-            }
-
-            var profile = await db.StudentProfiles.SingleOrDefaultAsync(
-                item => item.UserId == user.Id, cancellationToken);
-            if (profile is null)
-            {
-                db.StudentProfiles.Add(new StudentProfile
-                {
-                    Id = Guid.NewGuid(),
-                    UserId = user.Id,
-                    FullName = fullName,
-                    GradeId = grade.Id
-                });
-                await db.SaveChangesAsync(cancellationToken);
-            }
-
-            await transaction.CommitAsync(cancellationToken);
+            await userManager.DeleteAsync(user);
+            return Results.Problem(title: "دور الطالب غير مهيأ في قاعدة البيانات.", statusCode: StatusCodes.Status503ServiceUnavailable);
         }
 
-        return Results.Ok(new
+        db.StudentProfiles.Add(new StudentProfile
         {
-            message = "تم إنشاء الحساب وتفعيله بنجاح. يمكنك تسجيل الدخول الآن."
+            Id = Guid.NewGuid(),
+            UserId = user.Id,
+            FullName = request.FullName.Trim(),
+            GradeId = grade.Id
         });
+        await db.SaveChangesAsync(cancellationToken);
+
+        var token = await userManager.GenerateEmailConfirmationTokenAsync(user);
+        var frontendBaseUrl = configuration["Frontend:BaseUrl"]?.TrimEnd('/');
+        if (string.IsNullOrWhiteSpace(frontendBaseUrl))
+        {
+            await userManager.DeleteAsync(user);
+            return Results.Problem(
+                title: "إعدادات البريد غير مكتملة",
+                detail: "لم يتم إعداد رابط واجهة المنصة لإرسال رسالة التحقق.",
+                statusCode: StatusCodes.Status503ServiceUnavailable);
+        }
+
+        var confirmationUrl = $"{frontendBaseUrl}/auth/confirm-email?userId={user.Id}&token={Uri.EscapeDataString(token)}";
+        var safeName = WebUtility.HtmlEncode(request.FullName.Trim());
+        var safeUrl = WebUtility.HtmlEncode(confirmationUrl);
+        try
+        {
+            await emailSender.SendAsync(
+                user.Email!,
+                "تأكيد البريد الإلكتروني - Dr Abdallah",
+                $"<p>مرحباً {safeName}،</p><p>لتفعيل حسابك، اضغط الرابط التالي:</p><p><a href=\"{safeUrl}\">تأكيد البريد الإلكتروني</a></p>",
+                cancellationToken);
+        }
+        catch
+        {
+            await userManager.DeleteAsync(user);
+            return Results.Problem(
+                title: "تعذر إرسال رسالة التحقق",
+                detail: "لم يتم إنشاء الحساب. حاول لاحقاً أو تواصل مع الدعم.",
+                statusCode: StatusCodes.Status503ServiceUnavailable);
+        }
+
+        return Results.Accepted(value: new { message = "تم إنشاء الحساب. تحقق من بريدك الإلكتروني لتفعيله." });
     }
 
     private static async Task<IResult> ConfirmEmailAsync(
@@ -302,36 +312,19 @@ public static class AuthEndpoints
 
     private static async Task<IResult> LoginAsync(
         LoginRequest request,
-        SignInManager<ApplicationUser> signInManager,
-        UserManager<ApplicationUser> userManager)
+        SignInManager<ApplicationUser> signInManager)
     {
-        if (string.IsNullOrWhiteSpace(request.Email) || string.IsNullOrWhiteSpace(request.Password))
-        {
-            return Results.ValidationProblem(new Dictionary<string, string[]>
-            {
-                ["credentials"] = ["أدخل البريد الإلكتروني وكلمة المرور."]
-            });
-        }
-
         var result = await signInManager.PasswordSignInAsync(
             request.Email.Trim(), request.Password, request.RememberMe, lockoutOnFailure: true);
 
         if (result.Succeeded)
-        {
-            var user = await userManager.FindByEmailAsync(request.Email.Trim());
-            if (user is not null && !user.EmailConfirmed)
-            {
-                user.EmailConfirmed = true;
-                await userManager.UpdateAsync(user);
-            }
-
             return Results.Ok(new { message = "تم تسجيل الدخول بنجاح." });
-        }
         if (result.IsLockedOut)
             return Results.Problem(title: "تم إيقاف المحاولات مؤقتاً", statusCode: StatusCodes.Status423Locked);
-        return Results.Problem(
-            title: "البريد الإلكتروني أو كلمة المرور غير صحيحة.",
-            statusCode: StatusCodes.Status401Unauthorized);
+        if (result.IsNotAllowed)
+            return Results.Problem(title: "يجب تأكيد البريد الإلكتروني قبل تسجيل الدخول.", statusCode: StatusCodes.Status403Forbidden);
+
+        return Results.Unauthorized();
     }
 
     private static async Task<IResult> LogoutAsync(SignInManager<ApplicationUser> signInManager)
@@ -375,7 +368,7 @@ public static class AuthEndpoints
         });
 
         var user = await userManager.FindByEmailAsync(request.Email.Trim());
-        if (user is null)
+        if (user is null || !user.EmailConfirmed)
             return genericResponse;
 
         var token = await userManager.GeneratePasswordResetTokenAsync(user);
