@@ -1,4 +1,5 @@
 using DrAbdallah.Domain.Academic;
+using DrAbdallah.Domain.Achievements;
 using DrAbdallah.Domain.Auditing;
 using DrAbdallah.Domain.Students;
 using DrAbdallah.Domain.Media;
@@ -50,6 +51,10 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<SupportTicket> SupportTickets => Set<SupportTicket>();
     public DbSet<SupportMessage> SupportMessages => Set<SupportMessage>();
     public DbSet<SupportAttachment> SupportAttachments => Set<SupportAttachment>();
+    public DbSet<BadgeDefinition> BadgeDefinitions => Set<BadgeDefinition>();
+    public DbSet<StudentBadgeAward> StudentBadgeAwards => Set<StudentBadgeAward>();
+    public DbSet<PublicProfileConsent> PublicProfileConsents => Set<PublicProfileConsent>();
+    public DbSet<LeaderboardSnapshot> LeaderboardSnapshots => Set<LeaderboardSnapshot>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -668,6 +673,50 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
             entity.HasOne<SupportTicket>().WithMany().HasForeignKey(x => x.TicketId).OnDelete(DeleteBehavior.Cascade);
             entity.HasOne<SupportMessage>().WithMany().HasForeignKey(x => x.MessageId).OnDelete(DeleteBehavior.Cascade);
             entity.HasOne<ApplicationUser>().WithMany().HasForeignKey(x => x.UploadedBy).OnDelete(DeleteBehavior.Restrict);
+        });
+
+        builder.Entity<BadgeDefinition>(entity =>
+        {
+            entity.ToTable("badge_definitions"); entity.HasKey(x => x.Id);
+            entity.Property(x => x.Id).HasColumnName("id"); entity.Property(x => x.Code).HasColumnName("code").HasMaxLength(80).IsRequired();
+            entity.Property(x => x.NameAr).HasColumnName("name_ar").HasMaxLength(120).IsRequired(); entity.Property(x => x.NameEn).HasColumnName("name_en").HasMaxLength(120).IsRequired();
+            entity.Property(x => x.DescriptionAr).HasColumnName("description_ar").HasMaxLength(500).IsRequired(); entity.Property(x => x.DescriptionEn).HasColumnName("description_en").HasMaxLength(500).IsRequired();
+            entity.Property(x => x.Category).HasColumnName("category").HasMaxLength(50).IsRequired(); entity.Property(x => x.RuleType).HasColumnName("rule_type").HasMaxLength(50).IsRequired();
+            entity.Property(x => x.Threshold).HasColumnName("threshold"); entity.Property(x => x.IsActive).HasColumnName("is_active");
+            entity.HasIndex(x => x.Code).IsUnique();
+        });
+        builder.Entity<StudentBadgeAward>(entity =>
+        {
+            entity.ToTable("student_badge_awards"); entity.HasKey(x => x.Id);
+            entity.Property(x => x.Id).HasColumnName("id"); entity.Property(x => x.StudentId).HasColumnName("student_id");
+            entity.Property(x => x.BadgeCode).HasColumnName("badge_code").HasMaxLength(80).IsRequired();
+            entity.Property(x => x.AwardedAt).HasColumnName("awarded_at"); entity.Property(x => x.EvidenceJson).HasColumnName("evidence_json").HasColumnType("jsonb").IsRequired();
+            entity.HasIndex(x => new { x.StudentId, x.BadgeCode }).IsUnique();
+            entity.HasOne<ApplicationUser>().WithMany().HasForeignKey(x => x.StudentId).OnDelete(DeleteBehavior.Cascade);
+            entity.HasOne<BadgeDefinition>().WithMany().HasForeignKey(x => x.BadgeCode).HasPrincipalKey(x => x.Code).OnDelete(DeleteBehavior.Restrict);
+        });
+        builder.Entity<PublicProfileConsent>(entity =>
+        {
+            entity.ToTable("public_profile_consents"); entity.HasKey(x => x.Id);
+            entity.Property(x => x.Id).HasColumnName("id"); entity.Property(x => x.StudentId).HasColumnName("student_id");
+            entity.Property(x => x.PolicyVersion).HasColumnName("policy_version").HasMaxLength(80).IsRequired();
+            entity.Property(x => x.DisplayNameAllowed).HasColumnName("display_name_allowed"); entity.Property(x => x.AvatarAllowed).HasColumnName("avatar_allowed");
+            entity.Property(x => x.GuardianApprovalVerified).HasColumnName("guardian_approval_verified");
+            entity.Property(x => x.GrantedAt).HasColumnName("granted_at"); entity.Property(x => x.WithdrawnAt).HasColumnName("withdrawn_at");
+            entity.Property(x => x.WithdrawalReason).HasColumnName("withdrawal_reason").HasMaxLength(120);
+            entity.HasIndex(x => new { x.StudentId, x.GrantedAt }); entity.HasIndex(x => new { x.StudentId, x.WithdrawnAt });
+            entity.HasOne<ApplicationUser>().WithMany().HasForeignKey(x => x.StudentId).OnDelete(DeleteBehavior.Cascade);
+        });
+        builder.Entity<LeaderboardSnapshot>(entity =>
+        {
+            entity.ToTable("leaderboard_snapshots"); entity.HasKey(x => x.Id);
+            entity.Property(x => x.Id).HasColumnName("id"); entity.Property(x => x.Category).HasColumnName("category").HasMaxLength(50).IsRequired();
+            entity.Property(x => x.PeriodStart).HasColumnName("period_start"); entity.Property(x => x.PeriodEnd).HasColumnName("period_end");
+            entity.Property(x => x.StudentId).HasColumnName("student_id"); entity.Property(x => x.MetricValue).HasColumnName("metric_value").HasPrecision(14, 2);
+            entity.Property(x => x.Rank).HasColumnName("rank"); entity.Property(x => x.GeneratedAt).HasColumnName("generated_at");
+            entity.HasIndex(x => new { x.Category, x.PeriodStart, x.PeriodEnd, x.StudentId }).IsUnique();
+            entity.HasIndex(x => new { x.Category, x.PeriodStart, x.PeriodEnd, x.Rank });
+            entity.HasOne<ApplicationUser>().WithMany().HasForeignKey(x => x.StudentId).OnDelete(DeleteBehavior.Cascade);
         });
 
         builder.Entity<Notification>(entity =>
