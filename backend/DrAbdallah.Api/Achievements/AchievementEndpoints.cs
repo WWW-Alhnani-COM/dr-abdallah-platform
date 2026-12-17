@@ -116,7 +116,7 @@ public static class AchievementEndpoints
     {
         var badges = await db.BadgeDefinitions.AsNoTracking().Select(x => new
         {
-            x.Code, x.NameAr, x.Category, x.Threshold,
+            x.Code, x.NameAr, x.NameEn, x.Category, x.Threshold,
             awardedCount = db.StudentBadgeAwards.Count(a => a.BadgeCode == x.Code)
         }).OrderByDescending(x => x.awardedCount).ToListAsync(ct);
         var students = await db.StudentBadgeAwards.Select(x => x.StudentId).Distinct().CountAsync(ct);
