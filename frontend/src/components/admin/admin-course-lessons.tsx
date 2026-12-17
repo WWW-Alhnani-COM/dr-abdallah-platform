@@ -5,6 +5,7 @@ import {
   AdminLesson, createAdminLesson, getAdminLessons, publishAdminLesson,
 } from "@/lib/api";
 import { VideoUploadPanel } from "@/components/admin/video-upload-panel";
+import { AdminLessonResources } from "@/components/admin/admin-lesson-resources";
 
 export function AdminCourseLessons({ courseId }: { courseId: string }) {
   const [lessons, setLessons] = useState<AdminLesson[]>([]);
@@ -71,6 +72,7 @@ export function AdminCourseLessons({ courseId }: { courseId: string }) {
             </div>
             {!lesson.isPublished ? <button type="button" className="doctor-video-secondary" onClick={() => void publish(lesson.id)}>نشر الدرس</button> : null}
             <VideoUploadPanel lessonId={lesson.id} activeVideoAssetId={lesson.activeVideoAssetId} videoStatus={lesson.videoStatus} videoVersion={lesson.videoVersion} />
+            <AdminLessonResources lessonId={lesson.id} />
           </article>
         ))}
       </div>

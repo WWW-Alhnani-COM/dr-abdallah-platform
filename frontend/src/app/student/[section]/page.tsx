@@ -5,7 +5,7 @@ import Link from "next/link";
 import { HlsVideoPlayer } from "@/components/student/hls-video-player";
 import { useParams, useRouter } from "next/navigation";
 import {
-  CurrentUser, StudentCourse, getCurrentUser, getStudentCourses, markLessonComplete,
+  CurrentUser, StudentCourse, getApiAssetUrl, getCurrentUser, getStudentCourses, markLessonComplete,
 } from "@/lib/api";
 
 const sections: Record<string, { title: string; description: string }> = {
@@ -107,6 +107,15 @@ export default function StudentSectionPage() {
                         <li key={lesson.id}>
                           <div><strong>{lesson.titleAr}</strong><span>{lesson.titleEn}</span>
                             {lesson.activeVideoAssetId ? <HlsVideoPlayer lessonId={lesson.id} title={lesson.titleAr} /> : null}
+                            {lesson.resources.length > 0 ? <div className="student-lesson-resources">
+                              <strong>الموارد التعليمية</strong>
+                              {lesson.resources.map((resource) => (
+                                <details key={resource.id}>
+                                  <summary>{resource.titleAr}</summary>
+                                  <iframe title={resource.titleAr} src={getApiAssetUrl(`/api/v1/student/resources/${resource.id}/content`)} loading="lazy" />
+                                </details>
+                              ))}
+                            </div> : null}
                           </div>
                           {lesson.isCompleted ? <span className="student-lesson-completed">مكتمل</span> : lesson.activeVideoAssetId ? <span className="student-lesson-completed">شاهد الدرس لاحتساب التقدم</span> : (
                             <button type="button" disabled={actionId === lesson.id} onClick={() => completeLesson(lesson.id)}>

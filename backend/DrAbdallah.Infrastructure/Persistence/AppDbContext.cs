@@ -23,6 +23,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<AuditEvent> AuditEvents => Set<AuditEvent>();
     public DbSet<VideoUploadSession> VideoUploadSessions => Set<VideoUploadSession>();
     public DbSet<MediaAsset> MediaAssets => Set<MediaAsset>();
+    public DbSet<LearningResource> LearningResources => Set<LearningResource>();
     public DbSet<MediaChunk> MediaChunks => Set<MediaChunk>();
     public DbSet<VideoProcessingJob> VideoProcessingJobs => Set<VideoProcessingJob>();
 
@@ -201,7 +202,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
         {
             entity.ToTable("media_assets", table =>
             {
-                table.HasCheckConstraint("ck_media_assets_kind", "kind IN ('source', 'rendition', 'segment')");
+                table.HasCheckConstraint("ck_media_assets_kind", "kind IN ('source', 'rendition', 'segment', 'resource')");
                 table.HasCheckConstraint("ck_media_assets_byte_length", "byte_length >= 0");
             });
             entity.HasKey(x => x.Id);
@@ -233,6 +234,27 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
             entity.HasIndex(x => new { x.ParentAssetId, x.SegmentIndex });
             entity.HasOne<CourseLesson>().WithMany().HasForeignKey(x => x.LessonId).OnDelete(DeleteBehavior.Cascade);
             entity.HasOne<MediaAsset>().WithMany().HasForeignKey(x => x.ParentAssetId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+
+        builder.Entity<LearningResource>(entity =>
+        {
+            entity.ToTable("learning_resources");
+            entity.HasKey(x => x.Id);
+            entity.Property(x => x.Id).HasColumnName("id");
+            entity.Property(x => x.LessonId).HasColumnName("lesson_id");
+            entity.Property(x => x.AssetId).HasColumnName("asset_id");
+            entity.Property(x => x.TitleAr).HasColumnName("title_ar").HasMaxLength(180).IsRequired();
+            entity.Property(x => x.TitleEn).HasColumnName("title_en").HasMaxLength(180).IsRequired();
+            entity.Property(x => x.DescriptionAr).HasColumnName("description_ar");
+            entity.Property(x => x.DescriptionEn).HasColumnName("description_en");
+            entity.Property(x => x.SortOrder).HasColumnName("sort_order");
+            entity.Property(x => x.IsPublished).HasColumnName("is_published");
+            entity.Property(x => x.CreatedAt).HasColumnName("created_at");
+            entity.Property(x => x.UpdatedAt).HasColumnName("updated_at");
+            entity.HasIndex(x => new { x.LessonId, x.SortOrder }).IsUnique();
+            entity.HasOne<CourseLesson>().WithMany().HasForeignKey(x => x.LessonId).OnDelete(DeleteBehavior.Cascade);
+            entity.HasOne<MediaAsset>().WithMany().HasForeignKey(x => x.AssetId).OnDelete(DeleteBehavior.SetNull);
         });
 
         builder.Entity<MediaChunk>(entity =>

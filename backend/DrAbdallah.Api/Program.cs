@@ -162,6 +162,7 @@ app.MapGet("/api/v1/meta", () => Results.Ok(new
 app.MapAuthEndpoints();
 app.MapAcademicEndpoints();
 app.MapVideoEndpoints();
+app.MapResourceEndpoints();
 
 app.Run();
 

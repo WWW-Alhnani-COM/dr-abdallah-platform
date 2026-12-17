@@ -103,3 +103,10 @@ This file records user-visible and operationally significant repository changes.
 - Production migration, capacity benchmark, large-file load test, real FFmpeg end-to-end test, and Render deployment remain pending.
 
 - Added server-calculated lesson watch progress using authenticated playback heartbeats, entitlement checks, bounded playback advancement, configurable completion threshold, and a migration for last progress timestamp. Manual completion is rejected for lessons with an active video.
+
+## 2026-12-16 — Private PDF lesson resources
+- Added lesson resource metadata and lifecycle (draft, publish, archive).
+- Added PDF upload with MIME and PDF signature validation, chunked PostgreSQL BYTEA storage, SHA-256 integrity metadata, and version retention when replacing content.
+- Added doctor resource management UI and student in-page PDF viewer.
+- Student resource listing and file delivery require an active entitlement to the parent course; no public file URL is exposed.
+- Current implementation uses PostgreSQL as an interim private storage adapter with a configurable 50 MiB per-file default. The production object-storage provider, malware scanning, capacity, backup/restore and streaming behavior still require validation/selection.

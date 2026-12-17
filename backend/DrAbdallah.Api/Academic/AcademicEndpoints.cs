@@ -105,7 +105,12 @@ public static class AcademicEndpoints
                         {
                             l.Id, l.TitleAr, l.TitleEn, l.DescriptionAr, l.DescriptionEn, l.SortOrder, l.ActiveVideoAssetId,
                             IsCompleted = db.StudentLessonProgress.Any(p => p.StudentId == studentId.Value &&
-                                p.LessonId == l.Id && p.IsCompleted)
+                                p.LessonId == l.Id && p.IsCompleted),
+                            Resources = db.LearningResources.AsNoTracking()
+                                .Where(r => r.LessonId == l.Id && r.IsPublished && r.AssetId != null)
+                                .OrderBy(r => r.SortOrder)
+                                .Select(r => new { r.Id, r.TitleAr, r.TitleEn, r.DescriptionAr, r.DescriptionEn })
+                                .ToList()
                         }).ToList()
                 }).ToListAsync();
             return Results.Ok(courses);
