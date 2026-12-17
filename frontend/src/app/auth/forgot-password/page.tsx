@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { AeBrandMark } from "@/components/brand/ae-brand-mark";
 import { FormEvent, useState } from "react";
 import { requestPasswordReset } from "@/lib/api";
 
@@ -31,7 +30,7 @@ export default function ForgotPasswordPage() {
   return (
     <main className="auth-page">
       <section className="auth-card" aria-labelledby="reset-title">
-        <Link href="/" className="brand-mark" aria-label="Dr Abdallah - الرئيسية"><AeBrandMark variant="default" className="auth-brand-mark" /></Link>
+        <Link href="/" className="brand-mark"><span className="brand-symbol">DA</span><span>Dr Abdallah</span></Link>
         <p className="eyebrow">استعادة الوصول</p>
         <h1 id="reset-title">نسيت كلمة المرور؟</h1>
         <p className="auth-description">أدخل بريدك الإلكتروني وسنرسل لك تعليمات إعادة تعيين كلمة المرور إذا كان الحساب مسجلاً.</p>

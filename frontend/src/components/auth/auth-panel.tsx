@@ -1,15 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { FormEvent, useState } from "react";
 import { beginGoogleSignIn, loginStudent, registerStudent } from "@/lib/api";
-import { AeBrandMark } from "@/components/brand/ae-brand-mark";
 
 type AuthMode = "login" | "register";
 
 export function AuthPanel({ mode }: { mode: AuthMode }) {
-  const router = useRouter();
   const isRegister = mode === "register";
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
@@ -28,12 +25,10 @@ export function AuthPanel({ mode }: { mode: AuthMode }) {
     try {
       if (isRegister) {
         const result = await registerStudent({ fullName, email, password, gradeId });
-        setMessage(result.message || "تم إنشاء الحساب وتفعيله بنجاح. يمكنك تسجيل الدخول الآن.");
+        setMessage(result.message || "تم إرسال طلب التسجيل. تحقق من بريدك الإلكتروني لتفعيل الحساب.");
       } else {
         const result = await loginStudent({ email, password });
-        setMessage(result.message || "تم تسجيل الدخول بنجاح.");
-        router.replace("/");
-        router.refresh();
+        setMessage(result.message || "تم إرسال طلب تسجيل الدخول.");
       }
     } catch (cause) {
       setError(
@@ -49,7 +44,8 @@ export function AuthPanel({ mode }: { mode: AuthMode }) {
   return (
     <section className="auth-card" aria-labelledby="auth-title">
       <Link href="/" className="brand-mark" aria-label="Dr Abdallah - الرئيسية">
-        <AeBrandMark variant="default" className="auth-brand-mark" />
+        <span className="brand-symbol">DA</span>
+        <span>Dr Abdallah</span>
       </Link>
       <p className="eyebrow">منصة تعليم اللغة الإنجليزية</p>
       <h1 id="auth-title">{isRegister ? "أنشئ حسابك الدراسي" : "مرحباً بعودتك"}</h1>
@@ -79,7 +75,7 @@ export function AuthPanel({ mode }: { mode: AuthMode }) {
         {isRegister && <p className="field-hint">يجب أن تتكون كلمة المرور من 10 أحرف على الأقل.</p>}
         {!isRegister && <Link className="text-link forgot-link" href="/auth/forgot-password">نسيت كلمة المرور؟</Link>}
         <button className="primary-button" type="submit" disabled={busy}>
-          {busy ? (isRegister ? "جارٍ إنشاء الحساب..." : "جارٍ تسجيل الدخول...") : isRegister ? "إنشاء الحساب" : "تسجيل الدخول"}
+          {busy ? "جارٍ الإرسال..." : isRegister ? "إنشاء الحساب" : "تسجيل الدخول"}
         </button>
       </form>
       <div className="auth-divider"><span>أو</span></div>
