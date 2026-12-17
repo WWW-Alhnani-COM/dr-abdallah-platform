@@ -84,3 +84,10 @@ This file records user-visible and operationally significant repository changes.
 - Added a student dashboard entry point and route scaffolding for the student-facing areas described in the SRS.
 - Added responsive styling and implementation notes.
 - Device-session listing/revocation, profile-image upload, and the underlying academic/commerce/support workflows remain unimplemented and are not claimed as complete.
+
+## 2026-12-16 — Academic API foundation and frontend integration
+- Added published course/grade discovery endpoints, doctor-only course and lesson authoring endpoints, student entitlement-scoped course listing, dashboard summary, and lesson completion endpoint.
+- Added PostgreSQL migration and EF Core mappings for lessons, course entitlements, student lesson progress, and administrative audit events.
+- Connected the student course list and dashboard enrolled-course panel to live API data; added a doctor course creation/publication screen.
+- No course, price, payment, entitlement, or student data was fabricated. No entitlement is granted by this change.
+- Video, PDF/object storage, payment review, quizzes, homework, notifications, support, achievements, leaderboard, and reporting remain outstanding.

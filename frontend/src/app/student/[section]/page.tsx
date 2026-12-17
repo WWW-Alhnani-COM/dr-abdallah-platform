@@ -3,7 +3,9 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { CurrentUser, getCurrentUser } from "@/lib/api";
+import {
+  CurrentUser, StudentCourse, getCurrentUser, getStudentCourses, markLessonComplete,
+} from "@/lib/api";
 
 const sections: Record<string, { title: string; description: string }> = {
   courses: { title: "كورساتي", description: "الكورسات التي تملك صلاحية الوصول إليها، ودروسها ومواردها التعليمية." },
@@ -20,13 +22,50 @@ const sections: Record<string, { title: string; description: string }> = {
 export default function StudentSectionPage() {
   const params = useParams<{ section: string }>();
   const [user, setUser] = useState<CurrentUser | null>(null);
+  const [courses, setCourses] = useState<StudentCourse[]>([]);
   const [loading, setLoading] = useState(true);
+  const [coursesLoading, setCoursesLoading] = useState(false);
+  const [error, setError] = useState("");
+  const [actionId, setActionId] = useState<string | null>(null);
   const router = useRouter();
   const section = sections[params.section];
 
   useEffect(() => {
-    getCurrentUser().then(setUser).catch(() => router.replace("/auth/login")).finally(() => setLoading(false));
+    let active = true;
+    getCurrentUser()
+      .then((current) => { if (active) setUser(current); })
+      .catch(() => { if (active) router.replace("/auth/login"); })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
   }, [router]);
+
+  useEffect(() => {
+    if (!user || params.section !== "courses") return;
+    let active = true;
+    setCoursesLoading(true);
+    getStudentCourses()
+      .then((items) => { if (active) setCourses(items); })
+      .catch((cause: { message?: string }) => { if (active) setError(cause.message || "تعذر تحميل الكورسات."); })
+      .finally(() => { if (active) setCoursesLoading(false); });
+    return () => { active = false; };
+  }, [user, params.section]);
+
+  const completeLesson = async (lessonId: string) => {
+    setActionId(lessonId);
+    setError("");
+    try {
+      await markLessonComplete(lessonId);
+      setCourses((current) => current.map((course) => ({
+        ...course,
+        lessons: course.lessons.map((lesson) =>
+          lesson.id === lessonId ? { ...lesson, isCompleted: true } : lesson),
+      })));
+    } catch (cause) {
+      setError((cause as { message?: string }).message || "تعذر تحديث تقدم الدرس.");
+    } finally {
+      setActionId(null);
+    }
+  };
 
   if (loading) return <main className="student-area"><div className="student-area-alert">جارٍ التحقق من الجلسة...</div></main>;
   if (!user) return null;
@@ -35,12 +74,57 @@ export default function StudentSectionPage() {
   return (
     <main className="student-area" dir="rtl">
       <div className="student-area-inner">
-        <header className="student-area-top"><div><span className="student-area-kicker">STUDENT SPACE</span><h1>{section.title}</h1><p>{section.description}</p></div><Link className="secondary-button" href="/student">لوحة الطالب</Link></header>
-        <section className="student-area-alert">
-          <h2>{section.title}</h2>
-          <p>تم تجهيز مسار هذه الصفحة ضمن منطقة الطالب. ربط البيانات والعمليات الخاصة بهذا القسم سيُفعّل مع تنفيذ وحدته الوظيفية في المنصة.</p>
-          <Link href="/student">العودة إلى لوحة الطالب</Link>
-        </section>
+        <header className="student-area-top">
+          <div><span className="student-area-kicker">STUDENT SPACE</span><h1>{section.title}</h1><p>{section.description}</p></div>
+          <Link className="secondary-button" href="/student">لوحة الطالب</Link>
+        </header>
+
+        {params.section === "courses" ? (
+          <section className="student-courses-live" aria-live="polite">
+            {coursesLoading ? <p>جارٍ تحميل كورساتك المسجلة...</p> : null}
+            {error ? <p role="alert" className="student-area-alert">{error}</p> : null}
+            {!coursesLoading && courses.length === 0 ? (
+              <div className="student-area-alert">
+                <h2>لا توجد كورسات مفعّلة في حسابك حالياً</h2>
+                <p>ستظهر هنا الكورسات بعد مراجعة طلب الدفع وتفعيل صلاحية الوصول من إدارة المنصة.</p>
+                <Link href="/">استكشف المنصة</Link>
+              </div>
+            ) : null}
+            <div className="student-live-course-grid">
+              {courses.map((course) => {
+                const completed = course.lessons.filter((lesson) => lesson.isCompleted).length;
+                return (
+                  <article className="student-live-course" key={course.id}>
+                    <div className="student-live-course-heading">
+                      <span dir="ltr">ENGLISH COURSE</span>
+                      <h2>{course.titleAr}</h2>
+                      <p>{course.descriptionAr || course.titleEn}</p>
+                      <small>{completed} من {course.lessons.length} دروس مكتملة</small>
+                    </div>
+                    <ol>
+                      {course.lessons.map((lesson) => (
+                        <li key={lesson.id}>
+                          <div><strong>{lesson.titleAr}</strong><span>{lesson.titleEn}</span></div>
+                          {lesson.isCompleted ? <span className="student-lesson-completed">مكتمل</span> : (
+                            <button type="button" disabled={actionId === lesson.id} onClick={() => completeLesson(lesson.id)}>
+                              {actionId === lesson.id ? "جارٍ الحفظ..." : "تحديد كمكتمل"}
+                            </button>
+                          )}
+                        </li>
+                      ))}
+                    </ol>
+                  </article>
+                );
+              })}
+            </div>
+          </section>
+        ) : (
+          <section className="student-area-alert">
+            <h2>{section.title}</h2>
+            <p>لم تُربط عمليات هذا القسم بالخادم بعد. سيظهر المحتوى الفعلي بعد تنفيذ وحدته الوظيفية، ولن تُعرض بيانات تجريبية على أنها بيانات حقيقية.</p>
+            <Link href="/student">العودة إلى لوحة الطالب</Link>
+          </section>
+        )}
       </div>
     </main>
   );

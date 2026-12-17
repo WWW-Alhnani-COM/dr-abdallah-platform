@@ -137,7 +137,7 @@ export default function HomePage() {
        <div className="grade-icon" aria-hidden="true"><span dir="ltr">A</span><i /></div>
        <h3>{course.title}</h3>
        <p>{course.description}</p>
-       <Link href="/auth/register" className="grade-link">استكشف الكورس <span aria-hidden="true">←</span></Link>
+       <Link href="/courses" className="grade-link">استكشف الكورس <span aria-hidden="true">←</span></Link>
       </article>
      ))}
     </div>
