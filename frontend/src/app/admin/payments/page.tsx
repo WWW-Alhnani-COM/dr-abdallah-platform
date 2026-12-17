@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import {useLanguage} from "@/components/i18n/language-provider";
 import {
   AdminPaymentMethod, PendingPayment, approvePaymentSubmission,
   configureAdminPaymentMethod, getAdminPaymentMethods,
@@ -14,6 +15,7 @@ const defaults: AdminPaymentMethod[] = [
 ];
 
 export default function AdminPaymentsPage() {
+  const {language}=useLanguage();const en=language==="en";
   const [methods, setMethods] = useState<AdminPaymentMethod[]>(defaults);
   const [pending, setPending] = useState<PendingPayment[]>([]);
   const [notes, setNotes] = useState<Record<string, string>>({});
@@ -69,19 +71,19 @@ export default function AdminPaymentsPage() {
   };
 
   return (
-    <main className="doctor-admin doctor-payments" dir="rtl">
+    <main className="doctor-admin doctor-payments" dir={en?"ltr":"rtl"}>
       <header className="doctor-admin-header">
         <Link href="/" className="doctor-admin-brand"><img src="/ae-horizontal.svg" alt="منصة الدكتور عبدالله" /></Link>
-        <div><span dir="ltr">PAYMENT CONTROL</span><h1>إدارة المدفوعات</h1><p>إعداد طرق التحويل ومراجعة الإثباتات قبل تفعيل الوصول.</p></div>
-        <Link href="/admin" className="secondary-button">لوحة الدكتور</Link>
+        <div><span dir="ltr">PAYMENT CONTROL</span><h1>{en?"Payment management":"إدارة المدفوعات"}</h1><p>{en?"Configure transfer methods and review proofs before granting access.":"إعداد طرق التحويل ومراجعة الإثباتات قبل تفعيل الوصول."}</p></div>
+        <Link href="/admin" className="secondary-button">{en?"Doctor dashboard":"لوحة الدكتور"}</Link>
       </header>
       <div className="doctor-admin-content">
-        {loading ? <p>جارٍ تحميل البيانات...</p> : null}
+        {loading ? <p>{en?"Loading data...":"جارٍ تحميل البيانات..."}</p> : null}
         {error ? <p className="doctor-admin-alert" role="alert">{error}</p> : null}
         {message ? <p className="doctor-admin-success" role="status">{message}</p> : null}
 
         <section className="doctor-admin-panel">
-          <div><span dir="ltr">MANUAL PAYMENT METHODS</span><h2>طرق التحويل المعتمدة</h2><p>أدخل بيانات الحساب الفعلية قبل تفعيل الطريقة. لا تظهر للطلاب إلا الطرق المفعّلة.</p></div>
+          <div><span dir="ltr">MANUAL PAYMENT METHODS</span><h2>{en?"Configured payment methods":"طرق التحويل المعتمدة"}</h2><p>{en?"Enter real account details before enabling a method. Only enabled methods are visible to students.":"أدخل بيانات الحساب الفعلية قبل تفعيل الطريقة. لا تظهر للطلاب إلا الطرق المفعّلة."}</p></div>
           <div className="doctor-payment-method-grid">
             {methods.map((method) => (
               <article key={method.methodCode}>
@@ -112,7 +114,7 @@ export default function AdminPaymentsPage() {
                 <label>ملاحظة المراجعة<textarea value={notes[payment.id] || ""} onChange={(event) => setNotes((current) => ({ ...current, [payment.id]: event.target.value }))} placeholder="اكتب ملاحظة اختيارية أو سبب الرفض" /></label>
                 <div className="doctor-payment-review-actions">
                   <button type="button" disabled={busyId === payment.id} onClick={() => void review(payment, "approve")}>اعتماد الدفع وتفعيل الوصول</button>
-                  <button type="button" className="doctor-payment-reject" disabled={busyId === payment.id || !(notes[payment.id] || "").trim()} onClick={() => void review(payment, "reject")}>رفض الإثبات</button>
+                  <button type="button" className="doctor-payment-reject" disabled={busyId === payment.id || !(notes[payment.id] || "").trim()} onClick={() => void review(payment, "reject")}>{en?"Reject proof":"رفض الإثبات"}</button>
                 </div>
               </article>
             ))}

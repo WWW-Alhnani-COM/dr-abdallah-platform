@@ -7,6 +7,7 @@ using DrAbdallah.Domain.Commerce;
 using DrAbdallah.Domain.Assessments;
 using DrAbdallah.Domain.Notifications;
 using DrAbdallah.Domain.Support;
+using DrAbdallah.Domain.Identity;
 using DrAbdallah.Infrastructure.Identity;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
@@ -55,10 +56,17 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<StudentBadgeAward> StudentBadgeAwards => Set<StudentBadgeAward>();
     public DbSet<PublicProfileConsent> PublicProfileConsents => Set<PublicProfileConsent>();
     public DbSet<LeaderboardSnapshot> LeaderboardSnapshots => Set<LeaderboardSnapshot>();
+    public DbSet<UserSession> UserSessions => Set<UserSession>();
+    public DbSet<PendingEmailChange> PendingEmailChanges => Set<PendingEmailChange>();
+    public DbSet<ProfileAvatar> ProfileAvatars => Set<ProfileAvatar>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder);
+        builder.Entity<ApplicationUser>().Property(x => x.LanguageCode).HasColumnName("language_code").HasMaxLength(5).HasDefaultValue("ar").IsRequired();
+        builder.Entity<ApplicationUser>().Property(x => x.FullName).HasColumnName("full_name").HasMaxLength(180);
+        builder.Entity<ApplicationUser>().Property(x => x.BirthDate).HasColumnName("birth_date");
+        builder.Entity<ApplicationUser>().Property(x => x.Governorate).HasColumnName("governorate").HasMaxLength(120);
 
         builder.Entity<StudentProfile>(entity =>
         {
@@ -76,6 +84,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
             entity.Property(x => x.BirthDate).HasColumnName("birth_date");
             entity.Property(x => x.Governorate).HasColumnName("governorate").HasMaxLength(120);
             entity.Property(x => x.AvatarStorageKey).HasColumnName("avatar_storage_key").HasMaxLength(500);
+            entity.Property(x => x.LanguageCode).HasColumnName("language_code").HasMaxLength(5).HasDefaultValue("ar").IsRequired();
             entity.HasOne<ApplicationUser>().WithOne().HasForeignKey<StudentProfile>(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
         });
 
@@ -762,6 +771,50 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
             entity.Property(x => x.RevokedAt).HasColumnName("revoked_at");
             entity.HasIndex(x => x.Endpoint).IsUnique();
             entity.HasIndex(x => new { x.UserId, x.RevokedAt });
+            entity.HasOne<ApplicationUser>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<UserSession>(entity =>
+        {
+            entity.ToTable("user_sessions"); entity.HasKey(x => x.Id);
+            entity.Property(x => x.Id).HasColumnName("id");
+            entity.Property(x => x.UserId).HasColumnName("user_id");
+            entity.Property(x => x.SessionKeyHash).HasColumnName("session_key_hash").HasMaxLength(64).IsRequired();
+            entity.Property(x => x.DeviceLabel).HasColumnName("device_label").HasMaxLength(120).IsRequired();
+            entity.Property(x => x.UserAgent).HasColumnName("user_agent").HasMaxLength(500);
+            entity.Property(x => x.CreatedAt).HasColumnName("created_at");
+            entity.Property(x => x.LastActivityAt).HasColumnName("last_activity_at");
+            entity.Property(x => x.ExpiresAt).HasColumnName("expires_at");
+            entity.Property(x => x.RevokedAt).HasColumnName("revoked_at");
+            entity.HasIndex(x => x.SessionKeyHash).IsUnique();
+            entity.HasIndex(x => new { x.UserId, x.RevokedAt, x.ExpiresAt });
+            entity.HasOne<ApplicationUser>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
+        });
+        builder.Entity<PendingEmailChange>(entity =>
+        {
+            entity.ToTable("pending_email_changes"); entity.HasKey(x => x.Id);
+            entity.Property(x => x.Id).HasColumnName("id");
+            entity.Property(x => x.UserId).HasColumnName("user_id");
+            entity.Property(x => x.NewEmail).HasColumnName("new_email").HasMaxLength(256).IsRequired();
+            entity.Property(x => x.TokenHash).HasColumnName("token_hash").HasMaxLength(64).IsRequired();
+            entity.Property(x => x.CreatedAt).HasColumnName("created_at");
+            entity.Property(x => x.ExpiresAt).HasColumnName("expires_at");
+            entity.Property(x => x.ConsumedAt).HasColumnName("consumed_at");
+            entity.HasIndex(x => x.TokenHash).IsUnique();
+            entity.HasIndex(x => x.UserId).IsUnique().HasFilter("\"consumed_at\" IS NULL");
+            entity.HasOne<ApplicationUser>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
+        });
+        builder.Entity<ProfileAvatar>(entity =>
+        {
+            entity.ToTable("profile_avatars"); entity.HasKey(x => x.Id);
+            entity.Property(x => x.Id).HasColumnName("id");
+            entity.Property(x => x.UserId).HasColumnName("user_id");
+            entity.Property(x => x.Content).HasColumnName("content").IsRequired();
+            entity.Property(x => x.ContentType).HasColumnName("content_type").HasMaxLength(50).IsRequired();
+            entity.Property(x => x.Width).HasColumnName("width");
+            entity.Property(x => x.Height).HasColumnName("height");
+            entity.Property(x => x.UpdatedAt).HasColumnName("updated_at");
+            entity.HasIndex(x => x.UserId).IsUnique();
             entity.HasOne<ApplicationUser>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
         });
 

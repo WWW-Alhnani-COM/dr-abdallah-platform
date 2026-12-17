@@ -7,6 +7,7 @@ export type CurrentUser = {
   emailConfirmed: boolean;
   fullName: string | null;
   gradeId: string | null;
+  language?: "ar" | "en";
 };
 
 export async function apiRequest<T>(
@@ -585,3 +586,15 @@ export function updateAdminSupportTicketStatus(id: string, status: SupportTicket
 export function getSupportAttachmentUrl(id: string) {
   return getApiAssetUrl(`/api/v1/support/attachments/${id}`);
 }
+
+export type AccountProfile = {fullName:string;phone:string|null;birthDate:string|null;governorate:string|null;gradeId:string|null;language:"ar"|"en";email:string;emailConfirmed:boolean;hasAvatar:boolean};
+export type AccountSession = {id:string;deviceLabel:string;createdAt:string;lastActivityAt:string;expiresAt:string;isCurrent:boolean};
+export function getAccountProfile(){return apiRequest<AccountProfile>("/api/v1/account/profile");}
+export function updateAccountProfile(data:{fullName:string;phone:string|null;birthDate:string|null;governorate:string|null}){return apiRequest("/api/v1/account/profile",{method:"PUT",body:JSON.stringify(data)});}
+export async function uploadAccountAvatar(file:File){const form=new FormData();form.append("file",file);return apiRequest<{message:string;url:string}>("/api/v1/account/avatar",{method:"PUT",body:form});}
+export function deleteAccountAvatar(){return apiRequest<{message:string}>("/api/v1/account/avatar",{method:"DELETE"});}
+export function requestAccountEmailChange(newEmail:string){return apiRequest<{message:string;expiresInMinutes:number}>("/api/v1/account/email-change",{method:"POST",body:JSON.stringify({newEmail})});}
+export function verifyAccountEmailChange(token:string){return apiRequest<{message:string;email:string;emailConfirmed:boolean}>("/api/v1/account/email-change/verify",{method:"POST",body:JSON.stringify({token})});}
+export function getAccountSessions(){return apiRequest<AccountSession[]>("/api/v1/account/sessions");}
+export function revokeAccountSession(id:string){return apiRequest<{message:string;currentSessionRevoked?:boolean}>("/api/v1/account/sessions/"+encodeURIComponent(id),{method:"DELETE"});}
+export function revokeOtherAccountSessions(){return apiRequest<{revokedCount:number;message:string}>("/api/v1/account/sessions/others",{method:"DELETE"});}
