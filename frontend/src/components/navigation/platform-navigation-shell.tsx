@@ -46,7 +46,7 @@ const publicLinks: NavItem[] = [
 
 function isActive(pathname: string, href: string) {
   if (href === "/") return pathname === "/";
-  if (href.startsWith("/#")) return pathname === "/";
+  if (href.startsWith("/#")) return false;
   return pathname === href || pathname.startsWith(href + "/");
 }
 
@@ -120,6 +120,7 @@ export function PlatformNavigationShell({ children }: { children: React.ReactNod
         <button type="button" className="platform-menu-trigger" aria-label={drawerOpen ? (en ? "Close menu" : "إغلاق القائمة") : (en ? "Open menu" : "فتح القائمة")} aria-expanded={drawerOpen} aria-controls="platform-navigation-drawer" onClick={() => setDrawerOpen((open) => !open)}><span/><span/><span/></button>
         {brand}
       </div>
+      {!workspace ? <nav className="platform-public-desktop-nav" aria-label={en ? "Main navigation" : "التنقل الرئيسي"}>{publicLinks.map((item) => <Link key={item.href} href={item.href}>{en ? item.en : item.ar}</Link>)}</nav> : null}
       <div className="platform-header-end">
         {workspace && user ? <span className="platform-header-greeting">{en ? "Welcome" : "مرحباً"}، {user.fullName || (en ? "Student" : "بك")}</span> : null}
         <LanguageSwitcher />
