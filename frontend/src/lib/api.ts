@@ -487,3 +487,40 @@ export function setAdminPlanPricing(planId: string, data: { isActive: boolean; p
     `/api/v1/admin/plans/${planId}/pricing`, { method: "PUT", body: JSON.stringify(data) },
   );
 }
+
+export type StudentNotification = {
+  id: string; type: string; titleAr: string; titleEn: string; bodyAr: string; bodyEn: string;
+  targetUrl: string | null; createdAt: string; readAt: string | null;
+};
+export type NotificationPage = {
+  items: StudentNotification[]; totalCount: number; page: number; pageSize: number; totalPages: number; unreadCount: number;
+};
+export function getStudentNotifications(page = 1, status = "all") {
+  return apiRequest<NotificationPage>(`/api/v1/student/notifications?page=${page}&pageSize=20&status=${status === "all" ? "" : status}`);
+}
+export function markStudentNotificationRead(id: string) {
+  return apiRequest<{ id: string; readAt: string }>(`/api/v1/student/notifications/${id}/read`, { method: "POST" });
+}
+export function markAllStudentNotificationsRead() {
+  return apiRequest<void>("/api/v1/student/notifications/read-all", { method: "POST" });
+}
+export function savePushSubscription(subscription: PushSubscriptionJSON) {
+  return apiRequest<{ enabled: boolean }>("/api/v1/student/notifications/push-subscriptions", {
+    method: "POST", body: JSON.stringify({ endpoint: subscription.endpoint, keys: subscription.keys, userAgent: navigator.userAgent }),
+  });
+}
+export function revokePushSubscription(endpoint: string) {
+  return apiRequest<void>("/api/v1/student/notifications/push-subscriptions", {
+    method: "DELETE", body: JSON.stringify({ endpoint }),
+  });
+}
+export function sendAdminNotificationBroadcast(data: {
+  titleAr: string; titleEn: string; bodyAr: string; bodyEn: string; gradeId: string | null; targetUrl: string | null;
+}) {
+  return apiRequest<{ batchId: string; recipientCount: number }>("/api/v1/admin/notifications/broadcast", {
+    method: "POST", body: JSON.stringify(data),
+  });
+}
+export function getAdminNotificationTargets() {
+  return apiRequest<{ totalStudents: number; grades: Array<{ id: string; nameAr: string; studentCount: number }> }>("/api/v1/admin/notifications/broadcast-targets");
+}
