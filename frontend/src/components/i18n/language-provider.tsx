@@ -50,7 +50,7 @@ export function LanguageProvider({children}:{children:ReactNode}){
   setValue(next);localStorage.setItem("dr-language",next);
   try{await apiRequest("/api/v1/account/language",{method:"PUT",body:JSON.stringify({language:next})})}catch{/* anonymous visitors retain a local preference */}
  },[]);
- const value=useMemo(()=>({language,dir:language==="ar"?"rtl":"ltr",t:(key:string)=>messages[language][key]??key,setLanguage}),[language,setLanguage]);
+ const value=useMemo<ContextValue>(()=>({language,dir:language==="ar"?"rtl":"ltr",t:(key:string)=>messages[language][key]??key,setLanguage}),[language,setLanguage]);
  return <Context.Provider value={value}>{children}</Context.Provider>;
 }
 export function useLanguage(){const value=useContext(Context);if(!value)throw new Error("useLanguage must be used within LanguageProvider");return value;}
