@@ -140,7 +140,7 @@ export type StudentCourse = CatalogCourse & {
   lessons: Array<{
     id: string; titleAr: string; titleEn: string;
     descriptionAr: string | null; descriptionEn: string | null;
-    sortOrder: number; isCompleted: boolean;
+    sortOrder: number; isCompleted: boolean; activeVideoAssetId: string | null;
   }>;
 };
 export type StudentDashboardSummary = {
@@ -220,4 +220,84 @@ export type PublicCourseDetail = CatalogCourse & {
 };
 export function getPublicCourse(slug: string) {
   return apiRequest<PublicCourseDetail>(`/api/v1/catalog/courses/${encodeURIComponent(slug)}`);
+}
+
+export type AdminLesson = {
+  id: string; titleAr: string; titleEn: string; sortOrder: number;
+  isPublished: boolean; activeVideoAssetId: string | null;
+  videoStatus: string | null; videoVersion: number | null;
+};
+export function getAdminLessons(courseId: string) {
+  return apiRequest<AdminLesson[]>(`/api/v1/admin/courses/${courseId}/lessons`);
+}
+export type VideoUploadSession = {
+  id: string; chunkSize: number; expectedChunkCount: number; status: string;
+};
+export type VideoUploadStatus = {
+  id: string; fileName: string; totalBytes: number; chunkSize: number;
+  expectedChunkCount: number; uploadedChunkCount: number; uploadedBytes: number;
+  missingChunkIndexes: number[]; status: string; sourceAssetId: string | null;
+};
+export function createVideoUpload(lessonId: string, file: File) {
+  return apiRequest<VideoUploadSession>(`/api/v1/admin/lessons/${lessonId}/videos/uploads`, {
+    method: "POST",
+    body: JSON.stringify({
+      fileName: file.name, contentType: file.type || "video/mp4",
+      totalBytes: file.size, sha256: null, chunkSize: 4 * 1024 * 1024,
+    }),
+  });
+}
+export function getVideoUploadStatus(uploadId: string) {
+  return apiRequest<VideoUploadStatus>(`/api/v1/admin/videos/uploads/${uploadId}`);
+}
+async function getCsrfToken() {
+  const response = await fetch(`${API_BASE_URL}/api/v1/auth/csrf`, {
+    credentials: "include", cache: "no-store",
+  });
+  if (!response.ok) throw new Error("تعذر بدء التحقق الأمني للرفع.");
+  const payload = await response.json();
+  return payload.requestToken as string;
+}
+export async function uploadVideoChunk(uploadId: string, chunkIndex: number, chunk: Blob) {
+  const digest = await crypto.subtle.digest("SHA-256", await chunk.arrayBuffer());
+  const hash = Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
+  const csrf = await getCsrfToken();
+  const response = await fetch(`${API_BASE_URL}/api/v1/admin/videos/uploads/${uploadId}/chunks/${chunkIndex}`, {
+    method: "PUT", credentials: "include", body: chunk,
+    headers: { "Content-Type": "application/octet-stream", "X-CSRF-TOKEN": csrf, "X-Chunk-SHA256": hash },
+  });
+  if (!response.ok && response.status !== 204) {
+    const payload = await response.json().catch(() => null);
+    throw new Error(payload?.message || "تعذر رفع جزء الفيديو.");
+  }
+}
+export function completeVideoUpload(uploadId: string) {
+  return apiRequest<{ id: string; status: string; sourceAssetId: string }>(
+    `/api/v1/admin/videos/uploads/${uploadId}/complete`, { method: "POST" },
+  );
+}
+export function publishVideoAsset(assetId: string) {
+  return apiRequest<{ id: string; version: number; isPublished: boolean }>(
+    `/api/v1/admin/videos/assets/${assetId}/publish`, { method: "POST" },
+  );
+}
+
+export function getLessonPlayback(lessonId: string) {
+  return apiRequest<{ id: string; masterPlaylistUrl: string }>(
+    `/api/v1/student/lessons/${lessonId}/playback`,
+  );
+}
+export function getApiAssetUrl(path: string) {
+  return `${API_BASE_URL}${path}`;
+}
+
+export function recordLessonPlaybackProgress(lessonId: string, positionSeconds: number, durationSeconds: number) {
+  return apiRequest<{
+    lessonId: string; watchedSeconds: number; durationSeconds: number;
+    progressPercent: number; isCompleted: boolean; completedAt: string | null;
+    completionThresholdPercent: number;
+  }>(`/api/v1/student/lessons/${lessonId}/progress`, {
+    method: "POST",
+    body: JSON.stringify({ positionSeconds: Math.floor(positionSeconds), durationSeconds: Math.floor(durationSeconds) }),
+  });
 }

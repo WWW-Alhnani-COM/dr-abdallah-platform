@@ -11,6 +11,15 @@ WORKDIR /src/DrAbdallah.Api
 RUN dotnet publish "DrAbdallah.Api.csproj" --configuration Release --output /app/publish /p:UseAppHost=false
 
 FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS final
+RUN set -eux; \
+    for attempt in 1 2 3 4 5; do \
+      if apt-get -o Acquire::Retries=3 update && apt-get -o Acquire::Retries=3 install -y --no-install-recommends ffmpeg; then \
+        rm -rf /var/lib/apt/lists/*; \
+        exit 0; \
+      fi; \
+      sleep 5; \
+    done; \
+    exit 1
 WORKDIR /app
 ENV ASPNETCORE_HTTP_PORTS=10000
 EXPOSE 10000

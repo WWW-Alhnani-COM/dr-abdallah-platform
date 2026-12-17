@@ -2,6 +2,7 @@
 
 import { FormEvent, useEffect, useState } from "react";
 import Link from "next/link";
+import { AdminCourseLessons } from "@/components/admin/admin-course-lessons";
 import {
   AdminCourse, Grade, createAdminCourse, getAdminCourses, getGrades, publishAdminCourse,
 } from "@/lib/api";
@@ -98,6 +99,7 @@ export default function DoctorAdminPage() {
                 <div><h3>{course.titleAr}</h3><p dir="ltr">{course.slug} · {course.lessonCount ?? 0} دروس</p></div>
                 <span className={course.status === "published" ? "is-published" : "is-draft"}>{course.status === "published" ? "منشور" : course.status === "archived" ? "مؤرشف" : "مسودة"}</span>
                 {course.status === "draft" ? <button type="button" onClick={() => publish(course.id)}>نشر</button> : null}
+                <AdminCourseLessons courseId={course.id} />
               </article>
             ))}
           </div>

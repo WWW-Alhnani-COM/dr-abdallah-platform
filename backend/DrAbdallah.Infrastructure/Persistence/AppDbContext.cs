@@ -1,6 +1,7 @@
 using DrAbdallah.Domain.Academic;
 using DrAbdallah.Domain.Auditing;
 using DrAbdallah.Domain.Students;
+using DrAbdallah.Domain.Media;
 using DrAbdallah.Infrastructure.Identity;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
@@ -20,6 +21,10 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<CourseEntitlement> CourseEntitlements => Set<CourseEntitlement>();
     public DbSet<StudentLessonProgress> StudentLessonProgress => Set<StudentLessonProgress>();
     public DbSet<AuditEvent> AuditEvents => Set<AuditEvent>();
+    public DbSet<VideoUploadSession> VideoUploadSessions => Set<VideoUploadSession>();
+    public DbSet<MediaAsset> MediaAssets => Set<MediaAsset>();
+    public DbSet<MediaChunk> MediaChunks => Set<MediaChunk>();
+    public DbSet<VideoProcessingJob> VideoProcessingJobs => Set<VideoProcessingJob>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -118,6 +123,8 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
             entity.Property(x => x.DescriptionEn).HasColumnName("description_en");
             entity.Property(x => x.SortOrder).HasColumnName("sort_order");
             entity.Property(x => x.IsPublished).HasColumnName("is_published");
+            entity.Property(x => x.ActiveVideoAssetId).HasColumnName("active_video_asset_id");
+            entity.HasOne<MediaAsset>().WithMany().HasForeignKey(x => x.ActiveVideoAssetId).OnDelete(DeleteBehavior.SetNull);
             entity.Property(x => x.AvailableAt).HasColumnName("available_at");
             entity.Property(x => x.CreatedAt).HasColumnName("created_at");
             entity.Property(x => x.UpdatedAt).HasColumnName("updated_at");
@@ -154,10 +161,114 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
             entity.Property(x => x.LastPositionSeconds).HasColumnName("last_position_seconds");
             entity.Property(x => x.IsCompleted).HasColumnName("is_completed");
             entity.Property(x => x.LastViewedAt).HasColumnName("last_viewed_at");
+            entity.Property(x => x.LastProgressAt).HasColumnName("last_progress_at");
             entity.Property(x => x.CompletedAt).HasColumnName("completed_at");
             entity.HasIndex(x => new { x.StudentId, x.LessonId }).IsUnique();
             entity.HasOne<ApplicationUser>().WithMany().HasForeignKey(x => x.StudentId).OnDelete(DeleteBehavior.Cascade);
             entity.HasOne<CourseLesson>().WithMany().HasForeignKey(x => x.LessonId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+
+        builder.Entity<VideoUploadSession>(entity =>
+        {
+            entity.ToTable("video_upload_sessions", table =>
+            {
+                table.HasCheckConstraint("ck_video_upload_sessions_total_bytes", "total_bytes > 0");
+                table.HasCheckConstraint("ck_video_upload_sessions_chunk_size", "chunk_size > 0 AND chunk_size <= 8388608");
+                table.HasCheckConstraint("ck_video_upload_sessions_chunk_count", "expected_chunk_count > 0");
+            });
+            entity.HasKey(x => x.Id);
+            entity.Property(x => x.Id).HasColumnName("id");
+            entity.Property(x => x.LessonId).HasColumnName("lesson_id");
+            entity.Property(x => x.DoctorId).HasColumnName("doctor_id");
+            entity.Property(x => x.FileName).HasColumnName("file_name").HasMaxLength(500).IsRequired();
+            entity.Property(x => x.ContentType).HasColumnName("content_type").HasMaxLength(160).IsRequired();
+            entity.Property(x => x.TotalBytes).HasColumnName("total_bytes");
+            entity.Property(x => x.ExpectedSha256).HasColumnName("expected_sha256").HasMaxLength(64);
+            entity.Property(x => x.ChunkSize).HasColumnName("chunk_size");
+            entity.Property(x => x.ExpectedChunkCount).HasColumnName("expected_chunk_count");
+            entity.Property(x => x.Status).HasColumnName("status").HasMaxLength(24).IsRequired();
+            entity.Property(x => x.SourceAssetId).HasColumnName("source_asset_id");
+            entity.Property(x => x.CreatedAt).HasColumnName("created_at");
+            entity.Property(x => x.CompletedAt).HasColumnName("completed_at");
+            entity.HasIndex(x => new { x.LessonId, x.Status, x.CreatedAt });
+            entity.HasOne<CourseLesson>().WithMany().HasForeignKey(x => x.LessonId).OnDelete(DeleteBehavior.Cascade);
+            entity.HasOne<ApplicationUser>().WithMany().HasForeignKey(x => x.DoctorId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne<MediaAsset>().WithMany().HasForeignKey(x => x.SourceAssetId).OnDelete(DeleteBehavior.SetNull);
+        });
+
+        builder.Entity<MediaAsset>(entity =>
+        {
+            entity.ToTable("media_assets", table =>
+            {
+                table.HasCheckConstraint("ck_media_assets_kind", "kind IN ('source', 'rendition', 'segment')");
+                table.HasCheckConstraint("ck_media_assets_byte_length", "byte_length >= 0");
+            });
+            entity.HasKey(x => x.Id);
+            entity.Property(x => x.Id).HasColumnName("id");
+            entity.Property(x => x.LessonId).HasColumnName("lesson_id");
+            entity.Property(x => x.ParentAssetId).HasColumnName("parent_asset_id");
+            entity.Property(x => x.Version).HasColumnName("version");
+            entity.Property(x => x.Kind).HasColumnName("kind").HasMaxLength(20).IsRequired();
+            entity.Property(x => x.RenditionHeight).HasColumnName("rendition_height");
+            entity.Property(x => x.SegmentIndex).HasColumnName("segment_index");
+            entity.Property(x => x.FileName).HasColumnName("file_name").HasMaxLength(500).IsRequired();
+            entity.Property(x => x.ContentType).HasColumnName("content_type").HasMaxLength(160).IsRequired();
+            entity.Property(x => x.ByteLength).HasColumnName("byte_length");
+            entity.Property(x => x.Sha256).HasColumnName("sha256").HasMaxLength(64).IsRequired();
+            entity.Property(x => x.Status).HasColumnName("status").HasMaxLength(24).IsRequired();
+            entity.Property(x => x.IsPublished).HasColumnName("is_published");
+            entity.Property(x => x.ManifestText).HasColumnName("manifest_text").HasColumnType("text");
+            entity.Property(x => x.CreatedAt).HasColumnName("created_at");
+            entity.HasIndex(x => new { x.LessonId, x.Version, x.Kind });
+            entity.HasIndex(x => new { x.LessonId, x.Version })
+                .IsUnique().HasFilter("kind = 'source'");
+            entity.HasIndex(x => x.LessonId)
+                .IsUnique().HasFilter("kind = 'source' AND is_published = TRUE");
+            entity.HasIndex(x => new { x.ParentAssetId, x.RenditionHeight })
+                .IsUnique().HasFilter("kind = 'rendition'");
+            entity.HasIndex(x => new { x.ParentAssetId, x.SegmentIndex })
+                .IsUnique().HasFilter("kind = 'segment'");
+            entity.HasIndex(x => new { x.ParentAssetId, x.Kind, x.RenditionHeight });
+            entity.HasIndex(x => new { x.ParentAssetId, x.SegmentIndex });
+            entity.HasOne<CourseLesson>().WithMany().HasForeignKey(x => x.LessonId).OnDelete(DeleteBehavior.Cascade);
+            entity.HasOne<MediaAsset>().WithMany().HasForeignKey(x => x.ParentAssetId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<MediaChunk>(entity =>
+        {
+            entity.ToTable("media_chunks", table =>
+                table.HasCheckConstraint("ck_media_chunks_single_owner", "(upload_session_id IS NOT NULL AND asset_id IS NULL) OR (upload_session_id IS NULL AND asset_id IS NOT NULL)"));
+            entity.HasKey(x => x.Id);
+            entity.Property(x => x.Id).HasColumnName("id");
+            entity.Property(x => x.UploadSessionId).HasColumnName("upload_session_id");
+            entity.Property(x => x.AssetId).HasColumnName("asset_id");
+            entity.Property(x => x.ChunkIndex).HasColumnName("chunk_index");
+            entity.Property(x => x.Data).HasColumnName("data").HasColumnType("bytea").IsRequired();
+            entity.Property(x => x.ByteLength).HasColumnName("byte_length");
+            entity.Property(x => x.Sha256).HasColumnName("sha256").HasMaxLength(64).IsRequired();
+            entity.Property(x => x.CreatedAt).HasColumnName("created_at");
+            entity.HasIndex(x => new { x.UploadSessionId, x.ChunkIndex }).IsUnique();
+            entity.HasIndex(x => new { x.AssetId, x.ChunkIndex }).IsUnique();
+            entity.HasOne<VideoUploadSession>().WithMany().HasForeignKey(x => x.UploadSessionId).OnDelete(DeleteBehavior.Cascade);
+            entity.HasOne<MediaAsset>().WithMany().HasForeignKey(x => x.AssetId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<VideoProcessingJob>(entity =>
+        {
+            entity.ToTable("video_processing_jobs");
+            entity.HasKey(x => x.Id);
+            entity.Property(x => x.Id).HasColumnName("id");
+            entity.Property(x => x.UploadSessionId).HasColumnName("upload_session_id");
+            entity.Property(x => x.Status).HasColumnName("status").HasMaxLength(24).IsRequired();
+            entity.Property(x => x.Attempts).HasColumnName("attempts");
+            entity.Property(x => x.LastError).HasColumnName("last_error");
+            entity.Property(x => x.CreatedAt).HasColumnName("created_at");
+            entity.Property(x => x.StartedAt).HasColumnName("started_at");
+            entity.Property(x => x.CompletedAt).HasColumnName("completed_at");
+            entity.HasIndex(x => new { x.Status, x.CreatedAt });
+            entity.HasIndex(x => x.UploadSessionId).IsUnique();
+            entity.HasOne<VideoUploadSession>().WithMany().HasForeignKey(x => x.UploadSessionId).OnDelete(DeleteBehavior.Cascade);
         });
 
         builder.Entity<AuditEvent>(entity =>

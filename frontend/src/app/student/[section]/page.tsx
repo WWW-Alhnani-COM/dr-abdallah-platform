@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { HlsVideoPlayer } from "@/components/student/hls-video-player";
 import { useParams, useRouter } from "next/navigation";
 import {
   CurrentUser, StudentCourse, getCurrentUser, getStudentCourses, markLessonComplete,
@@ -104,8 +105,10 @@ export default function StudentSectionPage() {
                     <ol>
                       {course.lessons.map((lesson) => (
                         <li key={lesson.id}>
-                          <div><strong>{lesson.titleAr}</strong><span>{lesson.titleEn}</span></div>
-                          {lesson.isCompleted ? <span className="student-lesson-completed">مكتمل</span> : (
+                          <div><strong>{lesson.titleAr}</strong><span>{lesson.titleEn}</span>
+                            {lesson.activeVideoAssetId ? <HlsVideoPlayer lessonId={lesson.id} title={lesson.titleAr} /> : null}
+                          </div>
+                          {lesson.isCompleted ? <span className="student-lesson-completed">مكتمل</span> : lesson.activeVideoAssetId ? <span className="student-lesson-completed">شاهد الدرس لاحتساب التقدم</span> : (
                             <button type="button" disabled={actionId === lesson.id} onClick={() => completeLesson(lesson.id)}>
                               {actionId === lesson.id ? "جارٍ الحفظ..." : "تحديد كمكتمل"}
                             </button>
