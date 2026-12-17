@@ -1134,3 +1134,189 @@ html[dir="ltr"] .student-area-top,html[dir="ltr"] .student-section-heading,html[
 .platform-public-desktop-nav a{position:relative;display:inline-flex;min-height:42px;align-items:center;color:#536a7b;font-size:12px;font-weight:700;white-space:nowrap;transition:color .18s ease}
 .platform-public-desktop-nav a:hover,.platform-public-desktop-nav a:focus-visible{color:var(--brand-sky)}
 @media(max-width:1023px){.platform-public-desktop-nav{display:none}}
+
+
+/* Student workspace — unified page rhythm and responsive content surfaces. */
+.platform-shell-workspace .student-area {
+  min-height: calc(100vh - var(--platform-header-height));
+  padding: clamp(20px, 3vw, 38px) clamp(14px, 3vw, 36px) 68px;
+  background: #f6fbfe;
+}
+.platform-shell-workspace .student-area-inner,
+.platform-shell-workspace .account-grid,
+.platform-shell-workspace .account-page-header {
+  width: min(1180px, 100%);
+}
+.platform-shell-workspace .student-area-top {
+  min-height: 150px;
+  align-items: center;
+  margin-bottom: clamp(20px, 2.6vw, 30px);
+  padding: clamp(22px, 3vw, 34px);
+  border-radius: 22px;
+  box-shadow: 0 12px 34px rgba(12, 57, 82, .055);
+}
+.platform-shell-workspace .student-area-top h1 { font-size: clamp(1.65rem, 2.8vw, 2.35rem); }
+.platform-shell-workspace .student-area-top p { max-width: 760px; }
+.student-notifications-content { width: 100%; }
+.student-notifications-content > section { display: grid; gap: 22px; }
+.student-area .doctor-admin-panel {
+  overflow: hidden;
+  box-shadow: 0 12px 34px rgba(12, 57, 82, .055);
+}
+.student-area .doctor-admin-panel > .flex:first-child {
+  align-items: center;
+  padding-bottom: 18px;
+  border-bottom: 1px solid #e8f0f5;
+}
+.student-area .doctor-admin-panel article {
+  border-color: #e1edf3;
+  border-radius: 16px;
+  background: #fbfdff;
+  transition: border-color .18s ease, box-shadow .18s ease, transform .18s ease;
+}
+.student-area .doctor-admin-panel article:hover {
+  transform: translateY(-2px);
+  border-color: #b8e3f4;
+  box-shadow: 0 10px 24px rgba(17, 92, 126, .06);
+}
+.student-area .doctor-admin-panel article h3 { color: #173b52; line-height: 1.65; }
+.student-area .doctor-admin-panel article p { color: #637b8a; line-height: 1.85; }
+.student-area .doctor-admin-panel article time { color: #8a9ba6; }
+.student-area .doctor-admin-panel select { min-height: 42px; padding: 8px 12px; }
+.student-area .doctor-admin-panel button:not(.primary-button):not(.secondary-button) {
+  min-height: 38px;
+  padding: 8px 13px;
+  border: 1px solid #d5e8f1;
+  border-radius: 10px;
+  background: #f5fbfe;
+  color: #15506d;
+  font-size: .82rem;
+  font-weight: 700;
+}
+.student-area .doctor-admin-panel button:not(:disabled):hover { border-color: #8ed3ee; background: #eaf8fe; }
+.student-area .doctor-admin-panel .primary-button { min-height: 42px; }
+.student-area .student-area-alert { max-width: none; }
+.student-area .student-area-alert[role="alert"] { border-color: #f0cccc; background: #fff7f7; color: #923d3d; }
+.student-area .student-area-alert[role="status"] { border-color: #bfe8d1; background: #f0fbf5; color: #216b45; }
+
+/* Student dashboard landing page inside the persistent workspace shell. */
+.platform-shell-workspace .student-dashboard {
+  min-height: calc(100vh - var(--platform-header-height));
+  background: #f8fbfd;
+}
+.platform-shell-workspace .student-welcome-inner {
+  width: min(1180px, calc(100% - 56px));
+  min-height: 330px;
+}
+.platform-shell-workspace .student-courses-section,
+.platform-shell-workspace .student-sections-section,
+.platform-shell-workspace .student-journey-section {
+  padding-inline: clamp(18px, 3vw, 36px);
+}
+.platform-shell-workspace .student-section-heading,
+.platform-shell-workspace .student-coverflow,
+.platform-shell-workspace .student-sections-grid,
+.platform-shell-workspace .student-journey-grid {
+  max-width: 1180px;
+}
+.platform-shell-workspace .student-section-card {
+  min-height: 164px;
+  border-radius: 17px;
+  box-shadow: 0 7px 22px rgba(12, 57, 82, .035);
+}
+.platform-shell-workspace .student-section-card:focus-visible,
+.platform-shell-workspace .student-track-caption a:focus-visible {
+  outline: 3px solid rgba(0, 168, 232, .4);
+  outline-offset: 4px;
+}
+.platform-shell-workspace .student-enrolled-empty,
+.platform-shell-workspace .student-enrolled-live-card,
+.platform-shell-workspace .student-live-course {
+  border-radius: 18px;
+  box-shadow: 0 10px 28px rgba(12, 57, 82, .05);
+}
+.platform-shell-workspace .student-bottom-cta { max-width: 1180px; }
+.platform-shell-workspace .student-footer { max-width: 1180px; }
+
+/* Reusable responsive treatment for achievements, support, notifications and account pages. */
+.platform-shell-workspace .student-area .grid { min-width: 0; }
+.platform-shell-workspace .student-area .rounded-2xl { overflow-wrap: anywhere; }
+.platform-shell-workspace .account-page {
+  min-height: calc(100vh - var(--platform-header-height));
+  padding: clamp(20px, 3vw, 38px) clamp(14px, 3vw, 36px) 68px;
+  background: #f6fbfe;
+}
+.platform-shell-workspace .account-page-header { margin-inline: auto; }
+.platform-shell-workspace .account-grid { margin-inline: auto; }
+.platform-shell-workspace .account-panel { min-width: 0; }
+.platform-shell-workspace .account-session { background: #fbfdff; }
+.platform-shell-workspace .student-commerce { gap: 30px; }
+.platform-shell-workspace .student-commerce-grid article {
+  min-height: 190px;
+  padding: 20px;
+  border-radius: 17px;
+  box-shadow: 0 8px 24px rgba(12, 57, 82, .04);
+}
+.platform-shell-workspace .student-commerce-grid article button,
+.platform-shell-workspace .student-checkout-actions button {
+  min-height: 42px;
+  border-radius: 11px;
+}
+.platform-shell-workspace .student-checkout {
+  border: 1px solid #cfe5ef;
+  border-radius: 20px;
+  background: linear-gradient(135deg, #f2fbff, #fff);
+  box-shadow: 0 12px 34px rgba(12, 57, 82, .055);
+}
+.platform-shell-workspace .student-order-list article {
+  border-color: #e1edf3;
+  border-radius: 15px;
+  background: #fff;
+}
+.platform-shell-workspace .student-area :is(input, select, textarea),
+.platform-shell-workspace .account-page :is(input, select, textarea) {
+  min-height: 44px;
+  border-radius: 11px;
+}
+.platform-shell-workspace .student-area textarea,
+.platform-shell-workspace .account-page textarea { min-height: 112px; }
+.platform-shell-workspace .student-area table th,
+.platform-shell-workspace .student-area table td {
+  padding: 13px 14px;
+  border-bottom: 1px solid #e8f0f5;
+  text-align: start;
+}
+.platform-shell-workspace .student-area table th {
+  background: #f3f9fc;
+  color: #426174;
+  font-size: .78rem;
+  font-weight: 800;
+}
+@media (max-width: 1023px) {
+  .platform-shell-workspace .student-welcome-inner { width: min(100% - 36px, 760px); }
+}
+@media (max-width: 760px) {
+  .platform-shell-workspace .student-area { padding: 16px 12px 44px; }
+  .platform-shell-workspace .student-area-top { align-items: stretch; }
+  .platform-shell-workspace .student-area-top > a { align-self: flex-start; }
+  .platform-shell-workspace .student-notifications-content .doctor-admin-panel > .flex:first-child {
+    align-items: stretch;
+    flex-direction: column;
+  }
+  .platform-shell-workspace .student-notifications-content .doctor-admin-panel > .flex:first-child > div:last-child {
+    width: 100%;
+    flex-wrap: wrap;
+  }
+  .platform-shell-workspace .student-notifications-content select { flex: 1 1 150px; }
+  .platform-shell-workspace .student-notifications-content button { max-width: 100%; }
+  .platform-shell-workspace .student-section-card { min-height: 145px; }
+  .platform-shell-workspace .student-footer { padding-bottom: 24px; }
+}
+@media (max-width: 480px) {
+  .platform-shell-workspace .student-area-top { padding: 19px 16px; }
+  .platform-shell-workspace .student-area-top h1 { font-size: 1.45rem; }
+  .platform-shell-workspace .student-area .doctor-admin-panel { padding: 17px 14px; }
+  .platform-shell-workspace .account-page .account-panel { padding: 18px 15px; }
+  .platform-shell-workspace .account-avatar-row { align-items: center; }
+  .platform-shell-workspace .student-commerce-grid { grid-template-columns: minmax(0, 1fr); }
+}
