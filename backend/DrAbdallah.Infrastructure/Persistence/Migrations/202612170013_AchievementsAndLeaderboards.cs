@@ -24,20 +24,20 @@ public sealed class AchievementsAndLeaderboards : Migration
                 threshold = table.Column<int>(type: "integer", nullable: false),
                 is_active = table.Column<bool>(type: "boolean", nullable: false)
             }, constraints: table => table.PrimaryKey("pk_badge_definitions", x => x.id));
-        migrationBuilder.InsertData(
-            table: "badge_definitions",
-            columns: new[] { "id", "code", "name_ar", "name_en", "description_ar", "description_en", "category", "rule_type", "threshold", "is_active" },
-            values: new object[,]
-            {
-                { Guid.Parse("a0000000-0000-4000-8000-000000000001"), "first_lesson", "أول خطوة", "First Step", "أكملت درسك الأول.", "Completed your first lesson.", "lesson_engagement", "completed_lessons", 1, true },
-                { Guid.Parse("a0000000-0000-4000-8000-000000000002"), "lesson_10", "مثابر", "Committed Learner", "أكملت 10 دروس.", "Completed 10 lessons.", "lesson_engagement", "completed_lessons", 10, true },
-                { Guid.Parse("a0000000-0000-4000-8000-000000000003"), "lesson_25", "رحلة التعلم", "Learning Journey", "أكملت 25 درساً.", "Completed 25 lessons.", "lesson_engagement", "completed_lessons", 25, true },
-                { Guid.Parse("a0000000-0000-4000-8000-000000000004"), "course_complete", "إتمام المسار", "Course Finisher", "أكملت جميع دروس كورس متاح لك.", "Completed all lessons in an enrolled course.", "course_completion", "completed_courses", 1, true },
-                { Guid.Parse("a0000000-0000-4000-8000-000000000005"), "quiz_expert", "متفوق في الاختبارات", "Quiz Excellence", "حققت 90% أو أكثر في اختبار مصحح.", "Scored at least 90% on a graded quiz.", "quiz_excellence", "excellent_quizzes", 1, true },
-                { Guid.Parse("a0000000-0000-4000-8000-000000000006"), "homework_5", "منجز الواجبات", "Homework Finisher", "أكملت خمسة واجبات تمت مراجعتها.", "Completed five reviewed homework assignments.", "homework_completion", "reviewed_homework", 5, true },
-                { Guid.Parse("a0000000-0000-4000-8000-000000000007"), "consistent_3", "ثلاثة أيام من الالتزام", "Three-Day Streak", "نشاط تعليمي في ثلاثة أيام متتالية.", "Learning activity on three consecutive days.", "consistency", "streak_days", 3, true },
-                { Guid.Parse("a0000000-0000-4000-8000-000000000008"), "consistent_7", "أسبوع من الالتزام", "Seven-Day Streak", "نشاط تعليمي في سبعة أيام متتالية.", "Learning activity on seven consecutive days.", "consistency", "streak_days", 7, true }
-            });
+        migrationBuilder.Sql("""
+            INSERT INTO badge_definitions
+                (id, code, name_ar, name_en, description_ar, description_en, category, rule_type, threshold, is_active)
+            VALUES
+                ('a0000000-0000-4000-8000-000000000001', 'first_lesson', 'أول خطوة', 'First Step', 'أكملت درسك الأول.', 'Completed your first lesson.', 'lesson_engagement', 'completed_lessons', 1, true),
+                ('a0000000-0000-4000-8000-000000000002', 'lesson_10', 'مثابر', 'Committed Learner', 'أكملت 10 دروس.', 'Completed 10 lessons.', 'lesson_engagement', 'completed_lessons', 10, true),
+                ('a0000000-0000-4000-8000-000000000003', 'lesson_25', 'رحلة التعلم', 'Learning Journey', 'أكملت 25 درساً.', 'Completed 25 lessons.', 'lesson_engagement', 'completed_lessons', 25, true),
+                ('a0000000-0000-4000-8000-000000000004', 'course_complete', 'إتمام المسار', 'Course Finisher', 'أكملت جميع دروس كورس متاح لك.', 'Completed all lessons in an enrolled course.', 'course_completion', 'completed_courses', 1, true),
+                ('a0000000-0000-4000-8000-000000000005', 'quiz_expert', 'متفوق في الاختبارات', 'Quiz Excellence', 'حققت 90% أو أكثر في اختبار مصحح.', 'Scored at least 90% on a graded quiz.', 'quiz_excellence', 'excellent_quizzes', 1, true),
+                ('a0000000-0000-4000-8000-000000000006', 'homework_5', 'منجز الواجبات', 'Homework Finisher', 'أكملت خمسة واجبات تمت مراجعتها.', 'Completed five reviewed homework assignments.', 'homework_completion', 'reviewed_homework', 5, true),
+                ('a0000000-0000-4000-8000-000000000007', 'consistent_3', 'ثلاثة أيام من الالتزام', 'Three-Day Streak', 'نشاط تعليمي في ثلاثة أيام متتالية.', 'Learning activity on three consecutive days.', 'consistency', 'streak_days', 3, true),
+                ('a0000000-0000-4000-8000-000000000008', 'consistent_7', 'أسبوع من الالتزام', 'Seven-Day Streak', 'نشاط تعليمي في سبعة أيام متتالية.', 'Learning activity on seven consecutive days.', 'consistency', 'streak_days', 7, true)
+            ON CONFLICT (code) DO NOTHING;
+            """);
 
         migrationBuilder.CreateTable("student_badge_awards",
             columns: table => new
