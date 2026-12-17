@@ -784,3 +784,280 @@ html[dir=ltr] .student-account-menu,html[dir=ltr] .student-dashboard,html[dir=lt
 html[dir="ltr"] [dir="rtl"]{direction:ltr!important;unicode-bidi:plaintext}
 html[dir="ltr"] .student-area,html[dir="ltr"] .student-dashboard,html[dir="ltr"] .doctor-admin,html[dir="ltr"] .auth-page{direction:ltr}
 html[dir="ltr"] .student-area-top,html[dir="ltr"] .student-section-heading,html[dir="ltr"] .student-welcome-inner{direction:ltr}
+
+
+/* Student workspace design system — shared presentation for all student areas */
+:root {
+  --student-surface: #ffffff;
+  --student-canvas: #f3f8fc;
+  --student-border: #dceaf2;
+  --student-text: #102b40;
+  --student-muted: #637b8c;
+  --student-primary: #079bd3;
+  --student-primary-dark: #0878a8;
+  --student-shadow: 0 18px 48px rgba(11, 48, 72, .07);
+  --student-shadow-hover: 0 24px 58px rgba(11, 48, 72, .11);
+}
+.student-area,
+.doctor-admin,
+.account-page {
+  min-height: 100vh;
+  background:
+    radial-gradient(ellipse at 92% 0%, rgba(0,168,232,.075), transparent 32rem),
+    var(--student-canvas);
+  color: var(--student-text);
+}
+.student-area { padding: clamp(22px, 4vw, 58px) clamp(16px, 4vw, 42px) 72px; }
+.student-area-inner { width: min(1160px, 100%); margin-inline: auto; }
+.student-area-top,
+.doctor-admin-header,
+.account-page-header {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  margin: 0 auto clamp(22px, 3vw, 34px);
+}
+.student-area-top {
+  padding: clamp(22px, 3.2vw, 34px);
+  border: 1px solid rgba(205,229,241,.95);
+  border-radius: 26px;
+  background: linear-gradient(118deg, #fff 0%, #f8fcff 62%, #eaf7fd 100%);
+  box-shadow: var(--student-shadow);
+}
+.student-area-top > div:first-child { min-width: 0; }
+.student-area-top h1,
+.doctor-admin-header h1,
+.account-page-header h1 {
+  margin: 8px 0 9px;
+  color: #0b263b;
+  font-size: clamp(1.65rem, 3.2vw, 2.45rem);
+  font-weight: 800;
+  line-height: 1.35;
+  letter-spacing: -.035em;
+}
+.student-area-top p,
+.doctor-admin-header p,
+.account-page-header p {
+  max-width: 720px;
+  margin: 0;
+  color: var(--student-muted);
+  font-size: .94rem;
+  line-height: 1.9;
+}
+.student-area-kicker,
+.account-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--student-primary-dark);
+  font: 800 .68rem/1.5 var(--font-en), var(--font-ar);
+  letter-spacing: .16em;
+}
+.student-area-kicker::before,
+.account-eyebrow::before {
+  width: 20px;
+  height: 2px;
+  border-radius: 3px;
+  background: var(--brand-sky);
+  content: "";
+}
+.student-area .secondary-button,
+.doctor-admin .secondary-button,
+.account-page .account-secondary,
+.account-page .account-back {
+  min-height: 44px;
+  padding: 10px 17px;
+  border: 1px solid #cfe3ed;
+  border-radius: 12px;
+  background: #fff;
+  color: #17445f;
+  font-size: .84rem;
+  font-weight: 750;
+  box-shadow: 0 4px 14px rgba(12,54,78,.035);
+  transition: border-color .18s ease, background .18s ease, transform .18s ease, box-shadow .18s ease;
+}
+.student-area .secondary-button:hover,
+.doctor-admin .secondary-button:hover,
+.account-page .account-secondary:hover,
+.account-page .account-back:hover {
+  transform: translateY(-1px);
+  border-color: #8bcde8;
+  background: #f2faff;
+  box-shadow: 0 8px 20px rgba(12,94,132,.08);
+}
+.student-area-alert {
+  max-width: none;
+  margin: 18px 0;
+  padding: clamp(22px, 3vw, 32px);
+  border: 1px solid var(--student-border);
+  border-radius: 20px;
+  background: var(--student-surface);
+  color: var(--student-text);
+  box-shadow: 0 10px 30px rgba(11,48,72,.045);
+  text-align: start;
+  line-height: 1.9;
+}
+.student-area-alert h2 { margin: 0 0 8px; font-size: 1.15rem; font-weight: 800; }
+.student-area-alert p { margin: 7px 0 12px; color: var(--student-muted); }
+.student-area-alert a { display: inline-flex; align-items: center; gap: 8px; margin-top: 8px; color: var(--student-primary-dark); font-weight: 800; }
+.student-area .doctor-admin-panel,
+.doctor-admin .doctor-admin-panel,
+.account-page .account-panel {
+  min-width: 0;
+  padding: clamp(20px, 3vw, 34px);
+  border: 1px solid var(--student-border);
+  border-radius: 22px;
+  background: rgba(255,255,255,.96);
+  box-shadow: var(--student-shadow);
+}
+.student-area .doctor-admin-panel h2,
+.doctor-admin .doctor-admin-panel h2,
+.account-page .account-panel h2 {
+  color: #102d42;
+  font-size: clamp(1.08rem, 2vw, 1.35rem);
+  font-weight: 800;
+  line-height: 1.5;
+}
+.student-area .doctor-admin-panel p,
+.doctor-admin .doctor-admin-panel p,
+.account-page .account-panel p { line-height: 1.85; }
+.student-area button:not(.primary-button):not(.secondary-button),
+.doctor-admin button:not(.primary-button):not(.secondary-button),
+.account-page button:not(.account-primary):not(.account-secondary):not(.account-danger) {
+  transition: transform .18s ease, border-color .18s ease, background .18s ease, opacity .18s ease;
+}
+.student-area button:disabled,
+.doctor-admin button:disabled,
+.account-page button:disabled { cursor: not-allowed; opacity: .55; }
+.student-area input,
+.student-area select,
+.student-area textarea,
+.doctor-admin input,
+.doctor-admin select,
+.doctor-admin textarea,
+.account-page input,
+.account-page select,
+.account-page textarea {
+  min-width: 0;
+  max-width: 100%;
+  border: 1px solid #d4e3eb;
+  border-radius: 12px;
+  background: #fbfdff;
+  color: #17354a;
+  outline: none;
+  transition: border-color .18s ease, box-shadow .18s ease, background .18s ease;
+}
+.student-area input:focus,
+.student-area select:focus,
+.student-area textarea:focus,
+.doctor-admin input:focus,
+.doctor-admin select:focus,
+.doctor-admin textarea:focus,
+.account-page input:focus,
+.account-page select:focus,
+.account-page textarea:focus {
+  border-color: #48b9e6;
+  background: #fff;
+  box-shadow: 0 0 0 4px rgba(0,168,232,.12);
+}
+.student-area label,
+.doctor-admin label,
+.account-page label { color: #29475b; line-height: 1.7; }
+.student-area .primary-button,
+.doctor-admin .primary-button,
+.account-page .account-primary {
+  display: inline-flex;
+  min-height: 46px;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  padding: 11px 20px;
+  border: 0;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #16b2e9, #078fc8);
+  color: #06283b;
+  font-weight: 800;
+  box-shadow: 0 8px 20px rgba(0,151,207,.17);
+  transition: transform .18s ease, box-shadow .18s ease, filter .18s ease;
+}
+.student-area .primary-button:hover,
+.doctor-admin .primary-button:hover,
+.account-page .account-primary:hover {
+  transform: translateY(-1px);
+  filter: saturate(1.08);
+  box-shadow: 0 12px 26px rgba(0,151,207,.23);
+}
+.student-area article,
+.doctor-admin article { min-width: 0; }
+.student-area table,
+.doctor-admin table { width: 100%; border-collapse: collapse; }
+.student-area :focus-visible,
+.doctor-admin :focus-visible,
+.account-page :focus-visible { outline: 3px solid rgba(0,168,232,.35); outline-offset: 3px; }
+.account-page { padding: clamp(24px, 4vw, 58px) clamp(16px, 4vw, 42px) 72px; }
+.account-page-header { display: block; width: min(1160px,100%); padding: clamp(22px,3vw,32px); border: 1px solid var(--student-border); border-radius: 24px; background: linear-gradient(120deg,#fff,#edf8fd); box-shadow: var(--student-shadow); }
+.account-page-header .account-back { display: inline-flex; align-items: center; margin-bottom: 22px; }
+.account-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 22px; width: min(1160px,100%); margin-inline: auto; }
+.account-page > .account-alert { width: min(1160px,100%); margin: 16px auto; }
+.account-page .account-form { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 16px; }
+.account-page .account-form label { display: grid; gap: 7px; }
+.account-page .account-form input,
+.account-page .account-label input { width: 100%; min-height: 46px; padding: 10px 13px; }
+.account-page .account-form button { justify-self: start; }
+.account-page .account-section-title { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.account-page .account-session-list { display: grid; gap: 12px; margin-top: 20px; }
+.account-page .account-session { display: flex; align-items: center; gap: 16px; padding: 18px; border: 1px solid #e2edf3; border-radius: 16px; background: #fbfdff; }
+.account-page .account-session-copy { min-width: 0; flex: 1; }
+.account-page .account-session-copy p { margin: 5px 0 0; color: var(--student-muted); font-size: .82rem; }
+.account-page .account-alert,
+.doctor-admin .doctor-admin-alert { padding: 13px 16px; border: 1px solid #f0caca; border-radius: 13px; background: #fff5f5; color: #9f3434; }
+.student-live-course { border-color: #d8eaf3; box-shadow: var(--student-shadow); }
+.student-live-course-heading { background: linear-gradient(135deg,#e9f7fd 0%,#fff 80%); }
+.student-live-course li { flex-wrap: wrap; }
+.student-live-course li > div { min-width: 0; flex: 1 1 250px; }
+.student-live-course li button { flex: 0 0 auto; }
+.doctor-admin { padding: clamp(18px, 3.5vw, 42px) clamp(14px, 4vw, 42px) 70px; }
+.doctor-admin-header { width: min(1180px,100%); padding: 16px 0 22px; }
+.doctor-admin-content { width: min(1180px,100%); }
+.doctor-admin .doctor-admin-panel form { grid-template-columns: repeat(2,minmax(0,1fr)); }
+.doctor-admin .doctor-admin-panel form label:has(textarea),
+.doctor-admin .doctor-admin-panel form label:has(input[type="file"]) { grid-column: 1 / -1; }
+@media (max-width: 820px) {
+  .student-area-top { align-items: flex-start; }
+  .student-area .doctor-admin-panel form,
+  .doctor-admin .doctor-admin-panel form,
+  .account-grid,
+  .account-page .account-form { grid-template-columns: minmax(0,1fr); }
+  .doctor-admin-header { align-items: flex-start; flex-wrap: wrap; }
+  .doctor-admin-header > div { order: 3; flex: 1 1 100%; }
+}
+@media (max-width: 600px) {
+  .student-area { padding: 16px 12px 44px; }
+  .student-area-top { flex-direction: column; align-items: stretch; gap: 16px; padding: 20px 18px; border-radius: 20px; }
+  .student-area-top > a { align-self: flex-start; }
+  .student-area-top h1 { font-size: 1.55rem; }
+  .student-area-top p { font-size: .86rem; }
+  .student-area .doctor-admin-panel,
+  .doctor-admin .doctor-admin-panel,
+  .account-page .account-panel { padding: 18px 15px; border-radius: 17px; }
+  .doctor-admin { padding: 14px 12px 42px; }
+  .doctor-admin-header { gap: 12px; margin-bottom: 18px; }
+  .doctor-admin-brand img { width: 148px; }
+  .doctor-admin-header h1 { font-size: 1.55rem; }
+  .doctor-admin-header > a:last-child { margin-inline-start: auto; }
+  .account-page { padding: 16px 12px 44px; }
+  .account-page-header { padding: 20px 17px; border-radius: 20px; }
+  .account-page .account-session { align-items: flex-start; flex-wrap: wrap; padding: 14px; }
+  .account-page .account-session-copy { flex-basis: calc(100% - 58px); }
+  .account-page .account-session > button { margin-inline-start: auto; }
+  .student-live-course-heading { padding: 20px 17px; }
+  .student-live-course li { align-items: flex-start; padding: 15px 16px; }
+  .student-live-course li button { width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .student-area *,
+  .doctor-admin *,
+  .account-page * { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; }
+}
