@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using DrAbdallah.Api.Authorization;
 using DrAbdallah.Domain.Academic;
 using DrAbdallah.Domain.Auditing;
 using DrAbdallah.Domain.Students;
@@ -154,20 +155,28 @@ public static class AcademicEndpoints
         });
 
         var admin = endpoints.MapGroup("/api/v1/admin").WithTags("Doctor administration")
-            .RequireAuthorization(policy => policy.RequireRole("Doctor"));
+            .RequireAuthorization(policy => policy.RequireRole("Doctor"))
+            .AddEndpointFilter<DoctorCourseOwnershipFilter>();
 
-        admin.MapGet("/courses", async (AppDbContext db) =>
-            Results.Ok(await db.Courses.AsNoTracking().OrderByDescending(c => c.UpdatedAt)
+        admin.MapGet("/courses", async (ClaimsPrincipal principal, AppDbContext db) =>
+        {
+            var doctorId = GetUserId(principal);
+            if (doctorId is null) return Results.Unauthorized();
+            return Results.Ok(await db.Courses.AsNoTracking().Where(c => c.OwnerDoctorId == doctorId.Value)
+                .OrderByDescending(c => c.UpdatedAt)
                 .Select(c => new
                 {
                     c.Id, c.Slug, c.TitleAr, c.TitleEn, c.DescriptionAr, c.DescriptionEn,
-                    c.GradeId, c.Status, c.CreatedAt, c.UpdatedAt,
+                    c.GradeId, c.Status, c.CreatedAt, c.UpdatedAt, c.IsPurchasable, c.PriceAmount, c.CurrencyCode,
                     LessonCount = db.CourseLessons.Count(l => l.CourseId == c.Id),
                     PublishedLessonCount = db.CourseLessons.Count(l => l.CourseId == c.Id && l.IsPublished)
-                }).ToListAsync()));
+                }).ToListAsync());
+        });
 
         admin.MapPost("/courses", async (CourseWriteRequest request, ClaimsPrincipal principal, AppDbContext db) =>
         {
+            var doctorId = GetUserId(principal);
+            if (doctorId is null) return Results.Unauthorized();
             if (string.IsNullOrWhiteSpace(request.Slug) || string.IsNullOrWhiteSpace(request.TitleAr) ||
                 string.IsNullOrWhiteSpace(request.TitleEn))
                 return Results.ValidationProblem(new Dictionary<string, string[]> { ["course"] = ["العنوان والمعرّف المختصر مطلوبة."] });
@@ -177,7 +186,7 @@ public static class AcademicEndpoints
             if (await db.Courses.AnyAsync(c => c.Slug == slug)) return Results.Conflict(new { message = "معرّف الكورس مستخدم بالفعل." });
             var course = new Course
             {
-                Id = Guid.NewGuid(), GradeId = request.GradeId, Slug = slug,
+                Id = Guid.NewGuid(), GradeId = request.GradeId, OwnerDoctorId = doctorId.Value, Slug = slug,
                 TitleAr = request.TitleAr.Trim(), TitleEn = request.TitleEn.Trim(),
                 DescriptionAr = request.DescriptionAr, DescriptionEn = request.DescriptionEn,
                 Status = "draft"

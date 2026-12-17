@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { HlsVideoPlayer } from "@/components/student/hls-video-player";
+import { StudentCommercePanel } from "@/components/student/student-commerce-panel";
 import { useParams, useRouter } from "next/navigation";
 import {
   CurrentUser, StudentCourse, getApiAssetUrl, getCurrentUser, getStudentCourses, markLessonComplete,
@@ -79,6 +80,8 @@ export default function StudentSectionPage() {
           <div><span className="student-area-kicker">STUDENT SPACE</span><h1>{section.title}</h1><p>{section.description}</p></div>
           <Link className="secondary-button" href="/student">لوحة الطالب</Link>
         </header>
+
+        {params.section === "subscriptions" ? <StudentCommercePanel /> : null}
 
         {params.section === "courses" ? (
           <section className="student-courses-live" aria-live="polite">

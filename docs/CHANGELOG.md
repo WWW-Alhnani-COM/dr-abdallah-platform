@@ -110,3 +110,29 @@ This file records user-visible and operationally significant repository changes.
 - Added doctor resource management UI and student in-page PDF viewer.
 - Student resource listing and file delivery require an active entitlement to the parent course; no public file URL is exposed.
 - Current implementation uses PostgreSQL as an interim private storage adapter with a configurable 50 MiB per-file default. The production object-storage provider, malware scanning, capacity, backup/restore and streaming behavior still require validation/selection.
+
+## 2026-12-16 — Course purchases, manual payment review, and subscriptions
+- Added doctor-configured course pricing and monthly/yearly subscription plans with explicit currency codes; no prices or currency defaults are seeded.
+- Added configurable InstaPay and Vodafone Cash account instructions, disabled until the doctor enters real account details and enables them.
+- Added student purchase orders, payment references, private PDF/JPG/PNG evidence upload, order history, and subscription history.
+- Added doctor pending-payment queue, private evidence viewer, approval/rejection notes, and audit events.
+- Only doctor approval grants course entitlements or creates subscription entitlements; purchase creation and proof upload do not grant access.
+- Added 1-month/12-month plan lifecycle and entitlement end dates.
+- Added private file BYTEA storage for payment evidence, reusable for future homework/support/avatar attachments.
+- Refunds, cancellations, auto-renewal, grace periods, payment notifications, and object-storage migration remain outstanding.
+
+## 2026-12-16 — Manual course payments and subscription entitlements
+- Added configurable course and plan prices with explicit ISO-style three-letter currency codes; no prices/currency are seeded.
+- Added doctor-configured InstaPay and Vodafone Cash methods, student purchase orders, transfer references and private payment proof uploads.
+- Added doctor payment review queue with evidence viewer, approve/reject notes and audit events.
+- Approval atomically creates course entitlements or a subscription and per-course entitlements; no access is granted before approval.
+- Added 1-month and 12-month plan authoring and student order/subscription history.
+- Private payment evidence uses chunked PostgreSQL BYTEA storage; object storage, malware scanning, retention and restore validation remain open.
+
+
+## 2026-12-17 — Immutable subscription purchase snapshots
+- Freeze subscription plan Arabic/English names, duration, and course IDs/titles when a student creates a plan purchase order.
+- Grant entitlements from the saved order snapshot during payment approval, even if the doctor later edits or deactivates the plan.
+- Preserve plan names on subscription history records and show the frozen plan contents in student checkout and order history.
+- Add a PostgreSQL migration that backfills existing plan orders and subscriptions from their currently linked plans; production migration remains unapplied pending review.
+- Automated tests and migration apply/rollback validation are intentionally deferred to the next verification phase.

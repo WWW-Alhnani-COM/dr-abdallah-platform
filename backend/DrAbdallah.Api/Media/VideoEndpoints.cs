@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using System.Security.Cryptography;
 using DrAbdallah.Domain.Auditing;
+using DrAbdallah.Api.Authorization;
 using DrAbdallah.Domain.Media;
 using DrAbdallah.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
@@ -17,7 +18,8 @@ public static class VideoEndpoints
     {
         var doctor = endpoints.MapGroup("/api/v1/admin")
             .WithTags("Video management")
-            .RequireAuthorization(policy => policy.RequireRole("Doctor"));
+            .RequireAuthorization(policy => policy.RequireRole("Doctor"))
+            .AddEndpointFilter<DoctorCourseOwnershipFilter>();
 
         doctor.MapGet("/courses/{courseId:guid}/lessons", async (Guid courseId, AppDbContext db, CancellationToken cancellationToken) =>
         {

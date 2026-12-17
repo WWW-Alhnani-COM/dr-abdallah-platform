@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using System.Security.Cryptography;
 using DrAbdallah.Domain.Auditing;
+using DrAbdallah.Api.Authorization;
 using DrAbdallah.Domain.Media;
 using DrAbdallah.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
@@ -15,7 +16,8 @@ public static class ResourceEndpoints
     {
         var doctor = endpoints.MapGroup("/api/v1/admin")
             .WithTags("Learning resources")
-            .RequireAuthorization(policy => policy.RequireRole("Doctor"));
+            .RequireAuthorization(policy => policy.RequireRole("Doctor"))
+            .AddEndpointFilter<DoctorCourseOwnershipFilter>();
         doctor.MapGet("/lessons/{lessonId:guid}/resources", GetDoctorResourcesAsync);
         doctor.MapPost("/lessons/{lessonId:guid}/resources", CreateResourceAsync);
         doctor.MapPut("/resources/{resourceId:guid}/content", UploadResourceContentAsync);

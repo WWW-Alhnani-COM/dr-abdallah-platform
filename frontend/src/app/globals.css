@@ -695,3 +695,71 @@ button, a { -webkit-tap-highlight-color: transparent; }
 .student-lesson-resources summary{padding:10px 12px;color:#2e596f;font-size:12px;font-weight:700;cursor:pointer}
 .student-lesson-resources iframe{display:block;width:100%;height:520px;border:0;background:#fff}
 @media(max-width:620px){.doctor-resource-manager form{grid-template-columns:1fr}.doctor-resource-manager form input[type=file],.doctor-resource-manager form button{grid-column:auto}.student-lesson-resources iframe{height:400px}.doctor-resource-list article{align-items:flex-start;flex-wrap:wrap}}
+
+.doctor-admin-header-links{display:flex;gap:8px;flex-wrap:wrap}
+.doctor-course-pricing{grid-column:1/-1;display:grid;gap:9px;padding:14px;border:1px solid #e0ebf1;border-radius:12px;background:#f8fbfd}
+.doctor-pricing-toggle{display:flex;align-items:center;gap:8px;color:#31566b;font-size:12px;font-weight:700}
+.doctor-pricing-fields{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.doctor-pricing-fields label,.doctor-plan-form label{display:grid;gap:6px;color:#5d7481;font-size:11px}
+.doctor-pricing-fields input,.doctor-plan-form input,.doctor-plan-form select{min-width:0;padding:10px 11px;border:1px solid #dbe7ed;border-radius:9px;background:#fff;font:inherit;font-size:12px}
+.doctor-course-pricing>button,.doctor-plan-form>button{border:0;border-radius:9px;padding:10px 14px;background:#55bfef;color:#12374d;font-size:12px;font-weight:750;cursor:pointer}
+.doctor-plan-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.doctor-plan-course-picker{grid-column:1/-1}
+.doctor-plan-course-picker select{min-height:130px}
+.doctor-plan-list{display:grid;gap:12px}
+.doctor-plan-list article{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:14px;border:1px solid #e0eaf0;border-radius:12px;background:#fff}
+.doctor-plan-list article>div{display:grid;gap:4px}
+.doctor-plan-list strong{color:#23475b;font-size:14px}
+.doctor-plan-list small,.doctor-plan-list span{font-size:11px;color:#788b96}
+.doctor-plan-list b{color:#1e83ad;font-size:13px}
+.doctor-plan-list button{border:0;border-radius:8px;padding:8px 11px;background:#edf5f8;color:#315b70;font-size:11px;font-weight:700;cursor:pointer}
+.doctor-plan-list article>small{grid-column:1/-1}
+.doctor-payment-method-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.doctor-payment-method-grid article{display:grid;gap:10px;padding:16px;border:1px solid #e0eaf0;border-radius:14px;background:#fff}
+.doctor-payment-method-grid label{display:grid;gap:6px;color:#5c7481;font-size:11px}
+.doctor-payment-method-grid input,.doctor-payment-method-grid textarea,.doctor-pending-payment-list textarea{width:100%;min-width:0;padding:10px;border:1px solid #dce7ed;border-radius:9px;background:#fff;font:inherit;font-size:12px}
+.doctor-payment-method-grid textarea,.doctor-pending-payment-list textarea{min-height:74px;resize:vertical}
+.doctor-payment-enabled{display:flex!important;align-items:center;gap:8px;font-weight:750}
+.doctor-payment-enabled input{width:auto}
+.doctor-payment-method-grid button,.doctor-payment-review-actions button{border:0;border-radius:9px;padding:10px 13px;background:#55bfef;color:#12374d;font-size:12px;font-weight:750;cursor:pointer}
+.doctor-pending-payment-list{display:grid;gap:16px}
+.doctor-pending-payment-list>article{display:grid;gap:12px;padding:16px;border:1px solid #e0eaf0;border-radius:14px;background:#fff}
+.doctor-pending-payment-heading{display:flex;justify-content:space-between;gap:12px}
+.doctor-pending-payment-heading>div{display:grid;gap:4px}
+.doctor-pending-payment-heading strong{font-size:14px;color:#23475b}
+.doctor-pending-payment-heading small,.doctor-pending-payment-heading>span,.doctor-pending-payment-list>article>p{font-size:11px;color:#718691}
+.doctor-pending-payment-list iframe{width:100%;height:430px;border:1px solid #e0eaf0;border-radius:10px;background:#f5f9fb}
+.doctor-pending-payment-list label{display:grid;gap:6px;font-size:11px;color:#607783}
+.doctor-payment-review-actions{display:flex;gap:9px;flex-wrap:wrap}
+.doctor-payment-review-actions .doctor-payment-reject{background:#fae9e8;color:#9b4843}
+.student-commerce{display:grid;gap:28px}
+.student-commerce>section{display:grid;gap:14px}
+.student-commerce-heading{display:flex;justify-content:space-between;align-items:end}
+.student-commerce-heading span,.student-checkout>div>span{font-size:10px;letter-spacing:.16em;color:#329acb;font-weight:800}
+.student-commerce-heading h2,.student-checkout h2{margin:6px 0 0;font-size:21px;color:#19394e}
+.student-commerce-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:13px}
+.student-commerce-grid article{display:grid;gap:10px;padding:16px;border:1px solid #e0ebf1;border-radius:14px;background:#fff}
+.student-commerce-grid article>div{display:grid;gap:5px}
+.student-commerce-grid article strong{color:#23485e;font-size:14px}
+.student-commerce-grid article small,.student-commerce-grid article p{color:#7b8d97;font-size:11px;line-height:1.7;margin:0}
+.student-commerce-grid article b{color:#1e85b0;font-size:15px}
+.student-commerce-grid article button,.student-checkout-actions button{border:0;border-radius:9px;padding:10px 13px;background:#55bfef;color:#12374d;font-size:12px;font-weight:750;cursor:pointer}
+.student-commerce-empty{padding:18px;border:1px dashed #d2e2ea;border-radius:12px;color:#778b96;font-size:12px}
+.student-checkout{display:grid;gap:16px;padding:20px;border:1px solid #bcddec;border-radius:16px;background:#f7fcfe}
+.student-checkout>div>strong{display:inline-block;margin-top:10px;color:#1688b8;font-size:17px}
+.student-checkout form{display:grid;gap:13px}
+.student-checkout form>label{display:grid;gap:6px;color:#59727f;font-size:12px}
+.student-checkout input,.student-checkout select{min-width:0;padding:11px 12px;border:1px solid #d5e4eb;border-radius:9px;background:#fff;font:inherit;font-size:12px}
+.student-payment-instructions{padding:14px;border:1px solid #e0ebf1;border-radius:11px;background:#fff;color:#506c7b;font-size:12px;line-height:1.8}
+.student-payment-instructions p{margin:5px 0}
+.student-checkout-actions{display:flex;gap:9px;flex-wrap:wrap}
+.student-checkout-actions .student-checkout-cancel{background:#e9f1f5;color:#456476}
+.student-order-list{display:grid;gap:9px}
+.student-order-list article{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:13px 15px;border:1px solid #e1ebf0;border-radius:12px;background:#fff}
+.student-order-list article>div{display:grid;gap:4px}
+.student-order-list strong{color:#274b60;font-size:13px}
+.student-order-list small,.student-order-list span{font-size:10px;color:#778b96}
+.student-order-list b{font-size:12px;color:#1e85b0}
+.student-order-list button{border:0;border-radius:8px;padding:7px 9px;background:#edf5f8;color:#315b70;font-size:10px;cursor:pointer}
+.student-commerce-success{padding:12px;border-radius:10px;background:#eaf7ef;color:#277449;font-size:12px}
+@media(max-width:700px){.doctor-payment-method-grid{grid-template-columns:1fr}.doctor-plan-form{grid-template-columns:1fr}.doctor-plan-course-picker{grid-column:auto}.doctor-plan-list article{grid-template-columns:1fr 1fr}.doctor-plan-list article>small{grid-column:1/-1}.doctor-admin-header-links{width:100%}.doctor-pending-payment-list iframe{height:320px}.student-order-list article{grid-template-columns:1fr 1fr}.student-order-list article>div{grid-column:1/-1}}
