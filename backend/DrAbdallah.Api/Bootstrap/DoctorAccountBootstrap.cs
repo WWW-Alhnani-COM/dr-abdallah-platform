@@ -13,8 +13,7 @@ public static class DoctorAccountBootstrap
 
     public static async Task RunAsync(
         IServiceProvider services,
-        IConfiguration configuration,
-        CancellationToken cancellationToken = default)
+        IConfiguration configuration)
     {
         if (!configuration.GetValue<bool>("Bootstrap:Doctor:Enabled"))
             return;
@@ -73,10 +72,11 @@ public static class DoctorAccountBootstrap
         var roleResult = await userManager.AddToRoleAsync(user, DoctorRole);
         if (!roleResult.Succeeded)
         {
-            await userManager.DeleteAsync(user);
+            var rollbackResult = await userManager.DeleteAsync(user);
+            var rollbackStatus = rollbackResult.Succeeded ? "The newly created account was rolled back." : "The newly created account could not be rolled back; manual cleanup is required.";
             var errors = string.Join("; ", roleResult.Errors.Select(error => error.Code));
             throw new InvalidOperationException(
-                $"Doctor bootstrap could not assign the Doctor role. The newly created account was rolled back. Identity errors: {errors}");
+                $"Doctor bootstrap could not assign the Doctor role. {rollbackStatus} Identity errors: {errors}");
         }
 
         logger.LogInformation("The initial Doctor account was created successfully.");
