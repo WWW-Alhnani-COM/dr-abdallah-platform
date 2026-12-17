@@ -74,7 +74,7 @@ export default function DoctorAdminPage() {
       <header className="doctor-admin-header">
         <Link href="/" className="doctor-admin-brand"><img src="/ae-horizontal.svg" alt="منصة الدكتور عبدالله" /></Link>
         <div><span dir="ltr">DOCTOR CONTROL CENTER</span><h1>إدارة المحتوى التعليمي</h1><p>إنشاء الكورسات وإدارة حالة النشر.</p></div>
-        <nav className="doctor-admin-header-links"><Link href="/admin/payments" className="secondary-button">مراجعة المدفوعات</Link><Link href="/admin/plans" className="secondary-button">خطط الاشتراك</Link><Link href="/admin/notifications" className="secondary-button">الإشعارات</Link><Link href="/student" className="secondary-button">منطقة الطالب</Link></nav>
+        <nav className="doctor-admin-header-links"><Link href="/admin/payments" className="secondary-button">مراجعة المدفوعات</Link><Link href="/admin/plans" className="secondary-button">خطط الاشتراك</Link><Link href="/admin/notifications" className="secondary-button">الإشعارات</Link><Link href="/admin/support" className="secondary-button">الدعم الفني</Link><Link href="/student" className="secondary-button">منطقة الطالب</Link></nav>
       </header>
       <div className="doctor-admin-content">
         {loading ? <p>جارٍ تحميل بيانات الإدارة...</p> : null}
