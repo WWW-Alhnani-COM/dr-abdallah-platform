@@ -221,6 +221,14 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
             entity.Property(x => x.ManifestText).HasColumnName("manifest_text").HasColumnType("text");
             entity.Property(x => x.CreatedAt).HasColumnName("created_at");
             entity.HasIndex(x => new { x.LessonId, x.Version, x.Kind });
+            entity.HasIndex(x => new { x.LessonId, x.Version })
+                .IsUnique().HasFilter("kind = 'source'");
+            entity.HasIndex(x => x.LessonId)
+                .IsUnique().HasFilter("kind = 'source' AND is_published = TRUE");
+            entity.HasIndex(x => new { x.ParentAssetId, x.RenditionHeight })
+                .IsUnique().HasFilter("kind = 'rendition'");
+            entity.HasIndex(x => new { x.ParentAssetId, x.SegmentIndex })
+                .IsUnique().HasFilter("kind = 'segment'");
             entity.HasIndex(x => new { x.ParentAssetId, x.Kind, x.RenditionHeight });
             entity.HasIndex(x => new { x.ParentAssetId, x.SegmentIndex });
             entity.HasOne<CourseLesson>().WithMany().HasForeignKey(x => x.LessonId).OnDelete(DeleteBehavior.Cascade);
