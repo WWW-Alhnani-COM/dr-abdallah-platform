@@ -4,6 +4,7 @@ using System.Text;
 using DrAbdallah.Domain.Media;
 using DrAbdallah.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
@@ -260,7 +261,7 @@ public sealed class VideoProcessingWorker(
             .ToListAsync(CancellationToken.None);
         if (segmentIds.Count > 0)
         {
-            await db.MediaChunks.Where(x => segmentIds.Contains(x.AssetId)).ExecuteDeleteAsync(CancellationToken.None);
+            await db.MediaChunks.Where(x => x.AssetId != null && segmentIds.Contains(x.AssetId.Value)).ExecuteDeleteAsync(CancellationToken.None);
             await db.MediaAssets.Where(x => segmentIds.Contains(x.Id)).ExecuteDeleteAsync(CancellationToken.None);
         }
         await db.MediaAssets.Where(x => renditionIds.Contains(x.Id)).ExecuteDeleteAsync(CancellationToken.None);
