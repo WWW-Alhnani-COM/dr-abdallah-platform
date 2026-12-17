@@ -7,6 +7,7 @@ using DrAbdallah.Api.Commerce;
 using DrAbdallah.Api.Assessments;
 using DrAbdallah.Api.Notifications;
 using DrAbdallah.Api.Support;
+using DrAbdallah.Api.Administration;
 using DrAbdallah.Infrastructure;
 using DrAbdallah.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Identity;
@@ -151,6 +152,7 @@ app.MapHomeworkEndpoints();
 app.MapNotificationEndpoints();
 app.MapSupportEndpoints();
 app.MapAchievementEndpoints();
+app.MapDoctorAdministrationEndpoints();
 
 app.Run();
 
