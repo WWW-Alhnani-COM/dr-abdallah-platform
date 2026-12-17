@@ -12,7 +12,7 @@ export default function StudentAchievementsPage(){
  useEffect(()=>{void load().catch(e=>setError(e.message||"تعذر تحميل الإنجازات."));},[]);
  const withdraw=async()=>{setBusy(true);setError("");setMessage("");try{await withdrawStudentAchievementConsent();await load();setMessage("تم سحب الموافقة وإزالة أهلية الظهور العام.");}catch(e){setError((e as Error).message);}finally{setBusy(false);}};
  const grant=async()=>{if(!consent?.currentPolicyVersion)return;setBusy(true);setError("");setMessage("");try{await grantStudentAchievementConsent(consent.currentPolicyVersion,true);await load();setMessage("تم حفظ سجل الموافقة. النشر العام ما زال معطلاً حتى اعتماد حماية القاصرين.");}catch(e){setError((e as Error).message);}finally{setBusy(false);}};
- const groups=Object.entries((data?.badges||[]).reduce<Record<string,typeof data.badges>>((acc,b)=>{(acc[b.category]??=[]).push(b);return acc;},{}));
+ const groups=Object.entries((data?.badges||[]).reduce<Record<string,StudentAchievementOverview["badges"]>>((acc,b)=>{(acc[b.category]??=[]).push(b);return acc;},{}));
  return <main className="student-area" dir="rtl"><div className="student-area-inner">
  <header className="student-area-top"><div><span className="student-area-kicker">LEARNING ACHIEVEMENTS</span><h1>إنجازاتي وشاراتي</h1><p>إنجازاتك مبنية على نشاطك ونتائجك الفعلية داخل المنصة، دون نقاط أو ترتيب مصطنع.</p></div><Link className="secondary-button" href="/student">لوحة الطالب</Link></header>
  {error&&<p role="alert" className="student-area-alert">{error}</p>}{message&&<p role="status" className="rounded-xl border border-cyan-200 bg-cyan-50 p-3 text-sm text-cyan-900">{message}</p>}
