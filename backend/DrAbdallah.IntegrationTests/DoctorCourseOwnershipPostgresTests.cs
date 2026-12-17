@@ -312,18 +312,30 @@ public sealed class DoctorCourseOwnershipPostgresTests : IClassFixture<PostgresA
     public async Task Plan_order_uses_immutable_snapshot_after_plan_changes()
     {
         var data = await _factory.SeedAsync();
-        var methodCode = "snapshot" + Guid.NewGuid().ToString("N")[..8];
+        const string methodCode = "instapay";
+        var createdPaymentMethod = false;
+        var previousPaymentMethodEnabled = false;
         using (var scope = _factory.Services.CreateScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
             (await db.Courses.SingleAsync(x => x.Id == data.OtherCourseId)).Status = "published";
             (await db.Courses.SingleAsync(x => x.Id == data.UnassignedCourseId)).Status = "published";
-            db.PaymentMethodSettings.Add(new PaymentMethodSetting
+            var method = await db.PaymentMethodSettings.SingleOrDefaultAsync(x => x.MethodCode == methodCode);
+            if (method is null)
             {
-                Id = Guid.NewGuid(), MethodCode = methodCode,
-                DisplayNameAr = "طريقة اختبار اللقطة", DisplayNameEn = "Snapshot test method",
-                AccountIdentifier = "integration-test-account", IsEnabled = true
-            });
+                db.PaymentMethodSettings.Add(new PaymentMethodSetting
+                {
+                    Id = Guid.NewGuid(), MethodCode = methodCode,
+                    DisplayNameAr = "إنستاباي", DisplayNameEn = "InstaPay",
+                    AccountIdentifier = "integration-test-account", IsEnabled = true
+                });
+                createdPaymentMethod = true;
+            }
+            else
+            {
+                previousPaymentMethodEnabled = method.IsEnabled;
+                method.IsEnabled = true;
+            }
             await db.SaveChangesAsync();
         }
 
@@ -433,7 +445,10 @@ public sealed class DoctorCourseOwnershipPostgresTests : IClassFixture<PostgresA
             var method = await cleanupDb.PaymentMethodSettings.SingleOrDefaultAsync(x => x.MethodCode == methodCode);
             if (method is not null)
             {
-                cleanupDb.PaymentMethodSettings.Remove(method);
+                if (createdPaymentMethod)
+                    cleanupDb.PaymentMethodSettings.Remove(method);
+                else
+                    method.IsEnabled = previousPaymentMethodEnabled;
                 await cleanupDb.SaveChangesAsync();
             }
         }
