@@ -5,6 +5,7 @@ using DrAbdallah.Domain.Notifications;
 using DrAbdallah.Infrastructure.Notifications;
 using DrAbdallah.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.AspNetCore.Mvc;
 
 namespace DrAbdallah.Api.Notifications;
 
@@ -80,7 +81,7 @@ public static class NotificationEndpoints
         return Results.Ok(new { enabled = true });
     }
 
-    private static async Task<IResult> UnsubscribeAsync(PushUnsubscribeRequest request, ClaimsPrincipal user, AppDbContext db, CancellationToken ct)
+    private static async Task<IResult> UnsubscribeAsync([FromBody] PushUnsubscribeRequest request, ClaimsPrincipal user, AppDbContext db, CancellationToken ct)
     {
         if (string.IsNullOrWhiteSpace(request.Endpoint)) return Results.BadRequest();
         await db.PushSubscriptions.Where(x => x.UserId == UserId(user) && x.Endpoint == request.Endpoint && x.RevokedAt == null)
