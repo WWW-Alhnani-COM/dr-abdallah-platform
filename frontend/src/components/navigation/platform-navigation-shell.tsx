@@ -63,7 +63,8 @@ export function PlatformNavigationShell({ children }: { children: React.ReactNod
   const [user, setUser] = useState<CurrentUser | null>(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
-  const isAdmin = pathname.startsWith("/admin");
+  const isDoctorLogin = pathname === "/admin-access/login";
+  const isAdmin = pathname === "/admin" || pathname.startsWith("/admin/");
   const isStudent = pathname.startsWith("/student") || Boolean(user && !isAdmin);
   const workspace = isAdmin || isStudent;
   const links = useMemo(() => isAdmin ? adminLinks : isStudent ? studentLinks : publicLinks, [isAdmin, isStudent]);
