@@ -23,7 +23,29 @@ export default function StudentNotificationsPage() {
 
   useEffect(() => { void load(); }, [load]);
 
-  useEffect(() => {\n    if (typeof window === "undefined" || !("serviceWorker" in navigator) || !("PushManager" in window)) { setPushState("unsupported"); return; }\n    navigator.serviceWorker.register("/sw.js").then(reg => reg.pushManager.getSubscription()).then(sub => setPushState(sub ? "enabled" : "disabled")).catch(() => setPushState("disabled"));\n  }, []);\n\n  const togglePush = async () => {\n    setPushBusy(true); setError("");\n    try {\n      const registration = await navigator.serviceWorker.register("/sw.js");\n      const existing = await registration.pushManager.getSubscription();\n      if (existing) { await revokePushSubscription(existing.endpoint); await existing.unsubscribe(); setPushState("disabled"); }\n      else {\n        const publicKey = process.env.NEXT_PUBLIC_WEBPUSH_PUBLIC_KEY;\n        if (!publicKey) throw new Error("إعداد مفتاح Web Push العام غير متوفر في الواجهة.");\n        const decode = (value: string) => { const padded = value + "=".repeat((4 - value.length % 4) % 4); const raw = atob(padded.replace(/-/g, "+").replace(/_/g, "/")); return Uint8Array.from(raw, c => c.charCodeAt(0)); };\n        const subscription = await registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: decode(publicKey) });\n        await savePushSubscription(subscription.toJSON()); setPushState("enabled");\n      }\n    } catch (cause) { setError((cause as { message?: string }).message || "تعذر تغيير إعدادات الإشعارات الفورية."); }\n    finally { setPushBusy(false); }\n  };\n\n  const markRead = async (item: StudentNotification) => {
+  useEffect(() => {
+    if (typeof window === "undefined" || !("serviceWorker" in navigator) || !("PushManager" in window)) { setPushState("unsupported"); return; }
+    navigator.serviceWorker.register("/sw.js").then(reg => reg.pushManager.getSubscription()).then(sub => setPushState(sub ? "enabled" : "disabled")).catch(() => setPushState("disabled"));
+  }, []);
+
+  const togglePush = async () => {
+    setPushBusy(true); setError("");
+    try {
+      const registration = await navigator.serviceWorker.register("/sw.js");
+      const existing = await registration.pushManager.getSubscription();
+      if (existing) { await revokePushSubscription(existing.endpoint); await existing.unsubscribe(); setPushState("disabled"); }
+      else {
+        const publicKey = process.env.NEXT_PUBLIC_WEBPUSH_PUBLIC_KEY;
+        if (!publicKey) throw new Error("إعداد مفتاح Web Push العام غير متوفر في الواجهة.");
+        const decode = (value: string) => { const padded = value + "=".repeat((4 - value.length % 4) % 4); const raw = atob(padded.replace(/-/g, "+").replace(/_/g, "/")); return Uint8Array.from(raw, c => c.charCodeAt(0)); };
+        const subscription = await registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: decode(publicKey) });
+        await savePushSubscription(subscription.toJSON()); setPushState("enabled");
+      }
+    } catch (cause) { setError((cause as { message?: string }).message || "تعذر تغيير إعدادات الإشعارات الفورية."); }
+    finally { setPushBusy(false); }
+  };
+
+  const markRead = async (item: StudentNotification) => {
     if (item.readAt) return;
     try { await markStudentNotificationRead(item.id); await load(); }
     catch (cause) { setError((cause as { message?: string }).message || "تعذر تحديث حالة الإشعار."); }
