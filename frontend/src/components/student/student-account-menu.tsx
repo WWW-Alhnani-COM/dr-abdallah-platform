@@ -10,7 +10,7 @@ import { useLanguage } from "@/components/i18n/language-provider";
 function initials(name: string | null | undefined) {
   const parts = (name ?? "").trim().split(/\s+/).filter(Boolean);
   if (!parts.length) return "ط";
-  return parts.slice(0, 2).map((part) => part[0]).join("");
+  return parts.length === 1 ? parts[0].slice(0, 1) : `${parts[0].slice(0, 1)}${parts[parts.length - 1].slice(0, 1)}`;
 }
 
 export function StudentAccountMenu() {

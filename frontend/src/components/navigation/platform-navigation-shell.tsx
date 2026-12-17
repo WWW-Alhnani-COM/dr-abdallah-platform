@@ -8,6 +8,12 @@ import { useLanguage } from "@/components/i18n/language-provider";
 import { LanguageSwitcher } from "@/components/i18n/language-switcher";
 
 type NavItem = { href: string; ar: string; en: string; icon: string };
+
+function getStudentInitials(name: string | null | undefined, fallback: string) {
+  const parts = (name ?? "").trim().split(/\s+/).filter(Boolean);
+  if (!parts.length) return fallback;
+  return parts.length === 1 ? parts[0].slice(0, 1) : `${parts[0].slice(0, 1)}${parts[parts.length - 1].slice(0, 1)}`;
+}
 const studentLinks: NavItem[] = [
   { href: "/student", ar: "لوحة الطالب", en: "Student dashboard", icon: "⌂" },
   { href: "/student/courses", ar: "كورساتي", en: "My courses", icon: "▤" },
@@ -109,7 +115,7 @@ export function PlatformNavigationShell({ children }: { children: React.ReactNod
       </Link>)}
     </nav>
     <div className="platform-drawer-footer">
-      {user ? <div className="platform-user-card"><span className="platform-user-avatar">{(user.fullName || user.email).trim().slice(0, 1)}</span><span className="platform-user-copy"><strong>{user.fullName || (en ? "Account" : "الحساب")}</strong><small>{user.email}</small></span></div> : null}
+      {user ? <div className="platform-user-card"><span className="platform-user-avatar">{getStudentInitials(user.fullName, en ? "S" : "ط")}</span><span className="platform-user-copy"><strong>{user.fullName || (en ? "Account" : "الحساب")}</strong><small>{user.email}</small></span></div> : null}
       {user ? <button type="button" className="platform-signout" onClick={signOut} disabled={signingOut}>{signingOut ? (en ? "Signing out…" : "جارٍ تسجيل الخروج…") : (en ? "Sign out" : "تسجيل الخروج")} <span aria-hidden="true">↪</span></button> : <Link className="platform-signin-link" href="/auth/login">{en ? "Sign in" : "تسجيل الدخول"}</Link>}
     </div>
   </div>;
