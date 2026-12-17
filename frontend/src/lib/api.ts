@@ -524,3 +524,52 @@ export function sendAdminNotificationBroadcast(data: {
 export function getAdminNotificationTargets() {
   return apiRequest<{ totalStudents: number; grades: Array<{ id: string; nameAr: string; studentCount: number }> }>("/api/v1/admin/notifications/broadcast-targets");
 }
+
+export type SupportTicketStatus = "new" | "under_review" | "awaiting_student" | "replied" | "closed";
+export type SupportAttachment = { id: string; fileName: string; contentType: string; length: number; downloadUrl: string };
+export type SupportMessage = { id: string; body: string; senderRole: string; createdAt: string; attachments: SupportAttachment[] };
+export type SupportTicket = {
+  id: string; referenceNumber: string; subject: string; category: string; status: SupportTicketStatus;
+  createdAt: string; updatedAt: string; studentName?: string | null; messages?: SupportMessage[];
+};
+export type SupportTicketPage = {
+  items: SupportTicket[]; totalCount: number; page: number; pageSize: number; totalPages: number;
+};
+function supportForm(body: string, file?: File | null) {
+  const form = new FormData();
+  form.append("Body", body);
+  if (file) form.append("File", file);
+  return form;
+}
+export function getMySupportTickets(page = 1, status = "") {
+  return apiRequest<SupportTicketPage>(`/api/v1/student/support/tickets?page=${page}&pageSize=15&status=${encodeURIComponent(status)}`);
+}
+export function getMySupportTicket(id: string) {
+  return apiRequest<SupportTicket>(`/api/v1/student/support/tickets/${id}`);
+}
+export function createSupportTicket(data: { subject: string; category: string; body: string; file?: File | null }) {
+  const form = new FormData();
+  form.append("Subject", data.subject);
+  form.append("Category", data.category);
+  form.append("Body", data.body);
+  if (data.file) form.append("File", data.file);
+  return apiRequest<SupportTicket>("/api/v1/student/support/tickets", { method: "POST", body: form });
+}
+export function replySupportTicket(id: string, body: string, file?: File | null) {
+  return apiRequest<SupportMessage>(`/api/v1/student/support/tickets/${id}/messages`, { method: "POST", body: supportForm(body, file) });
+}
+export function getAdminSupportTickets(page = 1, status = "") {
+  return apiRequest<SupportTicketPage>(`/api/v1/admin/support/tickets?page=${page}&pageSize=20&status=${encodeURIComponent(status)}`);
+}
+export function getAdminSupportTicket(id: string) {
+  return apiRequest<SupportTicket>(`/api/v1/admin/support/tickets/${id}`);
+}
+export function replyAdminSupportTicket(id: string, body: string, file?: File | null) {
+  return apiRequest<SupportMessage>(`/api/v1/admin/support/tickets/${id}/messages`, { method: "POST", body: supportForm(body, file) });
+}
+export function updateAdminSupportTicketStatus(id: string, status: SupportTicketStatus) {
+  return apiRequest<SupportTicket>(`/api/v1/admin/support/tickets/${id}/status`, { method: "PATCH", body: JSON.stringify({ status }) });
+}
+export function getSupportAttachmentUrl(id: string) {
+  return getApiAssetUrl(`/api/v1/support/attachments/${id}`);
+}
