@@ -239,7 +239,7 @@ public static class AccountEndpoints
             var targetHeight = Math.Max(1, (int)Math.Round(image.Height * scale));
             using var resized = image.Resize(
                 new SKImageInfo(targetWidth, targetHeight, SKColorType.Rgba8888, SKAlphaType.Premul),
-                SKFilterQuality.High);
+                new SKSamplingOptions(SKFilterMode.Linear, SKMipmapMode.None));
             if (resized is null)
                 return Results.BadRequest(new { message = "تعذر معالجة الصورة." });
 
@@ -270,7 +270,7 @@ public static class AccountEndpoints
             await db.SaveChangesAsync(ct);
             return Results.Ok(new { message = "تم تحديث الصورة الشخصية.", url = "/api/v1/account/avatar" });
         }
-        catch (SKException)
+        catch (Exception exception) when (exception is ArgumentException or InvalidOperationException or IOException)
         {
             return Results.BadRequest(new { message = "تعذر قراءة الصورة؛ اختر ملفاً سليماً." });
         }
