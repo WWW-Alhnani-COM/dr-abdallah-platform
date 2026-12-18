@@ -171,6 +171,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
             entity.Property(x => x.SortOrder).HasColumnName("sort_order");
             entity.Property(x => x.IsPublished).HasColumnName("is_published");
             entity.Property(x => x.ActiveVideoAssetId).HasColumnName("active_video_asset_id");
+            entity.Property(x => x.ScreenPalVideoId).HasColumnName("screenpal_video_id").HasMaxLength(32);
             entity.HasOne<MediaAsset>().WithMany().HasForeignKey(x => x.ActiveVideoAssetId).OnDelete(DeleteBehavior.SetNull);
             entity.Property(x => x.AvailableAt).HasColumnName("available_at");
             entity.Property(x => x.CreatedAt).HasColumnName("created_at");

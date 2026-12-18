@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { HlsVideoPlayer } from "@/components/student/hls-video-player";
+import { ScreenPalVideoPlayer } from "@/components/student/screenpal-video-player";
 import { StudentCommercePanel } from "@/components/student/student-commerce-panel";
 import { useParams, useRouter } from "next/navigation";
 import {
@@ -113,7 +114,7 @@ export default function StudentSectionPage() {
                       {course.lessons.map((lesson) => (
                         <li key={lesson.id}>
                           <div><strong>{en?lesson.titleEn:lesson.titleAr}</strong><span>{lesson.titleEn}</span>
-                            {lesson.activeVideoAssetId ? <HlsVideoPlayer lessonId={lesson.id} title={lesson.titleAr} /> : null}
+                            {lesson.activeVideoAssetId ? <HlsVideoPlayer lessonId={lesson.id} title={lesson.titleAr} /> : lesson.hasScreenPalVideo ? <ScreenPalVideoPlayer lessonId={lesson.id} title={lesson.titleAr} /> : null}
                             {lesson.resources.length > 0 ? <div className="student-lesson-resources">
                               <strong>{en?"Learning resources":"الموارد التعليمية"}</strong>
                               {lesson.resources.map((resource) => (
@@ -124,9 +125,9 @@ export default function StudentSectionPage() {
                               ))}
                             </div> : null}
                           </div>
-                          {lesson.isCompleted ? <span className="student-lesson-completed">{en?"Completed":"مكتمل"}</span> : lesson.activeVideoAssetId ? <span className="student-lesson-completed">{en?"Watch the lesson to record progress":"شاهد الدرس لاحتساب التقدم"}</span> : (
+                          {lesson.isCompleted ? <span className="student-lesson-completed">{en?"Completed":"مكتمل"}</span> : lesson.activeVideoAssetId ? <span className="student-lesson-completed">{en?"Progress is tracked automatically":"يُسجّل التقدم تلقائياً أثناء المشاهدة"}</span> : (
                             <button type="button" disabled={actionId === lesson.id} onClick={() => completeLesson(lesson.id)}>
-                              {actionId === lesson.id ? "جارٍ الحفظ..." : "تحديد كمكتمل"}
+                              {actionId === lesson.id ? (en ? "Saving..." : "جارٍ الحفظ...") : lesson.hasScreenPalVideo ? (en ? "Mark lesson as completed" : "تحديد المحاضرة كمكتملة") : (en ? "Mark as completed" : "تحديد كمكتمل")}
                             </button>
                           )}
                         </li>

@@ -33,6 +33,88 @@ public sealed class DoctorCourseOwnershipPostgresTests : IClassFixture<PostgresA
     public DoctorCourseOwnershipPostgresTests(PostgresApiFactory factory) => _factory = factory;
 
     [Fact]
+    public async Task ScreenPal_lessons_allow_manual_completion_and_Hls_manual_completion_is_rejected()
+    {
+        var data = await _factory.SeedAsync();
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            var course = await db.Courses.SingleAsync(x => x.Id == data.OwnedCourseId);
+            course.Status = "published";
+            await db.SaveChangesAsync();
+        }
+
+        using var ownerClient = _factory.CreateClient();
+        ownerClient.DefaultRequestHeaders.Add("X-Test-User", data.OwnerDoctorId.ToString());
+        ownerClient.DefaultRequestHeaders.Add("X-Test-Role", "Doctor");
+
+        var invalidSource = await ownerClient.PutAsJsonAsync(
+            $"/api/v1/admin/lessons/{data.LessonId}/screenpal",
+            new { videoId = "https://go.screenpal.com/player/cOlFVMnaHL0" });
+        Assert.Equal(HttpStatusCode.BadRequest, invalidSource.StatusCode);
+
+        using var otherDoctorClient = _factory.CreateClient();
+        otherDoctorClient.DefaultRequestHeaders.Add("X-Test-User", data.OtherDoctorId.ToString());
+        otherDoctorClient.DefaultRequestHeaders.Add("X-Test-Role", "Doctor");
+        var forbiddenUpdate = await otherDoctorClient.PutAsJsonAsync(
+            $"/api/v1/admin/lessons/{data.LessonId}/screenpal",
+            new { videoId = "cOlFVMnaHL0" });
+        Assert.Equal(HttpStatusCode.Forbidden, forbiddenUpdate.StatusCode);
+
+        var configured = await ownerClient.PutAsJsonAsync(
+            $"/api/v1/admin/lessons/{data.LessonId}/screenpal",
+            new { videoId = "cOlFVMnaHL0" });
+        Assert.Equal(HttpStatusCode.OK, configured.StatusCode);
+
+        using var studentClient = _factory.CreateClient();
+        studentClient.DefaultRequestHeaders.Add("X-Test-User", data.StudentId.ToString());
+        studentClient.DefaultRequestHeaders.Add("X-Test-Role", "Student");
+        var playback = await studentClient.GetAsync($"/api/v1/student/lessons/{data.LessonId}/screenpal");
+        Assert.Equal(HttpStatusCode.OK, playback.StatusCode);
+        var playbackPayload = await playback.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Contains("https://go.screenpal.com/player/cOlFVMnaHL0",
+            playbackPayload.GetProperty("embedUrl").GetString());
+
+        var completion = await studentClient.PostAsync(
+            $"/api/v1/student/lessons/{data.LessonId}/complete", content: null);
+        Assert.Equal(HttpStatusCode.OK, completion.StatusCode);
+
+        using var unentitledClient = _factory.CreateClient();
+        unentitledClient.DefaultRequestHeaders.Add("X-Test-User", Guid.NewGuid().ToString());
+        unentitledClient.DefaultRequestHeaders.Add("X-Test-Role", "Student");
+        var deniedPlayback = await unentitledClient.GetAsync($"/api/v1/student/lessons/{data.LessonId}/screenpal");
+        Assert.Equal(HttpStatusCode.Forbidden, deniedPlayback.StatusCode);
+        var deniedCompletion = await unentitledClient.PostAsync(
+            $"/api/v1/student/lessons/{data.LessonId}/complete", content: null);
+        Assert.Equal(HttpStatusCode.Forbidden, deniedCompletion.StatusCode);
+
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            var lesson = await db.CourseLessons.SingleAsync(x => x.Id == data.LessonId);
+            lesson.ScreenPalVideoId = null;
+            lesson.ActiveVideoAssetId = data.AssetId;
+            await db.SaveChangesAsync();
+        }
+
+        var hlsManualCompletion = await studentClient.PostAsync(
+            $"/api/v1/student/lessons/{data.LessonId}/complete", content: null);
+        Assert.Equal(HttpStatusCode.Conflict, hlsManualCompletion.StatusCode);
+
+        var switchBackToScreenPal = await ownerClient.PutAsJsonAsync(
+            $"/api/v1/admin/lessons/{data.LessonId}/screenpal",
+            new { videoId = "cOlFVMnaHL0" });
+        Assert.Equal(HttpStatusCode.OK, switchBackToScreenPal.StatusCode);
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            var lesson = await db.CourseLessons.SingleAsync(x => x.Id == data.LessonId);
+            Assert.Null(lesson.ActiveVideoAssetId);
+            Assert.Equal("cOlFVMnaHL0", lesson.ScreenPalVideoId);
+        }
+    }
+
+    [Fact]
     public async Task Doctor_endpoints_enforce_course_ownership_and_ownership_migration_is_applied()
     {
         var data = await _factory.SeedAsync();

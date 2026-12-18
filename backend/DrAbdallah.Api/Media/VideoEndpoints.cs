@@ -28,10 +28,11 @@ public static class VideoEndpoints
                 .OrderBy(x => x.SortOrder)
                 .Select(x => new { x.Id, x.TitleAr, x.TitleEn, x.SortOrder, x.IsPublished, x.ActiveVideoAssetId,
                     VideoStatus = db.MediaAssets.Where(a => a.Id == x.ActiveVideoAssetId).Select(a => a.Status).FirstOrDefault(),
-                    VideoVersion = db.MediaAssets.Where(a => a.Id == x.ActiveVideoAssetId).Select(a => (int?)a.Version).FirstOrDefault() })
+                    VideoVersion = db.MediaAssets.Where(a => a.Id == x.ActiveVideoAssetId).Select(a => (int?)a.Version).FirstOrDefault(), x.ScreenPalVideoId })
                 .ToListAsync(cancellationToken);
             return Results.Ok(lessons);
         });
+        doctor.MapPut("/lessons/{lessonId:guid}/screenpal", SetScreenPalVideoAsync);
         doctor.MapPost("/lessons/{lessonId:guid}/videos/uploads", CreateUploadAsync);
         doctor.MapPut("/videos/uploads/{uploadId:guid}/chunks/{chunkIndex:int}", UploadChunkAsync);
         doctor.MapGet("/videos/uploads/{uploadId:guid}", GetUploadStatusAsync);
@@ -43,6 +44,7 @@ public static class VideoEndpoints
             .WithTags("Protected video playback")
             .RequireAuthorization(policy => policy.RequireRole("Student"));
         student.MapGet("/lessons/{lessonId:guid}/playback", GetLessonPlaybackAsync);
+        student.MapGet("/lessons/{lessonId:guid}/screenpal", GetScreenPalPlaybackAsync);
         student.MapGet("/videos/{sourceAssetId:guid}/master.m3u8", GetMasterPlaylistAsync);
         student.MapGet("/videos/renditions/{renditionId:guid}.m3u8", GetRenditionPlaylistAsync);
         student.MapGet("/videos/segments/{segmentId:guid}", GetSegmentAsync);
@@ -258,6 +260,7 @@ public static class VideoEndpoints
                 .ExecuteUpdateAsync(update => update.SetProperty(x => x.IsPublished, false), cancellationToken);
             asset.IsPublished = true;
             lesson.ActiveVideoAssetId = asset.Id;
+            lesson.ScreenPalVideoId = null;
             lesson.UpdatedAt = DateTimeOffset.UtcNow;
             db.AuditEvents.Add(new AuditEvent
             {
@@ -274,6 +277,67 @@ public static class VideoEndpoints
         }
     }
 
+
+    private static async Task<IResult> SetScreenPalVideoAsync(
+        Guid lessonId, ScreenPalVideoRequest request, ClaimsPrincipal principal,
+        AppDbContext db, CancellationToken cancellationToken)
+    {
+        var videoId = string.IsNullOrWhiteSpace(request.VideoId) ? null : request.VideoId.Trim();
+        if (videoId is not null && (videoId.Length is < 8 or > 32 || !videoId.All(char.IsAsciiLetterOrDigit)))
+            return Results.ValidationProblem(new Dictionary<string, string[]> {
+                ["videoId"] = ["معرّف ScreenPal غير صالح. أدخل معرّف الفيديو فقط دون رابط أو HTML."]
+            });
+
+        await using var transaction = await db.Database.BeginTransactionAsync(
+            System.Data.IsolationLevel.Serializable, cancellationToken);
+        try
+        {
+            var lesson = await db.CourseLessons.SingleOrDefaultAsync(x => x.Id == lessonId, cancellationToken);
+            if (lesson is null) return Results.NotFound();
+
+            // Switching to ScreenPal atomically deactivates the current HLS source.
+            if (videoId is not null && lesson.ActiveVideoAssetId is Guid activeAssetId)
+            {
+                var activeAsset = await db.MediaAssets.SingleOrDefaultAsync(
+                    x => x.Id == activeAssetId && x.Kind == "source", cancellationToken);
+                if (activeAsset is not null) activeAsset.IsPublished = false;
+                lesson.ActiveVideoAssetId = null;
+            }
+
+            lesson.ScreenPalVideoId = videoId;
+            lesson.UpdatedAt = DateTimeOffset.UtcNow;
+            db.AuditEvents.Add(new AuditEvent {
+                Id = Guid.NewGuid(), ActorUserId = GetUserId(principal),
+                Action = videoId is null ? "lesson.screenpal.removed" : "lesson.screenpal.updated",
+                EntityType = "lesson", EntityId = lesson.Id
+            });
+            await db.SaveChangesAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
+            return Results.Ok(new { lesson.Id, lesson.ScreenPalVideoId });
+        }
+        catch (Exception exception) when (IsPostgresConcurrencyConflict(exception))
+        {
+            return Results.Conflict(new { message = "تعارض تغيير مصدر المحاضرة مع عملية أخرى. أعد تحميل الدرس وحاول مجدداً." });
+        }
+    }
+
+    private static async Task<IResult> GetScreenPalPlaybackAsync(
+        Guid lessonId, ClaimsPrincipal principal, AppDbContext db, CancellationToken cancellationToken)
+    {
+        var studentId = GetUserId(principal);
+        if (studentId is null) return Results.Unauthorized();
+        var lesson = await db.CourseLessons.AsNoTracking()
+            .Where(x => x.Id == lessonId && x.IsPublished && x.Course.Status == "published" &&
+                x.ActiveVideoAssetId == null && x.ScreenPalVideoId != null)
+            .Select(x => new { x.Id, x.CourseId, VideoId = x.ScreenPalVideoId! })
+            .SingleOrDefaultAsync(cancellationToken);
+        if (lesson is null) return Results.NotFound();
+        if (!await HasCourseAccessAsync(db, studentId.Value, lesson.CourseId, cancellationToken))
+            return Results.Forbid();
+
+        var embedUrl = $"https://go.screenpal.com/player/{lesson.VideoId}?ff=1&title=0&ahc=1&tl=1&bg=transparent";
+        return Results.Ok(new { lesson.Id, EmbedUrl = embedUrl });
+    }
 
     private static async Task<IResult> GetLessonPlaybackAsync(
         Guid lessonId, ClaimsPrincipal principal, AppDbContext db, CancellationToken cancellationToken)
@@ -391,3 +455,5 @@ public static class VideoEndpoints
 
 public sealed record CreateVideoUploadRequest(
     string FileName, string ContentType, long TotalBytes, string? Sha256, int ChunkSize = 0);
+
+public sealed record ScreenPalVideoRequest(string? VideoId);
