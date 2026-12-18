@@ -143,7 +143,7 @@ export function PlatformNavigationShell({ children }: { children: React.ReactNod
   </Link>;
 
   const navigation = <div className="platform-drawer-inner">
-    <div className="platform-drawer-brand">{brand}<span>{isAdmin ? (en ? "DOCTOR WORKSPACE" : "مساحة إدارة الدكتور") : isStudent ? (en ? "LEARNING SPACE" : "مساحتك التعليمية") : (en ? "EXPLORE THE PLATFORM" : "استكشف المنصة")}</span></div>
+    <div className="platform-drawer-brand">{brand}<span>{isAdmin ? (en ? "DOCTOR WORKSPACE" : "مساحة إدارة الدكتور") : isStudentWorkspace ? (en ? "LEARNING SPACE" : "مساحتك التعليمية") : (en ? "EXPLORE THE PLATFORM" : "استكشف المنصة")}</span></div>
     <nav className="platform-side-links" aria-label={en ? "Main navigation" : "روابط التنقل"}>
       {links.map((item) => <Link key={item.href} href={item.href} aria-current={isActive(pathname, item.href) ? "page" : undefined} className={isActive(pathname, item.href) ? "is-active" : ""}>
         <span className="platform-nav-icon" aria-hidden="true">{item.icon}</span><span>{en ? item.en : item.ar}</span>
