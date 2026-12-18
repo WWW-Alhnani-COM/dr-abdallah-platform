@@ -375,8 +375,9 @@ body {
 }
 
 
-/* Doctor workspace layout: keep every admin page inside the area below the
-   global header and beside the desktop navigation rail. */
+/* Doctor admin shell geometry aligned with the VELORA workspace pattern.
+   The sidebar owns the full viewport height; header and page content use the
+   remaining inline space through padding, not competing margins/widths. */
 .platform-shell-admin {
   --platform-admin-content-gutter: clamp(14px, 2.4vw, 34px);
   width: 100%;
@@ -385,29 +386,33 @@ body {
 }
 
 .platform-shell-admin .platform-desktop-sidebar {
-  inset-block-start: var(--platform-header-height);
-  inset-block-end: 0;
-  height: auto;
-  min-height: 0;
+  inset-block: 0;
+  inset-inline-start: 0;
+  width: var(--platform-sidebar-width);
+  height: 100vh;
+  height: 100dvh;
 }
 
 .platform-shell-admin .platform-global-header {
-  position: sticky;
-  inset-block-start: 0;
-  width: auto;
+  width: 100%;
   min-width: 0;
+  margin-inline-start: 0;
+  padding-inline-start: calc(var(--platform-sidebar-width) + clamp(16px, 3vw, 38px));
+  box-sizing: border-box;
 }
 
 .platform-shell-admin .platform-shell-content {
-  width: auto;
+  width: 100%;
   min-width: 0;
   max-width: none;
   min-height: calc(100vh - var(--platform-header-height));
+  margin-inline-start: 0;
+  padding-inline-start: var(--platform-sidebar-width);
+  box-sizing: border-box;
   overflow-x: clip;
 }
 
 .platform-shell-admin .platform-shell-content > * {
-  width: 100%;
   min-width: 0;
   max-width: 100%;
 }
@@ -417,11 +422,8 @@ body {
   min-width: 0;
   min-height: calc(100vh - var(--platform-header-height));
   padding: var(--platform-admin-content-gutter);
+  box-sizing: border-box;
   overflow-x: clip;
-}
-
-.platform-shell-admin .doctor-admin-header {
-  display: none !important;
 }
 
 .platform-shell-admin .doctor-admin-content {
@@ -429,58 +431,19 @@ body {
   max-width: 1480px;
   min-width: 0;
   margin-inline: auto;
-  gap: clamp(16px, 2vw, 26px);
 }
 
 .platform-shell-admin .doctor-admin-content > *,
 .platform-shell-admin .doctor-admin-panel,
 .platform-shell-admin .doctor-admin-course-list,
-.platform-shell-admin .doctor-admin-course-list > article {
+.platform-shell-admin .doctor-admin-course-list > * {
   min-width: 0;
   max-width: 100%;
 }
 
 .platform-shell-admin .doctor-admin-panel {
   width: 100%;
-  padding: clamp(16px, 2.2vw, 30px);
-}
-
-.platform-shell-admin .doctor-admin-panel form,
-.platform-shell-admin .doctor-admin-panel .grid,
-.platform-shell-admin .doctor-admin-panel .flex {
-  min-width: 0;
-}
-
-.platform-shell-admin .doctor-admin-panel form {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: clamp(12px, 1.5vw, 20px);
-}
-
-.platform-shell-admin .doctor-admin-panel form > *,
-.platform-shell-admin .doctor-admin-panel label,
-.platform-shell-admin .doctor-admin-panel :is(input, select, textarea) {
-  min-width: 0;
-  max-width: 100%;
-  width: 100%;
-}
-
-.platform-shell-admin .doctor-admin-panel :is(button, a) {
-  max-width: 100%;
-  white-space: normal;
-  overflow-wrap: anywhere;
-}
-
-.platform-shell-admin .doctor-admin-course-list > article {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: start;
-  gap: 14px;
-}
-
-.platform-shell-admin .doctor-admin-course-list > article > div,
-.platform-shell-admin .doctor-admin-course-list > article > :is(section, form) {
-  min-width: 0;
-  max-width: 100%;
+  box-sizing: border-box;
 }
 
 .platform-shell-admin :is(.overflow-x-auto, .overflow-auto) {
@@ -498,9 +461,15 @@ body {
     display: none;
   }
 
-  .platform-shell-admin .platform-global-header,
+  .platform-shell-admin .platform-global-header {
+    margin-inline-start: 0;
+    padding-inline-start: 12px;
+  }
+
   .platform-shell-admin .platform-shell-content {
     margin-inline-start: 0;
+    padding-inline-start: 0;
+    width: 100%;
   }
 
   .platform-shell-admin .doctor-admin {
@@ -510,19 +479,6 @@ body {
 }
 
 @media (max-width: 760px) {
-  .platform-shell-admin .doctor-admin-panel form {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .platform-shell-admin .doctor-admin-course-list > article {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .platform-shell-admin .doctor-admin-course-list > article > * {
-    min-width: 0;
-    max-width: 100%;
-  }
-
   .platform-shell-admin .doctor-admin-panel {
     padding: 17px;
     border-radius: 16px;
@@ -536,11 +492,5 @@ body {
 
   .platform-shell-admin .doctor-admin-panel {
     padding: 14px 12px;
-  }
-
-  .platform-shell-admin .doctor-admin-panel h1,
-  .platform-shell-admin .doctor-admin-panel h2,
-  .platform-shell-admin .doctor-admin-panel h3 {
-    overflow-wrap: anywhere;
   }
 }
