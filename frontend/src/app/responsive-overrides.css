@@ -778,3 +778,123 @@ body {
     padding: 9px;
   }
 }
+
+
+/* Keep course purchase settings and lesson management in separate,
+   full-width rows inside each catalog card. */
+.platform-shell-admin .doctor-admin-course-list > article > .doctor-course-pricing {
+  grid-column: 1 / -1 !important;
+  grid-row: auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  justify-items: stretch;
+  gap: 12px;
+  width: 100%;
+  min-width: 0;
+  padding: 16px;
+  border: 1px solid #dceaf1;
+  border-radius: 14px;
+  background: #f7fbfd;
+}
+
+.platform-shell-admin .doctor-admin-course-list > article > .doctor-course-lessons {
+  grid-column: 1 / -1 !important;
+  grid-row: auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  padding: 18px 0 0;
+  border-top: 2px solid #dceaf1;
+}
+
+.platform-shell-admin .doctor-course-pricing > *,
+.platform-shell-admin .doctor-course-lessons > * {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.platform-shell-admin .doctor-course-pricing .doctor-pricing-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  width: 100%;
+}
+
+.platform-shell-admin .doctor-course-pricing .doctor-pricing-toggle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-width: 0;
+  flex-wrap: wrap;
+}
+
+.platform-shell-admin .doctor-lesson-create {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: end;
+  gap: 12px;
+  width: 100%;
+  min-width: 0;
+  padding: 16px;
+  border: 1px solid #dceaf1;
+  border-radius: 14px;
+  background: #fff;
+}
+
+.platform-shell-admin .doctor-lesson-create > strong,
+.platform-shell-admin .doctor-lesson-create > button {
+  grid-column: 1 / -1;
+  justify-self: start;
+  max-width: 100%;
+}
+
+.platform-shell-admin .doctor-lesson-create > input {
+  width: 100%;
+  min-width: 0;
+}
+
+.platform-shell-admin .doctor-lesson-list,
+.platform-shell-admin .doctor-lesson-item {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+}
+
+@media (max-width: 760px) {
+  .platform-shell-admin .doctor-course-pricing .doctor-pricing-fields,
+  .platform-shell-admin .doctor-lesson-create {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .platform-shell-admin .doctor-lesson-create > strong,
+  .platform-shell-admin .doctor-lesson-create > button {
+    grid-column: 1;
+    justify-self: stretch;
+  }
+
+  .platform-shell-admin .doctor-course-pricing,
+  .platform-shell-admin .doctor-course-lessons,
+  .platform-shell-admin .doctor-lesson-create {
+    padding-inline: 12px;
+  }
+
+  .platform-shell-admin .doctor-lesson-item > div[style*="grid-template-columns"] {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+}
+
+@media (max-width: 420px) {
+  .platform-shell-admin .doctor-admin-course-list > article {
+    padding: 12px;
+  }
+
+  .platform-shell-admin .doctor-course-pricing,
+  .platform-shell-admin .doctor-lesson-create {
+    padding: 12px;
+  }
+}
