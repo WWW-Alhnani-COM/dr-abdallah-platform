@@ -1,0 +1,375 @@
+/* Platform-wide responsive safeguards and layout refinements.
+   Loaded after globals.css so these rules normalize shared surfaces without
+   changing route behavior, authentication, or the approved visual identity. */
+
+:where(.platform-shell, .platform-shell-content, .platform-shell-content > *,
+  .doctor-admin, .doctor-admin-content, .student-area, .student-area-inner,
+  .account-page, .account-grid) {
+  min-width: 0;
+}
+
+html, body {
+  width: 100%;
+  max-width: 100%;
+}
+
+body {
+  overflow-x: clip;
+}
+
+:where(img, video, iframe, canvas, svg) {
+  max-width: 100%;
+}
+
+:where(input, select, textarea, button) {
+  max-width: 100%;
+}
+
+:where(p, h1, h2, h3, h4, a, button, label, td, th, strong, span) {
+  overflow-wrap: anywhere;
+}
+
+:where(pre, code) {
+  max-width: 100%;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.platform-shell-content {
+  width: 100%;
+}
+
+.platform-shell-content > * {
+  max-width: 100%;
+}
+
+.doctor-admin-header,
+.doctor-admin-content {
+  width: min(1180px, 100%);
+}
+
+.doctor-admin-header > div {
+  min-width: 0;
+  flex: 1 1 260px;
+}
+
+.doctor-admin-brand {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+.doctor-admin-brand img {
+  display: block;
+  max-width: min(190px, 100%);
+  height: auto;
+}
+
+.doctor-admin-panel,
+.account-panel,
+.student-area .doctor-admin-panel {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.doctor-admin-panel form {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.doctor-admin-panel :is(input, select, textarea) {
+  min-width: 0;
+  width: 100%;
+}
+
+:where(.overflow-x-auto, .student-area table, .doctor-admin-content table) {
+  max-width: 100%;
+}
+
+.overflow-x-auto {
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+:where(.doctor-admin-panel, .student-area, .account-page) .flex {
+  min-width: 0;
+}
+
+.student-welcome-inner,
+.student-area-top,
+.account-page-header {
+  min-width: 0;
+}
+
+.student-welcome-inner > *,
+.student-area-top > *,
+.account-grid > *,
+.doctor-admin-content > * {
+  min-width: 0;
+}
+
+:where(.student-area, .doctor-admin, .account-page) button,
+:where(.student-area, .doctor-admin, .account-page) a {
+  touch-action: manipulation;
+}
+
+@media (max-width: 1023px) {
+  .platform-shell-workspace .platform-shell-content {
+    width: 100%;
+  }
+
+  .platform-shell-workspace .student-welcome-inner {
+    grid-template-columns: minmax(0, 1fr) minmax(220px, .8fr);
+    gap: clamp(16px, 3vw, 28px);
+  }
+
+  .platform-shell-workspace .student-area .grid,
+  .platform-shell-workspace .account-grid {
+    min-width: 0;
+  }
+
+  .doctor-admin-header {
+    gap: 16px;
+  }
+}
+
+@media (max-width: 760px) {
+  .doctor-admin {
+    padding: 20px 16px 48px;
+  }
+
+  .doctor-admin-header {
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+
+  .doctor-admin-header > div {
+    order: 2;
+    flex: 1 1 100%;
+  }
+
+  .doctor-admin-header > a:last-child {
+    order: 3;
+    max-width: 100%;
+  }
+
+  .doctor-admin-content {
+    gap: 16px;
+  }
+
+  .doctor-admin-panel form {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .doctor-admin-panel form > * {
+    min-width: 0;
+  }
+
+  .doctor-admin-panel :is(.flex.items-center, .flex.justify-between) {
+    flex-wrap: wrap;
+  }
+
+  .platform-shell-workspace .student-welcome-inner {
+    display: block;
+    width: min(calc(100% - 32px), 680px);
+    padding-block: 34px;
+  }
+
+  .platform-shell-workspace .student-welcome-art {
+    min-height: 170px;
+    margin-top: 18px;
+  }
+
+  .platform-shell-workspace .student-courses-section,
+  .platform-shell-workspace .student-sections-section,
+  .platform-shell-workspace .student-journey-section {
+    padding-inline: 16px;
+  }
+
+  .platform-shell-workspace .student-section-heading {
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .platform-shell-workspace .student-sections-grid,
+  .platform-shell-workspace .student-journey-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .platform-shell-workspace .account-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .platform-shell-workspace .student-area table {
+    min-width: 620px;
+  }
+}
+
+@media (max-width: 560px) {
+  .platform-global-header {
+    padding-inline: 12px;
+  }
+
+  .platform-header-start,
+  .platform-header-end {
+    gap: 7px;
+  }
+
+  .platform-shell-brand img {
+    width: clamp(112px, 31vw, 150px);
+  }
+
+  .platform-header-login,
+  .platform-header-cta {
+    min-height: 36px;
+    padding-inline: 9px;
+    font-size: 10px;
+  }
+
+  .platform-menu-trigger {
+    width: 40px;
+    height: 40px;
+    flex-basis: 40px;
+  }
+
+  .doctor-admin {
+    padding: 16px 12px 40px;
+  }
+
+  .doctor-admin-header h1 {
+    font-size: clamp(1.45rem, 7vw, 1.9rem);
+    line-height: 1.35;
+  }
+
+  .doctor-admin-header p {
+    font-size: .88rem;
+    line-height: 1.75;
+  }
+
+  .doctor-admin-panel,
+  .student-area .doctor-admin-panel,
+  .account-page .account-panel {
+    padding: 17px 14px;
+    border-radius: 16px;
+  }
+
+  .doctor-admin-panel h2 {
+    font-size: 1.15rem;
+    line-height: 1.5;
+  }
+
+  .doctor-admin-panel :is(input, select, textarea),
+  .student-area :is(input, select, textarea),
+  .account-page :is(input, select, textarea) {
+    min-height: 44px;
+    font-size: 16px;
+  }
+
+  .doctor-admin-panel textarea,
+  .student-area textarea,
+  .account-page textarea {
+    min-height: 110px;
+  }
+
+  .doctor-admin-panel .secondary-button,
+  .doctor-admin-panel .primary-button,
+  .student-area .secondary-button,
+  .student-area .primary-button {
+    min-height: 42px;
+    max-width: 100%;
+    white-space: normal;
+  }
+
+  .platform-shell-workspace .student-sections-grid,
+  .platform-shell-workspace .student-journey-grid,
+  .platform-shell-workspace .student-commerce-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .platform-shell-workspace .student-section-card {
+    min-height: 128px;
+  }
+
+  .platform-shell-workspace .student-area-top {
+    gap: 12px;
+  }
+
+  .platform-shell-workspace .student-area-top > a {
+    max-width: 100%;
+  }
+
+  .platform-shell-workspace .student-area .doctor-admin-panel > .flex:first-child {
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .platform-shell-workspace .student-area .doctor-admin-panel table {
+    font-size: .78rem;
+  }
+
+  .auth-page {
+    min-height: 100svh;
+    padding: 20px 12px;
+  }
+
+  .auth-card {
+    padding: 24px 18px;
+    border-radius: 19px;
+  }
+}
+
+@media (max-width: 380px) {
+  .platform-shell-brand img {
+    width: 108px;
+  }
+
+  .platform-header-end .global-language-switch {
+    gap: 0;
+    padding-inline: 3px;
+  }
+
+  .platform-header-end .global-language-switch button {
+    min-width: 21px;
+    padding-inline: 3px;
+  }
+
+  .platform-header-login,
+  .platform-header-cta {
+    padding-inline: 7px;
+    font-size: 9px;
+  }
+
+  .doctor-admin-panel,
+  .student-area .doctor-admin-panel {
+    padding-inline: 12px;
+  }
+}
+
+@media (min-width: 1440px) {
+  .platform-shell-workspace .platform-shell-content {
+    max-width: none;
+  }
+
+  .platform-shell-workspace .student-area-inner,
+  .platform-shell-workspace .account-grid,
+  .platform-shell-workspace .account-page-header,
+  .platform-shell-workspace .student-section-heading,
+  .platform-shell-workspace .student-coverflow,
+  .platform-shell-workspace .student-sections-grid,
+  .platform-shell-workspace .student-journey-grid {
+    max-width: 1240px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .platform-shell *,
+  .doctor-admin *,
+  .student-area *,
+  .account-page * {
+    scroll-behavior: auto !important;
+    transition-duration: .01ms !important;
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}

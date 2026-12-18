@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import "./globals.css";
+import "./responsive-overrides.css";
 import { LanguageProvider } from "@/components/i18n/language-provider";
 import { PlatformNavigationShell } from "@/components/navigation/platform-navigation-shell";
 
