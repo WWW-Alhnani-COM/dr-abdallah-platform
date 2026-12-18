@@ -7,6 +7,7 @@ export type CurrentUser = {
   emailConfirmed: boolean;
   fullName: string | null;
   gradeId: string | null;
+  roles: string[];
   language?: "ar" | "en";
 };
 
