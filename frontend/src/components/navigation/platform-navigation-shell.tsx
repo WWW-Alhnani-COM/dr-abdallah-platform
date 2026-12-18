@@ -87,7 +87,7 @@ export function PlatformNavigationShell({ children }: { children: React.ReactNod
           router.replace(hasStudentRole ? "/student" : "/auth/login");
           return;
         }
-        if (isStudentWorkspace && !hasStudentRole) {
+        if (isStudentWorkspace && (!hasStudentRole || hasDoctorRole)) {
           router.replace(hasDoctorRole ? "/admin/dashboard" : "/auth/login");
           return;
         }
