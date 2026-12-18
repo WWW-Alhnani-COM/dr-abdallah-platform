@@ -65,7 +65,7 @@ export function PlatformNavigationShell({ children }: { children: React.ReactNod
   const [signingOut, setSigningOut] = useState(false);
   const isDoctorLogin = pathname === "/admin-access/login";
   const isAdmin = pathname === "/admin" || pathname.startsWith("/admin/");
-  const isStudent = pathname.startsWith("/student") || Boolean(user && !isAdmin);
+  const isStudent = pathname.startsWith("/student");
   const workspace = isAdmin || isStudent;
   const links = useMemo(() => isAdmin ? adminLinks : isStudent ? studentLinks : publicLinks, [isAdmin, isStudent]);
 
@@ -126,7 +126,7 @@ export function PlatformNavigationShell({ children }: { children: React.ReactNod
   return <div className={`platform-shell ${workspace ? "platform-shell-workspace" : "platform-shell-public"} ${isAdmin ? "platform-shell-admin" : ""}`} dir={en ? "ltr" : "rtl"}>
     <header className="platform-global-header">
       <div className="platform-header-start">
-        <button type="button" className="platform-menu-trigger" aria-label={drawerOpen ? (en ? "Close menu" : "إغلاق القائمة") : (en ? "Open menu" : "فتح القائمة")} aria-expanded={drawerOpen} aria-controls="platform-navigation-drawer" onClick={() => setDrawerOpen((open) => !open)}><span/><span/><span/></button>
+        {workspace ? <button type="button" className="platform-menu-trigger" aria-label={drawerOpen ? (en ? "Close menu" : "إغلاق القائمة") : (en ? "Open menu" : "فتح القائمة")} aria-expanded={drawerOpen} aria-controls="platform-navigation-drawer" onClick={() => setDrawerOpen((open) => !open)}><span/><span/><span/></button> : null}
         {brand}
       </div>
       {!workspace ? <nav className="platform-public-desktop-nav" aria-label={en ? "Main navigation" : "التنقل الرئيسي"}>{publicLinks.map((item) => <Link key={item.href} href={item.href}>{en ? item.en : item.ar}</Link>)}</nav> : null}
@@ -138,7 +138,7 @@ export function PlatformNavigationShell({ children }: { children: React.ReactNod
       </div>
     </header>
     {workspace ? <aside className="platform-desktop-sidebar">{navigation}</aside> : null}
-    {drawerOpen ? <div className="platform-drawer-layer" id="platform-navigation-drawer">
+    {workspace && drawerOpen ? <div className="platform-drawer-layer" id="platform-navigation-drawer">
       <button type="button" className="platform-drawer-backdrop" aria-label={en ? "Close navigation" : "إغلاق القائمة"} onClick={() => setDrawerOpen(false)} />
       <aside className="platform-mobile-drawer">{navigation}</aside>
     </div> : null}
