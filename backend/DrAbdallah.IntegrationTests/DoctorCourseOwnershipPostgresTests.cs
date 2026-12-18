@@ -33,7 +33,7 @@ public sealed class DoctorCourseOwnershipPostgresTests : IClassFixture<PostgresA
     public DoctorCourseOwnershipPostgresTests(PostgresApiFactory factory) => _factory = factory;
 
     [Fact]
-    public async Task ScreenPal_lessons_allow_manual_completion_but_Hls_remains_automatically_tracked()
+    public async Task ScreenPal_lessons_allow_manual_completion_and_Hls_manual_completion_is_rejected()
     {
         var data = await _factory.SeedAsync();
         using (var scope = _factory.Services.CreateScope())
