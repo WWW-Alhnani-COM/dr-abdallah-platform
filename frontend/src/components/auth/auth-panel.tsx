@@ -34,7 +34,7 @@ export function AuthPanel({ mode }: { mode: AuthMode }) {
       } else {
         const result = await loginStudent({ email, password });
         setMessage(result.message || "Signed in successfully.");
-        router.replace("/");
+        router.replace("/student");
         router.refresh();
       }
     } catch (cause) {
