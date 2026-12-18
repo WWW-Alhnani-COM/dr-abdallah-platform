@@ -7,7 +7,7 @@
 3. Save the ScreenPal source. The API accepts only 8–32 ASCII letters or digits and builds the player URL using the fixed `go.screenpal.com` host.
 4. Publish the lesson when it is ready for students.
 
-A lesson cannot use ScreenPal and an active HLS asset at the same time. Publishing an HLS asset clears the ScreenPal source.
+A lesson cannot use ScreenPal and an active HLS asset at the same time. Setting ScreenPal deactivates the current HLS source; publishing an HLS asset clears the ScreenPal source.
 
 ## Student access and completion
 
