@@ -352,6 +352,7 @@ public static class AuthEndpoints
         var profile = await db.StudentProfiles.AsNoTracking()
             .SingleOrDefaultAsync(item => item.UserId == user.Id);
 
+        var roles = await userManager.GetRolesAsync(user);
         return Results.Ok(new
         {
             id = user.Id,
@@ -359,7 +360,8 @@ public static class AuthEndpoints
             emailConfirmed = user.EmailConfirmed,
             language = user.LanguageCode,
             fullName = profile?.FullName ?? user.FullName,
-            gradeId = profile?.GradeId
+            gradeId = profile?.GradeId,
+            roles
         });
     }
 

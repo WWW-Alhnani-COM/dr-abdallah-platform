@@ -8,13 +8,22 @@ import { getCurrentUser } from "@/lib/api";
 export default function HomePage() {
   const router = useRouter();
   const [checkingSession, setCheckingSession] = useState(true);
+  const [sessionError, setSessionError] = useState("");
 
   useEffect(() => {
     let active = true;
 
     getCurrentUser()
-      .then(() => {
-        if (active) router.replace("/student");
+      .then((current) => {
+        if (!active) return;
+        if (current.roles?.includes("Doctor")) {
+          router.replace("/admin/dashboard");
+        } else if (current.roles?.includes("Student")) {
+          router.replace("/student");
+        } else {
+          setSessionError("هذا الحساب لا يمتلك دوراً مفعلاً للوصول إلى المنصة.");
+          setCheckingSession(false);
+        }
       })
       .catch(() => {
         if (active) setCheckingSession(false);
@@ -34,5 +43,10 @@ export default function HomePage() {
     );
   }
 
-  return <main className="auth-page"><AuthPanel mode="login" /></main>;
+  return (
+    <main className="auth-page">
+      {sessionError ? <p className="form-alert error" role="alert">{sessionError}</p> : null}
+      <AuthPanel mode="login" />
+    </main>
+  );
 }

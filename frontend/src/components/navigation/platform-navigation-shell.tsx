@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { getCurrentUser, logoutStudent, type CurrentUser } from "@/lib/api";
 import { useLanguage } from "@/components/i18n/language-provider";
@@ -58,23 +58,60 @@ function isActive(pathname: string, href: string) {
 
 export function PlatformNavigationShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
+  const router = useRouter();
   const { language } = useLanguage();
   const en = language === "en";
   const [user, setUser] = useState<CurrentUser | null>(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
+  const [authChecking, setAuthChecking] = useState(true);
+  const [authCheckedPath, setAuthCheckedPath] = useState<string | null>(null);
+  const [authError, setAuthError] = useState("");
   const isDoctorLogin = pathname === "/admin-access/login";
   const isAdmin = pathname === "/admin" || pathname.startsWith("/admin/");
-  const isStudent = pathname.startsWith("/student");
-  const workspace = isAdmin || isStudent;
-  const links = useMemo(() => isAdmin ? adminLinks : isStudent ? studentLinks : publicLinks, [isAdmin, isStudent]);
+  const isStudentWorkspace = pathname.startsWith("/student");
+  const workspace = isAdmin || isStudentWorkspace;
+  const links = useMemo(() => isAdmin ? adminLinks : isStudentWorkspace ? studentLinks : publicLinks, [isAdmin, isStudentWorkspace]);
 
   useEffect(() => {
     let mounted = true;
-    getCurrentUser().then((current) => { if (mounted) setUser(current); })
-      .catch(() => { if (mounted) setUser(null); });
+    setAuthError("");
+    setAuthChecking(workspace);
+    getCurrentUser()
+      .then((current) => {
+        if (!mounted) return;
+        setUser(current);
+        const hasDoctorRole = current.roles?.includes("Doctor") ?? false;
+        const hasStudentRole = current.roles?.includes("Student") ?? false;
+
+        if (isAdmin && !hasDoctorRole) {
+          router.replace(hasStudentRole ? "/student" : "/auth/login");
+          return;
+        }
+        if (isStudentWorkspace && (!hasStudentRole || hasDoctorRole)) {
+          router.replace(hasDoctorRole ? "/admin/dashboard" : "/auth/login");
+          return;
+        }
+        setAuthCheckedPath(pathname);
+        setAuthChecking(false);
+      })
+      .catch((cause: { status?: number; message?: string }) => {
+        if (!mounted) return;
+        setUser(null);
+        if (workspace && cause.status === 401) {
+          router.replace(isAdmin ? "/admin-access/login" : "/auth/login");
+          return;
+        }
+        if (workspace) {
+          setAuthError(cause.message || (en
+            ? "Unable to verify your account. Reload to try again."
+            : "تعذر التحقق من الحساب. أعد تحميل الصفحة للمحاولة مجدداً."));
+          setAuthCheckedPath(pathname);
+        }
+        setAuthChecking(false);
+      });
     return () => { mounted = false; };
-  }, [pathname]);
+  }, [pathname, isAdmin, isStudentWorkspace, workspace, router, en]);
 
   useEffect(() => {
     setDrawerOpen(false);
@@ -109,7 +146,7 @@ export function PlatformNavigationShell({ children }: { children: React.ReactNod
   </Link>;
 
   const navigation = <div className="platform-drawer-inner">
-    <div className="platform-drawer-brand">{brand}<span>{isAdmin ? (en ? "DOCTOR WORKSPACE" : "مساحة إدارة الدكتور") : isStudent ? (en ? "LEARNING SPACE" : "مساحتك التعليمية") : (en ? "EXPLORE THE PLATFORM" : "استكشف المنصة")}</span></div>
+    <div className="platform-drawer-brand">{brand}<span>{isAdmin ? (en ? "DOCTOR WORKSPACE" : "مساحة إدارة الدكتور") : isStudentWorkspace ? (en ? "LEARNING SPACE" : "مساحتك التعليمية") : (en ? "EXPLORE THE PLATFORM" : "استكشف المنصة")}</span></div>
     <nav className="platform-side-links" aria-label={en ? "Main navigation" : "روابط التنقل"}>
       {links.map((item) => <Link key={item.href} href={item.href} aria-current={isActive(pathname, item.href) ? "page" : undefined} className={isActive(pathname, item.href) ? "is-active" : ""}>
         <span className="platform-nav-icon" aria-hidden="true">{item.icon}</span><span>{en ? item.en : item.ar}</span>
@@ -122,6 +159,24 @@ export function PlatformNavigationShell({ children }: { children: React.ReactNod
   </div>;
 
   if (isDoctorLogin || pathname === "/") return <>{children}</>;
+
+  if (workspace && (authChecking || authCheckedPath !== pathname)) {
+    return <main className="student-dashboard-loading" dir={en ? "ltr" : "rtl"} aria-live="polite">
+      <div className="student-loading-mark" />
+      <p>{en ? "Verifying your access..." : "جارٍ التحقق من صلاحية الوصول..."}</p>
+    </main>;
+  }
+
+  if (workspace && authError) {
+    return <main className="student-area" dir={en ? "ltr" : "rtl"}>
+      <div className="student-area-alert" role="alert">
+        <p>{authError}</p>
+        <button type="button" className="primary-button" onClick={() => window.location.reload()}>
+          {en ? "Retry" : "إعادة المحاولة"}
+        </button>
+      </div>
+    </main>;
+  }
 
   return <div className={`platform-shell ${workspace ? "platform-shell-workspace" : "platform-shell-public"} ${isAdmin ? "platform-shell-admin" : ""}`} dir={en ? "ltr" : "rtl"}>
     <header className="platform-global-header">

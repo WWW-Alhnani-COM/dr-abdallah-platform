@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { FormEvent, useState } from "react";
-import { beginGoogleSignIn, loginStudent, registerStudent } from "@/lib/api";
+import { beginGoogleSignIn, getCurrentUser, loginStudent, registerStudent } from "@/lib/api";
 import { AeBrandMark } from "@/components/brand/ae-brand-mark";
 import {useLanguage} from "@/components/i18n/language-provider";
 
@@ -33,9 +33,20 @@ export function AuthPanel({ mode }: { mode: AuthMode }) {
         setMessage(result.message || "Your account has been created and activated. You can sign in now.");
       } else {
         const result = await loginStudent({ email, password });
-        setMessage(result.message || "Signed in successfully.");
-        router.replace("/student");
-        router.refresh();
+        const current = await getCurrentUser();
+        if (current.roles?.includes("Doctor")) {
+          setMessage(result.message || "Signed in successfully.");
+          router.replace("/admin/dashboard");
+          router.refresh();
+        } else if (current.roles?.includes("Student")) {
+          setMessage(result.message || "Signed in successfully.");
+          router.replace("/student");
+          router.refresh();
+        } else {
+          setError(en
+            ? "This account does not have an enabled platform role. Contact the platform administrator."
+            : "هذا الحساب لا يحمل دوراً مفعلاً في المنصة. يرجى التواصل مع إدارة المنصة.");
+        }
       }
     } catch (cause) {
       setError(

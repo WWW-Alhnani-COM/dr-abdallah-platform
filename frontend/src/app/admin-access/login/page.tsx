@@ -5,7 +5,7 @@ import { FormEvent, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AeBrandMark } from "@/components/brand/ae-brand-mark";
 import { useLanguage } from "@/components/i18n/language-provider";
-import { loginStudent } from "@/lib/api";
+import { getCurrentUser, loginStudent } from "@/lib/api";
 import { getAdminOverview } from "@/lib/admin-management";
 
 export default function AdminAccessLoginPage() {
@@ -24,9 +24,17 @@ export default function AdminAccessLoginPage() {
 
     try {
       await loginStudent({ email, password });
+      const current = await getCurrentUser();
+      if (!current.roles?.includes("Doctor")) {
+        throw {
+          status: 403,
+          message: en
+            ? "These credentials do not have Doctor access. Use the existing Doctor account."
+            : "هذا الحساب لا يمتلك صلاحية الدكتور. يرجى استخدام حساب الدكتور.",
+        };
+      }
 
-      // Authentication alone is not enough: confirm this account can access
-      // the protected administration API before showing the doctor dashboard.
+      // Confirm the protected administration API is also available.
       await getAdminOverview();
       router.replace("/admin/dashboard");
       router.refresh();
