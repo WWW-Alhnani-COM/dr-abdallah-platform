@@ -129,7 +129,7 @@ public static class AcademicEndpoints
             var now = DateTimeOffset.UtcNow;
             var lesson = await db.CourseLessons.AsNoTracking()
                 .Where(l => l.Id == lessonId && l.IsPublished && l.Course.Status == "published")
-                .Select(l => new { l.Id, l.CourseId, l.ActiveVideoAssetId, l.ScreenPalVideoId })
+                .Select(l => new { l.Id, l.CourseId, l.ActiveVideoAssetId })
                 .SingleOrDefaultAsync(cancellationToken);
             if (lesson is null) return Results.NotFound();
             if (lesson.ActiveVideoAssetId is not null) return Results.Conflict(new { message = "يُحتسب إكمال هذا الدرس تلقائياً من مشاهدة فيديو HLS." });
