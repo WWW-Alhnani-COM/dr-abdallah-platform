@@ -100,6 +100,18 @@ public sealed class DoctorCourseOwnershipPostgresTests : IClassFixture<PostgresA
         var hlsManualCompletion = await studentClient.PostAsync(
             $"/api/v1/student/lessons/{data.LessonId}/complete", content: null);
         Assert.Equal(HttpStatusCode.Conflict, hlsManualCompletion.StatusCode);
+
+        var switchBackToScreenPal = await ownerClient.PutAsJsonAsync(
+            $"/api/v1/admin/lessons/{data.LessonId}/screenpal",
+            new { videoId = "cOlFVMnaHL0" });
+        Assert.Equal(HttpStatusCode.OK, switchBackToScreenPal.StatusCode);
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            var lesson = await db.CourseLessons.SingleAsync(x => x.Id == data.LessonId);
+            Assert.Null(lesson.ActiveVideoAssetId);
+            Assert.Equal("cOlFVMnaHL0", lesson.ScreenPalVideoId);
+        }
     }
 
     [Fact]
