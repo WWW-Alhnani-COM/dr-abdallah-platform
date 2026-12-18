@@ -432,3 +432,349 @@ body {
     padding: 14px 12px;
   }
 }
+
+
+/* Doctor course catalog and lesson editor: responsive layout hardening. */
+.doctor-admin,
+.doctor-admin-content,
+.doctor-admin-panel,
+.doctor-admin-course-list,
+.doctor-admin-course-list > article,
+.doctor-course-lessons,
+.doctor-lesson-item,
+.doctor-video-upload,
+.doctor-resource-manager,
+.doctor-course-pricing {
+  box-sizing: border-box;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.doctor-admin-content {
+  margin-inline: auto;
+}
+
+.doctor-admin-course-list {
+  display: grid;
+  gap: 18px;
+  width: 100%;
+}
+
+.doctor-admin-course-list > article {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 14px clamp(12px, 2vw, 20px);
+  width: 100%;
+  padding: clamp(14px, 2vw, 22px);
+  border: 1px solid #e2edf3;
+  border-radius: 18px;
+  background: #fff;
+}
+
+.doctor-admin-course-list > article > div:first-child {
+  grid-column: 1;
+  min-width: 0;
+}
+
+.doctor-admin-course-list > article > span {
+  grid-column: 2;
+  justify-self: end;
+  align-self: start;
+  max-width: 100%;
+  white-space: normal;
+  text-align: center;
+}
+
+.doctor-admin-course-list > article > button {
+  grid-column: 2;
+  justify-self: end;
+  align-self: start;
+  min-height: 40px;
+}
+
+.doctor-admin-course-list > article > .doctor-course-pricing,
+.doctor-admin-course-list > article > .doctor-course-lessons {
+  grid-column: 1 / -1;
+  width: 100%;
+  min-width: 0;
+}
+
+.doctor-course-lessons {
+  padding-top: clamp(14px, 2vw, 22px);
+}
+
+.doctor-lesson-create {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) auto;
+  align-items: end;
+  gap: 10px;
+  width: 100%;
+}
+
+.doctor-lesson-create > strong {
+  grid-column: 1 / -1;
+}
+
+.doctor-lesson-create input,
+.doctor-lesson-create button,
+.doctor-lesson-item input,
+.doctor-resource-manager input,
+.doctor-resource-manager button,
+.doctor-course-pricing input {
+  box-sizing: border-box;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.doctor-lesson-create input,
+.doctor-lesson-item input:not([type="checkbox"]),
+.doctor-resource-manager input:not([type="file"]),
+.doctor-course-pricing input:not([type="checkbox"]) {
+  width: 100%;
+  min-height: 44px;
+}
+
+.doctor-lesson-item {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 14px;
+  width: 100%;
+  padding: clamp(13px, 2vw, 20px);
+}
+
+.doctor-lesson-item > .doctor-lesson-title {
+  grid-column: 1;
+  min-width: 0;
+}
+
+.doctor-lesson-item > button {
+  grid-column: 2;
+  justify-self: end;
+  max-width: 100%;
+  min-height: 40px;
+}
+
+.doctor-lesson-title strong,
+.doctor-lesson-title span,
+.doctor-lesson-title small,
+.doctor-video-upload-heading span,
+.doctor-video-note,
+.doctor-resource-manager > small {
+  overflow-wrap: anywhere;
+  word-break: normal;
+}
+
+.doctor-lesson-item > div[style*="grid-template-columns"] {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) auto !important;
+  align-items: end;
+  gap: 10px !important;
+  grid-column: 1 / -1;
+  width: 100%;
+  min-width: 0;
+}
+
+.doctor-lesson-item > div[style*="grid-template-columns"] label {
+  display: grid;
+  min-width: 0;
+  gap: 7px;
+}
+
+.doctor-video-upload,
+.doctor-resource-manager,
+.doctor-course-pricing {
+  width: 100%;
+  min-width: 0;
+  padding: clamp(12px, 1.8vw, 18px);
+}
+
+.doctor-video-upload-heading,
+.doctor-resource-heading {
+  min-width: 0;
+  flex-wrap: wrap;
+}
+
+.doctor-video-file {
+  min-width: 0;
+  flex-wrap: wrap;
+}
+
+.doctor-video-file input,
+.doctor-resource-manager input[type="file"] {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.doctor-video-actions {
+  min-width: 0;
+  flex-wrap: wrap;
+}
+
+.doctor-video-actions button,
+.doctor-lesson-create button,
+.doctor-lesson-item button,
+.doctor-resource-manager button,
+.doctor-course-pricing > button {
+  min-height: 42px;
+  max-width: 100%;
+  white-space: normal;
+}
+
+.doctor-resource-manager form {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  min-width: 0;
+}
+
+.doctor-resource-manager form > * {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.doctor-resource-list article {
+  min-width: 0;
+  flex-wrap: wrap;
+}
+
+.doctor-resource-list article > div {
+  flex: 1 1 180px;
+}
+
+.doctor-pricing-fields {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.doctor-pricing-fields label {
+  min-width: 0;
+}
+
+.doctor-admin-header-links {
+  min-width: 0;
+  max-width: 100%;
+}
+
+@media (max-width: 1100px) {
+  .doctor-lesson-create {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .doctor-lesson-create > button {
+    grid-column: 1 / -1;
+    justify-self: stretch;
+  }
+
+  .doctor-admin-course-list > article {
+    gap: 12px;
+  }
+}
+
+@media (max-width: 760px) {
+  .doctor-admin-course-list > article {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .doctor-admin-course-list > article > div:first-child,
+  .doctor-admin-course-list > article > span,
+  .doctor-admin-course-list > article > button,
+  .doctor-admin-course-list > article > .doctor-course-pricing,
+  .doctor-admin-course-list > article > .doctor-course-lessons {
+    grid-column: 1;
+    justify-self: stretch;
+  }
+
+  .doctor-admin-course-list > article > span {
+    justify-self: start;
+  }
+
+  .doctor-admin-course-list > article > button {
+    width: 100%;
+  }
+
+  .doctor-lesson-create,
+  .doctor-resource-manager form,
+  .doctor-pricing-fields,
+  .doctor-lesson-item > div[style*="grid-template-columns"] {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+
+  .doctor-lesson-create > strong,
+  .doctor-lesson-create > button,
+  .doctor-resource-manager form input[type="file"],
+  .doctor-resource-manager form button {
+    grid-column: 1;
+  }
+
+  .doctor-lesson-item {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .doctor-lesson-item > .doctor-lesson-title,
+  .doctor-lesson-item > button,
+  .doctor-lesson-item > div[style*="grid-template-columns"] {
+    grid-column: 1;
+  }
+
+  .doctor-lesson-item > button,
+  .doctor-lesson-create > button,
+  .doctor-resource-manager form button,
+  .doctor-course-pricing > button {
+    width: 100%;
+    justify-self: stretch;
+  }
+
+  .doctor-video-upload-heading {
+    align-items: flex-start;
+  }
+}
+
+@media (max-width: 480px) {
+  .doctor-admin-course-list > article {
+    padding: 13px;
+    border-radius: 15px;
+  }
+
+  .doctor-lesson-item,
+  .doctor-video-upload,
+  .doctor-resource-manager,
+  .doctor-course-pricing {
+    padding: 12px;
+    border-radius: 12px;
+  }
+
+  .doctor-video-actions button {
+    flex: 1 1 100%;
+    width: 100%;
+  }
+
+  .doctor-resource-list article {
+    align-items: flex-start;
+  }
+
+  .doctor-resource-list article button {
+    width: 100%;
+    min-height: 40px;
+  }
+
+  .doctor-pricing-toggle {
+    align-items: flex-start;
+    line-height: 1.7;
+  }
+}
+
+@media (max-width: 360px) {
+  .doctor-admin-course-list > article,
+  .doctor-lesson-item {
+    padding-inline: 10px;
+  }
+
+  .doctor-admin-course-list h3 {
+    font-size: 15px;
+    line-height: 1.65;
+  }
+
+  .doctor-video-file {
+    padding: 9px;
+  }
+}
