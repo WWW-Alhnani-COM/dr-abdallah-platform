@@ -282,25 +282,43 @@ public static class VideoEndpoints
         Guid lessonId, ScreenPalVideoRequest request, ClaimsPrincipal principal,
         AppDbContext db, CancellationToken cancellationToken)
     {
-        var lesson = await db.CourseLessons.SingleOrDefaultAsync(x => x.Id == lessonId, cancellationToken);
-        if (lesson is null) return Results.NotFound();
         var videoId = string.IsNullOrWhiteSpace(request.VideoId) ? null : request.VideoId.Trim();
         if (videoId is not null && (videoId.Length is < 8 or > 32 || !videoId.All(char.IsAsciiLetterOrDigit)))
             return Results.ValidationProblem(new Dictionary<string, string[]> {
                 ["videoId"] = ["معرّف ScreenPal غير صالح. أدخل معرّف الفيديو فقط دون رابط أو HTML."]
             });
-        if (videoId is not null && lesson.ActiveVideoAssetId is not null)
-            return Results.Conflict(new { message = "هذا الدرس يستخدم حالياً فيديو HLS. أوقف مصدر HLS قبل تعيين ScreenPal." });
 
-        lesson.ScreenPalVideoId = videoId;
-        lesson.UpdatedAt = DateTimeOffset.UtcNow;
-        db.AuditEvents.Add(new AuditEvent {
-            Id = Guid.NewGuid(), ActorUserId = GetUserId(principal),
-            Action = videoId is null ? "lesson.screenpal.removed" : "lesson.screenpal.updated",
-            EntityType = "lesson", EntityId = lesson.Id
-        });
-        await db.SaveChangesAsync(cancellationToken);
-        return Results.Ok(new { lesson.Id, lesson.ScreenPalVideoId });
+        await using var transaction = await db.Database.BeginTransactionAsync(
+            System.Data.IsolationLevel.Serializable, cancellationToken);
+        try
+        {
+            var lesson = await db.CourseLessons.SingleOrDefaultAsync(x => x.Id == lessonId, cancellationToken);
+            if (lesson is null) return Results.NotFound();
+
+            // Switching to ScreenPal atomically deactivates the current HLS source.
+            if (videoId is not null && lesson.ActiveVideoAssetId is Guid activeAssetId)
+            {
+                var activeAsset = await db.MediaAssets.SingleOrDefaultAsync(
+                    x => x.Id == activeAssetId && x.Kind == "source", cancellationToken);
+                if (activeAsset is not null) activeAsset.IsPublished = false;
+                lesson.ActiveVideoAssetId = null;
+            }
+
+            lesson.ScreenPalVideoId = videoId;
+            lesson.UpdatedAt = DateTimeOffset.UtcNow;
+            db.AuditEvents.Add(new AuditEvent {
+                Id = Guid.NewGuid(), ActorUserId = GetUserId(principal),
+                Action = videoId is null ? "lesson.screenpal.removed" : "lesson.screenpal.updated",
+                EntityType = "lesson", EntityId = lesson.Id
+            });
+            await db.SaveChangesAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
+            return Results.Ok(new { lesson.Id, lesson.ScreenPalVideoId });
+        }
+        catch (Exception exception) when (IsPostgresConcurrencyConflict(exception))
+        {
+            return Results.Conflict(new { message = "تعارض تغيير مصدر المحاضرة مع عملية أخرى. أعد تحميل الدرس وحاول مجدداً." });
+        }
     }
 
     private static async Task<IResult> GetScreenPalPlaybackAsync(
