@@ -65,6 +65,7 @@ export function PlatformNavigationShell({ children }: { children: React.ReactNod
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
   const [authChecking, setAuthChecking] = useState(true);
+  const [authCheckedPath, setAuthCheckedPath] = useState<string | null>(null);
   const [authError, setAuthError] = useState("");
   const isDoctorLogin = pathname === "/admin-access/login";
   const isAdmin = pathname === "/admin" || pathname.startsWith("/admin/");
@@ -91,6 +92,7 @@ export function PlatformNavigationShell({ children }: { children: React.ReactNod
           router.replace(hasDoctorRole ? "/admin/dashboard" : "/auth/login");
           return;
         }
+        setAuthCheckedPath(pathname);
         setAuthChecking(false);
       })
       .catch((cause: { status?: number; message?: string }) => {
@@ -104,6 +106,7 @@ export function PlatformNavigationShell({ children }: { children: React.ReactNod
           setAuthError(cause.message || (en
             ? "Unable to verify your account. Reload to try again."
             : "تعذر التحقق من الحساب. أعد تحميل الصفحة للمحاولة مجدداً."));
+          setAuthCheckedPath(pathname);
         }
         setAuthChecking(false);
       });
@@ -157,7 +160,7 @@ export function PlatformNavigationShell({ children }: { children: React.ReactNod
 
   if (isDoctorLogin || pathname === "/") return <>{children}</>;
 
-  if (workspace && authChecking) {
+  if (workspace && (authChecking || authCheckedPath !== pathname)) {
     return <main className="student-dashboard-loading" dir={en ? "ltr" : "rtl"} aria-live="polite">
       <div className="student-loading-mark" />
       <p>{en ? "Verifying your access..." : "جارٍ التحقق من صلاحية الوصول..."}</p>
