@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Image from "next/image";
 import { getScreenPalLessonPlayback } from "@/lib/api";
 
 export function ScreenPalVideoPlayer({ lessonId, title }: { lessonId: string; title: string }) {
@@ -44,7 +45,7 @@ export function ScreenPalVideoPlayer({ lessonId, title }: { lessonId: string; ti
               fontSize: 12, fontWeight: 700, pointerEvents: "none",
             }}
           >
-            Dr Abdullah
+            <Image src="/ae-horizontal.svg" alt="Dr Abdullah" width={120} height={30} style={{ width: 120, height: "auto", display: "block" }} />
           </div>
         </div>
       ) : null}
