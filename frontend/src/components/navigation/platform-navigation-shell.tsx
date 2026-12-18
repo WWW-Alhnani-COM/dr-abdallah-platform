@@ -121,7 +121,7 @@ export function PlatformNavigationShell({ children }: { children: React.ReactNod
     </div>
   </div>;
 
-  if (isDoctorLogin) return <>{children}</>;
+  if (isDoctorLogin || pathname === "/") return <>{children}</>;
 
   return <div className={`platform-shell ${workspace ? "platform-shell-workspace" : "platform-shell-public"} ${isAdmin ? "platform-shell-admin" : ""}`} dir={en ? "ltr" : "rtl"}>
     <header className="platform-global-header">
