@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { getCurrentUser, logoutStudent, type CurrentUser } from "@/lib/api";
 import { useLanguage } from "@/components/i18n/language-provider";
@@ -58,23 +58,57 @@ function isActive(pathname: string, href: string) {
 
 export function PlatformNavigationShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
+  const router = useRouter();
   const { language } = useLanguage();
   const en = language === "en";
   const [user, setUser] = useState<CurrentUser | null>(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
+  const [authChecking, setAuthChecking] = useState(true);
+  const [authError, setAuthError] = useState("");
   const isDoctorLogin = pathname === "/admin-access/login";
   const isAdmin = pathname === "/admin" || pathname.startsWith("/admin/");
-  const isStudent = pathname.startsWith("/student");
-  const workspace = isAdmin || isStudent;
-  const links = useMemo(() => isAdmin ? adminLinks : isStudent ? studentLinks : publicLinks, [isAdmin, isStudent]);
+  const isStudentWorkspace = pathname.startsWith("/student");
+  const workspace = isAdmin || isStudentWorkspace;
+  const links = useMemo(() => isAdmin ? adminLinks : isStudentWorkspace ? studentLinks : publicLinks, [isAdmin, isStudentWorkspace]);
 
   useEffect(() => {
     let mounted = true;
-    getCurrentUser().then((current) => { if (mounted) setUser(current); })
-      .catch(() => { if (mounted) setUser(null); });
+    setAuthError("");
+    setAuthChecking(workspace);
+    getCurrentUser()
+      .then((current) => {
+        if (!mounted) return;
+        setUser(current);
+        const hasDoctorRole = current.roles?.includes("Doctor") ?? false;
+        const hasStudentRole = current.roles?.includes("Student") ?? false;
+
+        if (isAdmin && !hasDoctorRole) {
+          router.replace(hasStudentRole ? "/student" : "/auth/login");
+          return;
+        }
+        if (isStudentWorkspace && !hasStudentRole) {
+          router.replace(hasDoctorRole ? "/admin/dashboard" : "/auth/login");
+          return;
+        }
+        setAuthChecking(false);
+      })
+      .catch((cause: { status?: number; message?: string }) => {
+        if (!mounted) return;
+        setUser(null);
+        if (workspace && cause.status === 401) {
+          router.replace(isAdmin ? "/admin-access/login" : "/auth/login");
+          return;
+        }
+        if (workspace) {
+          setAuthError(cause.message || (en
+            ? "Unable to verify your account. Reload to try again."
+            : "تعذر التحقق من الحساب. أعد تحميل الصفحة للمحاولة مجدداً."));
+        }
+        setAuthChecking(false);
+      });
     return () => { mounted = false; };
-  }, [pathname]);
+  }, [pathname, isAdmin, isStudentWorkspace, workspace, router, en]);
 
   useEffect(() => {
     setDrawerOpen(false);
@@ -122,6 +156,24 @@ export function PlatformNavigationShell({ children }: { children: React.ReactNod
   </div>;
 
   if (isDoctorLogin || pathname === "/") return <>{children}</>;
+
+  if (workspace && authChecking) {
+    return <main className="student-dashboard-loading" dir={en ? "ltr" : "rtl"} aria-live="polite">
+      <div className="student-loading-mark" />
+      <p>{en ? "Verifying your access..." : "جارٍ التحقق من صلاحية الوصول..."}</p>
+    </main>;
+  }
+
+  if (workspace && authError) {
+    return <main className="student-area" dir={en ? "ltr" : "rtl"}>
+      <div className="student-area-alert" role="alert">
+        <p>{authError}</p>
+        <button type="button" className="primary-button" onClick={() => window.location.reload()}>
+          {en ? "Retry" : "إعادة المحاولة"}
+        </button>
+      </div>
+    </main>;
+  }
 
   return <div className={`platform-shell ${workspace ? "platform-shell-workspace" : "platform-shell-public"} ${isAdmin ? "platform-shell-admin" : ""}`} dir={en ? "ltr" : "rtl"}>
     <header className="platform-global-header">
