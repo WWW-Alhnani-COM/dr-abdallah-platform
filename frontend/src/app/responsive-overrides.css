@@ -375,53 +375,13 @@ body {
 }
 
 
-/* Doctor admin shell geometry aligned with the VELORA workspace pattern.
-   The sidebar owns the full viewport height; header and page content use the
-   remaining inline space through padding, not competing margins/widths. */
-.platform-shell-admin {
-  --platform-admin-content-gutter: clamp(14px, 2.4vw, 34px);
-  width: 100%;
-  min-width: 0;
-  overflow-x: clip;
-}
-
-.platform-shell-admin .platform-desktop-sidebar {
-  inset-block: 0;
-  inset-inline-start: 0;
-  width: var(--platform-sidebar-width);
-  height: 100vh;
-  height: 100dvh;
-}
-
-.platform-shell-admin .platform-global-header {
-  width: 100%;
-  min-width: 0;
-  margin-inline-start: 0;
-  padding-inline-start: calc(var(--platform-sidebar-width) + clamp(16px, 3vw, 38px));
-  box-sizing: border-box;
-}
-
-.platform-shell-admin .platform-shell-content {
-  width: 100%;
-  min-width: 0;
-  max-width: none;
-  min-height: calc(100vh - var(--platform-header-height));
-  margin-inline-start: 0;
-  padding-inline-start: var(--platform-sidebar-width);
-  box-sizing: border-box;
-  overflow-x: clip;
-}
-
-.platform-shell-admin .platform-shell-content > * {
-  min-width: 0;
-  max-width: 100%;
-}
-
+/* Doctor workspace content sizing.
+   Sidebar/header offsets are inherited from the shared workspace shell in
+   globals.css. Do not add a second width or inline offset here: combining
+   width:100% with sidebar margins/padding caused the content to overflow. */
 .platform-shell-admin .doctor-admin {
   width: 100%;
   min-width: 0;
-  min-height: calc(100vh - var(--platform-header-height));
-  padding: var(--platform-admin-content-gutter);
   box-sizing: border-box;
   overflow-x: clip;
 }
@@ -454,28 +414,6 @@ body {
 
 .platform-shell-admin table {
   max-width: 100%;
-}
-
-@media (max-width: 1023px) {
-  .platform-shell-admin .platform-desktop-sidebar {
-    display: none;
-  }
-
-  .platform-shell-admin .platform-global-header {
-    margin-inline-start: 0;
-    padding-inline-start: 12px;
-  }
-
-  .platform-shell-admin .platform-shell-content {
-    margin-inline-start: 0;
-    padding-inline-start: 0;
-    width: 100%;
-  }
-
-  .platform-shell-admin .doctor-admin {
-    min-height: calc(100vh - var(--platform-header-height));
-    padding: clamp(16px, 3vw, 28px);
-  }
 }
 
 @media (max-width: 760px) {
