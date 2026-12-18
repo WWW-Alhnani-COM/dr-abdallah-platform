@@ -12,6 +12,7 @@ public sealed class CourseLesson
     public int SortOrder { get; set; }
     public bool IsPublished { get; set; }
     public Guid? ActiveVideoAssetId { get; set; }
+    public string? ScreenPalVideoId { get; set; }
     public DateTimeOffset? AvailableAt { get; set; }
     public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
     public DateTimeOffset UpdatedAt { get; set; } = DateTimeOffset.UtcNow;
