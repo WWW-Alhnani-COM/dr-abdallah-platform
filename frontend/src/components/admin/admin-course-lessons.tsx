@@ -2,7 +2,7 @@
 
 import { FormEvent, useEffect, useState } from "react";
 import {
-  AdminLesson, createAdminLesson, getAdminLessons, publishAdminLesson,
+  AdminLesson, createAdminLesson, getAdminLessons, publishAdminLesson, setAdminLessonScreenPalVideo,
 } from "@/lib/api";
 import { VideoUploadPanel } from "@/components/admin/video-upload-panel";
 import { AdminLessonResources } from "@/components/admin/admin-lesson-resources";
@@ -15,12 +15,31 @@ export function AdminCourseLessons({ courseId }: { courseId: string }) {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
+  const [screenPalIds, setScreenPalIds] = useState<Record<string, string>>({});
+  const [screenPalSavingId, setScreenPalSavingId] = useState<string | null>(null);
 
-  const load = async () => setLessons(await getAdminLessons(courseId));
+  const load = async () => {
+    const items = await getAdminLessons(courseId);
+    setLessons(items);
+    setScreenPalIds(Object.fromEntries(items.map((lesson) => [lesson.id, lesson.screenPalVideoId || ""])));
+  };
+
+  const saveScreenPal = async (lessonId: string) => {
+    setScreenPalSavingId(lessonId); setError(""); setMessage("");
+    try {
+      await setAdminLessonScreenPalVideo(lessonId, screenPalIds[lessonId]?.trim() || null);
+      await load();
+      setMessage("تم حفظ مصدر ScreenPal للمحاضرة.");
+    } catch (cause) {
+      setError((cause as { message?: string }).message || "تعذر حفظ معرّف ScreenPal.");
+    } finally {
+      setScreenPalSavingId(null);
+    }
+  };
   useEffect(() => {
     let active = true;
     getAdminLessons(courseId)
-      .then((items) => { if (active) setLessons(items); })
+      .then((items) => { if (active) { setLessons(items); setScreenPalIds(Object.fromEntries(items.map((lesson) => [lesson.id, lesson.screenPalVideoId || ""]))); } })
       .catch((cause: { message?: string }) => { if (active) setError(cause.message || "تعذر تحميل الدروس."); })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
@@ -71,6 +90,23 @@ export function AdminCourseLessons({ courseId }: { courseId: string }) {
               <small>{lesson.isPublished ? "منشور" : "مسودة"} · {lesson.videoStatus || "لا يوجد فيديو"}{lesson.videoVersion ? ` · إصدار ${lesson.videoVersion}` : ""}</small>
             </div>
             {!lesson.isPublished ? <button type="button" className="doctor-video-secondary" onClick={() => void publish(lesson.id)}>نشر الدرس</button> : null}
+            <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) auto", gap: 8, alignItems: "end", marginBlock: 12 }}>
+              <label style={{ display: "grid", gap: 6 }}>
+                <span>معرّف فيديو ScreenPal (اختياري)</span>
+                <input
+                  dir="ltr"
+                  value={screenPalIds[lesson.id] || ""}
+                  onChange={(event) => setScreenPalIds((current) => ({ ...current, [lesson.id]: event.target.value }))}
+                  placeholder="cOlFVMnaHL0"
+                  maxLength={32}
+                  autoComplete="off"
+                />
+              </label>
+              <button type="button" className="doctor-video-secondary" disabled={screenPalSavingId === lesson.id || !!lesson.activeVideoAssetId} onClick={() => void saveScreenPal(lesson.id)}>
+                {screenPalSavingId === lesson.id ? "جارٍ الحفظ..." : "حفظ ScreenPal"}
+              </button>
+            </div>
+            {lesson.activeVideoAssetId ? <small>هذا الدرس يستخدم HLS حالياً؛ أوقف فيديو HLS أولاً لاستخدام ScreenPal.</small> : null}
             <VideoUploadPanel lessonId={lesson.id} activeVideoAssetId={lesson.activeVideoAssetId} videoStatus={lesson.videoStatus} videoVersion={lesson.videoVersion} />
             <AdminLessonResources lessonId={lesson.id} />
           </article>
