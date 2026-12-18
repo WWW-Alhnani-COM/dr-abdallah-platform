@@ -106,6 +106,7 @@ public static class AcademicEndpoints
                         .Select(l => new
                         {
                             l.Id, l.TitleAr, l.TitleEn, l.DescriptionAr, l.DescriptionEn, l.SortOrder, l.ActiveVideoAssetId,
+                            HasScreenPalVideo = l.ScreenPalVideoId != null,
                             IsCompleted = db.StudentLessonProgress.Any(p => p.StudentId == studentId.Value &&
                                 p.LessonId == l.Id && p.IsCompleted),
                             Resources = db.LearningResources.AsNoTracking()
@@ -128,10 +129,10 @@ public static class AcademicEndpoints
             var now = DateTimeOffset.UtcNow;
             var lesson = await db.CourseLessons.AsNoTracking()
                 .Where(l => l.Id == lessonId && l.IsPublished && l.Course.Status == "published")
-                .Select(l => new { l.Id, l.CourseId, l.ActiveVideoAssetId })
+                .Select(l => new { l.Id, l.CourseId, l.ActiveVideoAssetId, l.ScreenPalVideoId })
                 .SingleOrDefaultAsync(cancellationToken);
             if (lesson is null) return Results.NotFound();
-            if (lesson.ActiveVideoAssetId is not null) return Results.Conflict(new { message = "يُحتسب إكمال هذا الدرس من مشاهدة الفيديو." });
+            if (lesson.ActiveVideoAssetId is not null) return Results.Conflict(new { message = "يُحتسب إكمال هذا الدرس تلقائياً من مشاهدة فيديو HLS." });
             var entitled = await db.CourseEntitlements.AnyAsync(e =>
                 e.StudentId == studentId.Value && e.CourseId == lesson.CourseId &&
                 e.Status == "active" && e.StartsAt <= now && (e.EndsAt == null || e.EndsAt > now),
