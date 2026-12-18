@@ -142,6 +142,7 @@ export type StudentCourse = CatalogCourse & {
     id: string; titleAr: string; titleEn: string;
     descriptionAr: string | null; descriptionEn: string | null;
     sortOrder: number; isCompleted: boolean; activeVideoAssetId: string | null;
+    hasScreenPalVideo: boolean;
     resources: Array<{ id: string; titleAr: string; titleEn: string; descriptionAr: string | null; descriptionEn: string | null }>;
   }>;
 };
@@ -200,6 +201,17 @@ export function createAdminLesson(courseId: string, data: LessonWriteRequest) {
     `/api/v1/admin/courses/${courseId}/lessons`, { method: "POST", body: JSON.stringify(data) },
   );
 }
+export function setAdminLessonScreenPalVideo(lessonId: string, videoId: string | null) {
+  return apiRequest<{ id: string; screenPalVideoId: string | null }>(
+    `/api/v1/admin/lessons/${lessonId}/screenpal`,
+    { method: "PUT", body: JSON.stringify({ videoId }) },
+  );
+}
+export function getScreenPalLessonPlayback(lessonId: string) {
+  return apiRequest<{ id: string; embedUrl: string }>(
+    `/api/v1/student/lessons/${lessonId}/screenpal`,
+  );
+}
 export function publishAdminLesson(lessonId: string) {
   return apiRequest<{ id: string; isPublished: boolean }>(
     `/api/v1/admin/lessons/${lessonId}/publish`, { method: "POST" },
@@ -228,7 +240,7 @@ export function getPublicCourse(slug: string) {
 export type AdminLesson = {
   id: string; titleAr: string; titleEn: string; sortOrder: number;
   isPublished: boolean; activeVideoAssetId: string | null;
-  videoStatus: string | null; videoVersion: number | null;
+  videoStatus: string | null; videoVersion: number | null; screenPalVideoId: string | null;
 };
 export function getAdminLessons(courseId: string) {
   return apiRequest<AdminLesson[]>(`/api/v1/admin/courses/${courseId}/lessons`);
