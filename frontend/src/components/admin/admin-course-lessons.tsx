@@ -102,11 +102,11 @@ export function AdminCourseLessons({ courseId }: { courseId: string }) {
                   autoComplete="off"
                 />
               </label>
-              <button type="button" className="doctor-video-secondary" disabled={screenPalSavingId === lesson.id || !!lesson.activeVideoAssetId} onClick={() => void saveScreenPal(lesson.id)}>
+              <button type="button" className="doctor-video-secondary" disabled={screenPalSavingId === lesson.id} onClick={() => void saveScreenPal(lesson.id)}>
                 {screenPalSavingId === lesson.id ? "جارٍ الحفظ..." : "حفظ ScreenPal"}
               </button>
             </div>
-            {lesson.activeVideoAssetId ? <small>هذا الدرس يستخدم HLS حالياً؛ أوقف فيديو HLS أولاً لاستخدام ScreenPal.</small> : null}
+            {lesson.activeVideoAssetId ? <small>حفظ معرّف ScreenPal سيستبدل مصدر HLS النشط لهذه المحاضرة.</small> : null}
             <VideoUploadPanel lessonId={lesson.id} activeVideoAssetId={lesson.activeVideoAssetId} videoStatus={lesson.videoStatus} videoVersion={lesson.videoVersion} />
             <AdminLessonResources lessonId={lesson.id} />
           </article>
