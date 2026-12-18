@@ -1098,8 +1098,9 @@ html[dir="ltr"] .student-area-top,html[dir="ltr"] .student-section-heading,html[
 .platform-user-copy small{color:#9eb4c2;font-size:10px}
 .platform-signout,.platform-signin-link{display:flex;min-height:42px;align-items:center;justify-content:space-between;padding:0 13px;border:1px solid rgba(255,255,255,.13);border-radius:11px;background:rgba(255,255,255,.05);color:#fff;font-size:12px;font-weight:700;cursor:pointer}
 .platform-signout:disabled{opacity:.6;cursor:wait}
-.platform-shell-workspace .platform-global-header{margin-inline-start:var(--platform-sidebar-width)}
-.platform-shell-workspace .platform-shell-content{min-height:calc(100vh - var(--platform-header-height));margin-inline-start:var(--platform-sidebar-width)}
+.platform-shell-workspace{box-sizing:border-box;padding-inline-start:var(--platform-sidebar-width);min-width:0}
+.platform-shell-workspace .platform-global-header{width:100%;min-width:0;margin-inline-start:0;box-sizing:border-box}
+.platform-shell-workspace .platform-shell-content{width:100%;min-width:0;min-height:calc(100vh - var(--platform-header-height));margin-inline-start:0;box-sizing:border-box}
 .platform-shell-public .platform-shell-content{min-height:calc(100vh - var(--platform-header-height))}
 .platform-drawer-layer{position:fixed;z-index:100;inset:0}
 .platform-drawer-backdrop{position:absolute;inset:0;width:100%;height:100%;border:0;background:rgba(4,16,27,.56);backdrop-filter:blur(3px)}
@@ -1116,7 +1117,8 @@ html[dir="ltr"] .student-area-top,html[dir="ltr"] .student-section-heading,html[
  .platform-shell{--platform-header-height:68px}
  .platform-menu-trigger{display:flex}
  .platform-desktop-sidebar{display:none}
- .platform-shell-workspace .platform-global-header,.platform-shell-workspace .platform-shell-content{margin-inline-start:0}
+ .platform-shell-workspace{padding-inline-start:0}
+  .platform-shell-workspace .platform-global-header,.platform-shell-workspace .platform-shell-content{width:100%;margin-inline-start:0}
  .platform-global-header{padding-inline:16px}
  .platform-shell-brand img{width:clamp(132px,35vw,185px);max-height:46px}
  .platform-header-greeting{display:none}
